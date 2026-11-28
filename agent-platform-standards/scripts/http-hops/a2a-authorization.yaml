@@ -1,0 +1,29 @@
+# Optional lab step http-hops (a2a): the kagent controller's A2A paths for platform agents admit only the platform
+# gateway's mesh identity. The controller's sidecar runs PERMISSIVE on 8083 because Substrate's egress gateway (runtime
+# gRPC callbacks) and the kagent UI are outside the mesh; this rule makes the A2A path itself mTLS-only: a plaintext
+# caller has no principal, so notPrincipals matches and the request is refused (403 RBAC: access denied).
+# Applied by scripts/http-hops/apply.sh <context> a2a; removed by rollback.sh. Lab only (protected namespace kagent,
+# David's approval 28 Nov). Evidence: evidence/http-hops.md.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-a2a-gateway-only
+  namespace: <KAGENT_NAMESPACE>   # kagent on the lab; apply.sh fills it
+  labels:
+    app.kubernetes.io/name: uk8s-a2a-gateway-only
+    app.kubernetes.io/part-of: uk8s-http-hops
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: controller
+      app.kubernetes.io/name: kagent
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notPrincipals:
+              - cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway
+      to:
+        - operation:
+            paths:
+              - /agents/uk8s-*

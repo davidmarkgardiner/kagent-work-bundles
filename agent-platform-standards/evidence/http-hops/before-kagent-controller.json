@@ -1,0 +1,15 @@
+{
+ "namespaceLabels": {
+  "ate.dev/api-access": "true",
+  "kubernetes.io/metadata.name": "kagent",
+  "name": "kagent"
+ },
+ "templateAnnotations": {
+  "checksum/configmap": "86272c0dacce2d8e538d88733393f8c5935b4483f3b8bdf3f1898215e9732562"
+ },
+ "templateLabels": {
+  "app.kubernetes.io/component": "controller",
+  "app.kubernetes.io/instance": "kagent",
+  "app.kubernetes.io/name": "kagent"
+ }
+}

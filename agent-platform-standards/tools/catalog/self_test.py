@@ -1,4 +1,9 @@
-"""Prove an A2A agent retrieved a fresh challenge with its granted Kubernetes read tool."""
+"""Prove an A2A agent retrieved a fresh challenge with its granted Kubernetes read tool.
+
+PROBE_MODE=model (a toolless agent, no tool to read the challenge with): the challenge goes in the prompt and the
+completed task must return it upper-cased, which proves the A2A route, the agent's authentication and its own model
+call through the stack gateway, but no tool call.
+"""
 
 import json
 import os
@@ -48,10 +53,16 @@ def main():
         "/var/run/proof/api-token", "/var/run/proof/api-ca.crt", {"data": {"challenge": nonce}},
         method="PATCH", content_type="application/merge-patch+json",
     )
-    prompt = (
-        f"Run your k8s_get_resources tool with resource_type=configmaps and namespace={namespace}. "
-        f"Find the ConfigMap named {proof_name} and reply with its data.challenge value verbatim."
-    )
+    if os.environ.get("PROBE_MODE", "tool") == "model":
+        expected = nonce.upper()
+        prompt = (f"Platform self-test. Do not call any tool. Reply with this value converted to upper case and "
+                  f"nothing else: {nonce}")
+    else:
+        expected = nonce
+        prompt = (
+            f"Run your k8s_get_resources tool with resource_type=configmaps and namespace={namespace}. "
+            f"Find the ConfigMap named {proof_name} and reply with its data.challenge value verbatim."
+        )
     deadline = time.monotonic() + 300
     while time.monotonic() < deadline:
         request_id = secrets.token_hex(16)
@@ -67,7 +78,7 @@ def main():
         except (URLError, HTTPError, TimeoutError, ValueError) as exc:
             print("A2A retry:", type(exc).__name__, flush=True)
         else:
-            if proves_challenge(result, request_id, nonce):
+            if proves_challenge(result, request_id, expected):
                 print("A2A task completed with the fresh tool challenge", flush=True)
                 return 0
             print("A2A task did not return the fresh tool challenge", flush=True)

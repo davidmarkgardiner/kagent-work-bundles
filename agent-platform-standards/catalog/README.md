@@ -27,12 +27,31 @@ a changed rollout over an existing graph, including the legacy unannotated graph
 `--replace-empty-catalog` option permits a new revision if no SecureAgents exist. An in-place
 migration of running agents still needs a rollout procedure.
 
-Active entries are read-only. Every initial catalog SecureAgent explicitly requests `kubernetes-readonly:k8s_get_resources`. The admission
-matrix must grant it. The current proof uses that read-only tool and supports no other challenge strategy.
+Active entries are read-only. Every catalog SecureAgent with tools explicitly requests `kubernetes-readonly:k8s_get_resources`. The admission
+matrix must grant it, and the self-test reads its challenge with that tool. A toolless agent (`"tools": []`: hello,
+Guard, and Assay until its reviewed-server grant is approved) takes the model-only self-test instead: the challenge goes in
+the prompt and the completed A2A task must return it upper-cased, which proves the route, the agent's authentication and
+its own model call but no tool call. Admission refuses an agent that has tools but not the probe tool.
+
+Every example agent has a catalog request in [examples](examples) (STACK-08): hello, Assay, Warden (model config
+`reasoning`), Sentinel (skill `uk8s-cluster-health-triage`), Overseer, Lookout (skill `uk8s-merge-request-review`) and
+Guard. Assay is toolless in the catalog for now: its only grant is on the legacy stub server, and the grant matrix
+deliberately keeps it without a reviewed-server row (it is the real-tools proof's negative control) until the platform
+owner approves one.
+Lookout reads GitLab through the reviewed entry `gitlab-readonly` (the read-only GitLab server, its four read tools) and
+holds the self-test probe. The entry declares `requiresSettings: gitlab`: it is readiness-tested and deployed only where
+the GitLab settings exist, and elsewhere the chart path drops the grant from Lookout's request with a `SKIP` line (STACK-14).
+An agent with two entries calls each on its own gateway host, `<server>.uk8s-<ENV>.<suffix>` on the app listener's port,
+because kagent holds one actor credential per host. The two model
+configs share one reviewed route and upstream model today, with different request limits; a second upstream model
+needs its own reviewed route. The skills entries pin the digest that `scripts/kro/skills.sh` publishes from
+`examples/gitops/skills`; on the chart path `scripts/stack/catalog-up.sh` (step `skills`) publishes it and refuses a
+catalog whose skill references differ (STACK-11).
 The graph binds its real service account to list ConfigMaps in the new agent namespace so it can retrieve the
 ephemeral challenge. That is namespace-wide ConfigMap visibility to the shared server identity. Do not store
-secrets in ConfigMaps. Additional Kubernetes data permissions, if an agent requires them, follow
-[the existing role-binding procedure](../docs/REAL-TOOLS.md). The proof Job's own identity can patch only
+secrets in ConfigMaps. On the chart path, `scripts/stack/catalog-up.sh` step `bindings` gives the catalog Kubernetes tool read access (no
+secrets, no writes) in exactly the namespaces of agents granted an entry it serves (STACK-13); on the legacy path the
+[role-binding procedure](../docs/REAL-TOOLS.md) does the same. The proof Job's own identity can patch only
 the challenge ConfigMap. Its service account token for A2A is audience-bound and short lived. The verifier
 generates a fresh random challenge, keeps it out of the prompt and logs, and requires the completed A2A task
 to carry it back.

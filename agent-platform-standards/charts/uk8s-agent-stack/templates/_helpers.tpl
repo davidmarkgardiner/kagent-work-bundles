@@ -65,7 +65,15 @@ spec:
             type: PathPrefix
             value: {{ .path | quote }}
       backendRefs:
+        {{- if .service }}
+        - group: ""
+          kind: Service
+          name: {{ .service.name }}
+          namespace: {{ .service.namespace }}
+          port: {{ .service.port }}
+        {{- else }}
         - group: agentgateway.dev
           kind: AgentgatewayBackend
           name: {{ .name }}
+        {{- end }}
 {{- end -}}

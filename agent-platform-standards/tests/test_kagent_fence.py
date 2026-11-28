@@ -106,8 +106,10 @@ class RebuildStep(unittest.TestCase):
         steps = re.search(r"^STEPS=\((.*)\)$", text, re.M).group(1).split()
         self.assertEqual(steps[steps.index("tools") + 1], "kagent-fence")
         self.assertEqual(steps[steps.index("kagent-fence") + 1], "smoke")
-        self.assertIn('[[ "$s" == kagent-fence && "${KAGENT_FENCE:-0}" != 1 && "$only" != kagent-fence && '
-                      '"$from" != kagent-fence ]] && continue', text)
+        # Off by default on the legacy path; on by default on the chart path (chart hardening, STACK-15,
+        # tests/test_chart_hardening.py covers the planner on both paths).
+        self.assertIn('[[ "$s" == kagent-fence && "${KAGENT_FENCE:-$([[ "$REBUILD_PATH" == chart ]] && echo 1 || echo 0)}" != 1 '
+                      '&& "$only" != kagent-fence && "$from" != kagent-fence ]] && continue', text)
         body = text.split("step_kagent_fence() {", 1)[1].split("\n}\n", 1)[0]
         self.assertIn('render "$manifest" | "${K[@]}" apply -f -', body)
         self.assertIn("scripts/kagent-fence/prove.py", body)

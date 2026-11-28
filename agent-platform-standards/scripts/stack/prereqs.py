@@ -147,7 +147,8 @@ def gateway_tls(hosts):
 
 def app_tls(host):
     """The app listener's serving certificate (application host SAN) and its CA for the self-test Job and Istio."""
-    items = gateway_tls(host)
+    # The wildcard name serves the per-server tool hosts on the https-tools listener (STACK-14).
+    items = gateway_tls(host + ",*." + host)
     ca = items[1]["data"]["ca.crt"]
     tls = items[0]
     tls["metadata"].update({"name": "uk8s-stack-app-tls", "namespace": "uk8s-stack-app"})

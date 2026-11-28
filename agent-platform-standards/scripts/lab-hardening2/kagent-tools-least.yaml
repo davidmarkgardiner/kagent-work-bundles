@@ -1,0 +1,92 @@
+# ADM-IMP-01 (lab-hardening2, optional step): least privilege for kagent's bundled tool server (kagent/kagent-tools,
+# kagent-tools 0.3.0). The kagent chart binds it to kagent-tools-cluster-admin-role ('*' on '*', impersonate included),
+# and the server takes MCP sessions without a caller token (connectivity F2; fenced to the controller on the lab) and
+# offers 'shell', 'k8s_execute_command' and write tools. Nothing on the lab uses it: no Agent references the
+# kagent-tool-server RemoteMCPServer and its log holds no tool call since install.
+# This role keeps its read tools working (get, describe, logs, events, resource YAML, API resources, istio and kagent
+# objects) and nothing else: no Secrets, no impersonate, escalate or bind, no CSR approval or signing, no token
+# requests, no exec, attach, port-forward or proxy, no writes. Write and exec tools are refused by the API server.
+# Applied by scripts/lab-hardening2/kagent-tools-apply.sh (which also empties the chart role's rules); undone by
+# kagent-tools-rollback.sh. A 'helm upgrade' of the kagent release restores the chart role: re-run the apply.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: uk8s-kagent-tools-least
+  labels:
+    app.kubernetes.io/name: uk8s-kagent-tools-least
+    app.kubernetes.io/part-of: uk8s-lab-hardening2
+rules:
+  # Core API: every resource except secrets, and no exec, attach, portforward, proxy, binding or token subresource.
+  - apiGroups: [""]
+    resources:
+      - componentstatuses
+      - configmaps
+      - endpoints
+      - events
+      - limitranges
+      - namespaces
+      - nodes
+      - persistentvolumeclaims
+      - persistentvolumes
+      - pods
+      - pods/log
+      - pods/status
+      - podtemplates
+      - replicationcontrollers
+      - resourcequotas
+      - serviceaccounts
+      - services
+      - services/status
+    verbs: [get, list, watch]
+  # Every other group in use on the lab (none holds credentials): read only.
+  - apiGroups:
+      - admissionregistration.k8s.io
+      - agentgateway.dev
+      - api.kagent.dev
+      - apiextensions.k8s.io
+      - apiregistration.k8s.io
+      - apps
+      - ate.dev
+      - autoscaling
+      - batch
+      - certificates.k8s.io
+      - coordination.k8s.io
+      - discovery.k8s.io
+      - events.k8s.io
+      - extensions.istio.io
+      - flowcontrol.apiserver.k8s.io
+      - gateway.networking.k8s.io
+      - gateway.networking.x-k8s.io
+      - internal.kro.run
+      - kro.run
+      - metrics.k8s.io
+      - networking.istio.io
+      - networking.k8s.io
+      - node.k8s.io
+      - policy
+      - rbac.authorization.k8s.io
+      - resource.k8s.io
+      - scheduling.k8s.io
+      - security.istio.io
+      - storage.k8s.io
+      - telemetry.istio.io
+      - argoproj.io
+      - cilium.io
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: uk8s-kagent-tools-least
+  labels:
+    app.kubernetes.io/name: uk8s-kagent-tools-least
+    app.kubernetes.io/part-of: uk8s-lab-hardening2
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: uk8s-kagent-tools-least
+subjects:
+  - kind: ServiceAccount
+    name: kagent-tools
+    namespace: kagent

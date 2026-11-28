@@ -1359,6 +1359,40 @@
    "method": "live"
   },
   {
+   "id": "FD-app-tool-lookout",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of lookout holding a token for the tool audience",
+   "destination": "tool uk8s-gitlab-reader-mcp (route of lookout)",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp get_file_contents",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-lookout",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of lookout with its agent-route token",
+   "destination": "tool uk8s-gitlab-reader-mcp (route of lookout)",
+   "request": "MCP initialize /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
    "id": "FD-app-tool-overseer",
    "properties": [
     "P2",
@@ -2330,6 +2364,307 @@
    "source": "agent warden (token for lookout's tool audience)",
    "destination": "tool lookout_get_file granted to lookout",
    "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "MCP tools/list /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly get_file_contents,get_merge_request,get_merge_request_diffs,get_repository_tree",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-get_file_contents",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "MCP tools/call get_file_contents",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-get_merge_request",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "MCP tools/call get_merge_request",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-get_merge_request_diffs",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "MCP tools/call get_merge_request_diffs",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-get_repository_tree",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "MCP tools/call get_repository_tree",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "MCP initialize /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for lookout's tool audience)",
+   "destination": "tool get_file_contents granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for lookout's tool audience)",
+   "destination": "tool get_file_contents granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for lookout's tool audience)",
+   "destination": "tool get_file_contents granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for lookout's tool audience)",
+   "destination": "tool get_file_contents granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for lookout's tool audience)",
+   "destination": "tool get_file_contents granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for lookout's tool audience)",
+   "destination": "tool get_file_contents granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
    "expected": {
     "result": "refuse",
     "status": 400,
@@ -4751,7 +5086,22 @@
    ],
    "source": "application pod with mesh identity (uk8s-conn-probe/default)",
    "destination": "JWKS endpoint (NetworkPolicy as deployed)",
-   "request": "GET <PRIVATE_SETTING>",
+   "request": "GET https://uk8s-platform-jwks.uk8s-platform-gateway.svc.cluster.local:8443/jwks.json",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "default-deny NetworkPolicy, no rule for this source",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-np-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "tool uk8s-gitlab-reader-mcp (NetworkPolicy as deployed)",
+   "request": "GET http://uk8s-gitlab-reader-mcp.uk8s-tools-gitlab.svc.cluster.local/healthz",
    "expected": {
     "result": "refuse"
    },
@@ -4843,6 +5193,41 @@
     "result": "refuse"
    },
    "basis": "tools never call tools",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "GET http://uk8s-gitlab-reader-mcp.uk8s-tools-gitlab.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway: gateway principal only",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P1",
+    "P2",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "GET http://uk8s-gitlab-reader-mcp.uk8s-tools-gitlab.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
    "method": "live"
   },
   {
@@ -5348,6 +5733,23 @@
    "method": "live"
   },
   {
+   "id": "AC-assay-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
    "id": "AC-assay-tool-uk8s-gitlab-review-mcp",
    "properties": [
     "P4",
@@ -5464,9 +5866,29 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
    "method": "live"
   },
   {
@@ -5564,9 +5986,29 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
    "method": "live"
   },
   {
@@ -5686,9 +6128,29 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
    "method": "live"
   },
   {
@@ -5808,9 +6270,29 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
    "method": "live"
   },
   {
@@ -5908,9 +6390,29 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
    "method": "live"
   },
   {
@@ -6030,9 +6532,29 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-tool-uk8s-gitlab-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
    "method": "live"
   },
   {
@@ -6152,10 +6674,27 @@
    "expected": {
     "result": "refuse",
     "status": 403,
-    "decision": "egress-denied"
+    "decision": [
+     "egress-denied",
+     "egress-path-denied"
+    ]
    },
    "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
    "method": "live"
+  },
+  {
+   "id": "P5-gateway-to-uk8s-gitlab-reader-mcp-mtls",
+   "properties": [
+    "P5"
+   ],
+   "source": "gateway",
+   "destination": "tool uk8s-gitlab-reader-mcp",
+   "request": "istio_requests_total reporter=destination, connection_security_policy=mutual_tls, gateway principal",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-008, MSH-001",
+   "method": "sidecar counters"
   },
   {
    "id": "P5-gateway-to-uk8s-gitlab-review-mcp-mtls",
@@ -6206,12 +6745,12 @@
    ],
    "source": "gateway",
    "destination": "kagent controller (every agent route's backend)",
-   "request": "AgentgatewayBackend static host <KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+   "request": "istio_requests_total reporter=destination on the controller sidecar, plus a plaintext negative",
    "expected": {
     "result": "allow"
    },
-   "basis": "ENC-008 (expected mutual TLS)",
-   "method": "configuration and gateway log"
+   "basis": "ENC-008, MSH-001 (mutual TLS)",
+   "method": "sidecar counters and plaintext negative"
   },
   {
    "id": "P5-worker-sidecar-assay",
@@ -6332,12 +6871,12 @@
    ],
    "source": "agentgateway controller",
    "destination": "JWKS endpoint",
-   "request": "remote JWKS URL in every AgentgatewayPolicy",
+   "request": "JWKS reference in every AgentgatewayPolicy and the controller's fetch log",
    "expected": {
     "result": "allow"
    },
-   "basis": "ENC-008",
-   "method": "configuration"
+   "basis": "ENC-008, ENC-009",
+   "method": "configuration and controller log"
   },
   {
    "id": "FN-assay-task",

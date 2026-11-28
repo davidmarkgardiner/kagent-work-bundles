@@ -97,8 +97,14 @@ python3 -B -I tools/kro/grant_matrix.py configmap --settings "$SETTINGS" \
 kubectl --context "$context" apply --server-side --field-manager uk8s-kro -f policies/kro/uk8s-grant-matrix.yaml
 
 
+# The optional lab step http-hops (scripts/http-hops) transforms the live RGDs; keep that on a re-install, or the live
+# policies would point at a JWKS backend the plain RGD removes (render.py keep is a no-op without the step).
+i=0
 for text in "${filled[@]}"; do
-  printf '%s\n' "$text" | kubectl --context "$context" apply --server-side --field-manager uk8s-kro -f -
+  live=$(kubectl --context "$context" get rgd "${names[$i]}" -o json 2>/dev/null || echo '{}')
+  printf '%s\n' "$text" | python3 -B -I scripts/http-hops/render.py keep "$live" \
+    | kubectl --context "$context" apply --server-side --field-manager uk8s-kro -f -
+  i=$((i + 1))
 done
 for name in "${names[@]}"; do
   kubectl --context "$context" wait --for=condition=Ready "resourcegraphdefinition/$name" --timeout=120s

@@ -1,0 +1,21 @@
+{
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "ClusterRole",
+    "name": "kagent-tools-cluster-admin-role"
+  },
+  "subjects": [
+    {
+      "kind": "ServiceAccount",
+      "name": "kagent-tools",
+      "namespace": "kagent"
+    }
+  ],
+  "labels": {
+    "app.kubernetes.io/instance": "kagent",
+    "app.kubernetes.io/managed-by": "Helm",
+    "app.kubernetes.io/name": "kagent-tools",
+    "app.kubernetes.io/version": "0.3.0",
+    "helm.sh/chart": "kagent-tools-0.3.0"
+  }
+}

@@ -1,0 +1,54 @@
+# Chart path only (cluster/rebuild.sh smoke, STACK-10): the objects outside the agent namespaces that the live admission
+# cases in tests/fixtures/admission/cases.json expect to exist. On the legacy path the lab platform (uk8s-platform-tools)
+# and the replica (uk8s-agents) create them; the chart path has neither, so the smoke step creates these stand-ins once.
+# Each mirrors its legacy original (scripts/kro/lab/uk8s-lab-platform.yaml, scripts/replica/manifests/mesh.yaml); none
+# admits traffic to a workload (the namespaces have no pods). Rendered with <ISTIO_REVISION>.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/part-of: uk8s-platform-tools
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-gateway
+  namespace: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-agents
+  labels:
+    app.kubernetes.io/part-of: uk8s-admission
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-nothing
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-allow-nothing
+    app.kubernetes.io/part-of: uk8s-admission
+spec: {}

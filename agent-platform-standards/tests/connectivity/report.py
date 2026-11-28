@@ -190,11 +190,14 @@ def render(doc, notes=()):
                 r.get("worker_sidecar"), r.get("tool_via_gateway_lab_token", "no tools"),
                 "%d of %d" % (r["ungranted_refused"].count("PASS"), len(r["ungranted_refused"])) if "ungranted_refused" in r else "-",
                 r.get("tool_hop_mtls", "-"), esc(r.get("own_tool_call", "not applicable"))))
-        lines += ["", "Hops for every A2A task: caller to gateway HTTPS (verified), gateway to kagent controller plain "
-                  "HTTP (`P5-gateway-to-controller`), controller to the worker through Substrate's router over atunnel "
+        ctl = next((c for c in cells if c["id"] == "P5-gateway-to-controller"), {})
+        ctl_hop = ("Istio mutual TLS with the gateway identity, plaintext A2A refused (optional lab step http-hops)"
+                   if ctl.get("verdict") == "PASS" else "plain HTTP")
+        lines += ["", "Hops for every A2A task: caller to gateway HTTPS (verified), gateway to kagent controller %s "
+                  "(`P5-gateway-to-controller`), controller to the worker through Substrate's router over atunnel "
                   "mutual TLS (`IC-plain-atunnel-*`). The worker sidecar is present but the A2A traffic does not pass "
                   "through it (atunnel ports are excluded from capture), so the sidecar is not mTLS evidence for A2A; "
-                  "the tool hop is (`P5-gateway-to-*-mtls`).", ""]
+                  "the tool hop is (`P5-gateway-to-*-mtls`)." % ctl_hop, ""]
     lines += ["## What the runner changed on the cluster", "",
               "Only `uk8s-*`, all removed when it ended: namespace `uk8s-conn-probe` with two probe pods and the echo pod and Service of the source control; NetworkPolicy "
               "`uk8s-conn-open` (ingress from `uk8s-conn-probe` only) in the tool namespace, `uk8s-agents` and each agent "

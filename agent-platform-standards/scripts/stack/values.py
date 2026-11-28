@@ -5,16 +5,39 @@ import sys
 
 ALLOWED = {"model.name", "model.upstreamHost", "model.upstreamPort", "model.upstreamPathPrefix", "model.gatewayHost",
            "istio.revision", "probe.issuer", "readiness.image", "actor.jwksPath", "actor.modelNamespaces"}
+# Chart-path hardening switches (STACK-15, STACK-16): optional, on by default; "0" or "false" turns one off.
+OPTIONAL = {"hardening.kagentFence": "1", "hardening.controllerMtls": "1"}
+
+
+def switch(value, key):
+    if value in ("1", "true"):
+        return True
+    if value in ("0", "false"):
+        return False
+    raise SystemExit(f"values.py: {key} must be 1, 0, true or false")
+
+
+def controller_sidecar(revision):
+    """The kagent controller's pod-template label and annotations for its Istio sidecar (STACK-16): the revision's
+    injector selects this pod by label; only inbound 8083 is captured and nothing outbound (the controller's calls to
+    PostgreSQL, Substrate and the API server are unchanged); the app waits for the proxy."""
+    return {"podLabels": {"istio.io/rev": revision},
+            "podAnnotations": {"traffic.sidecar.istio.io/includeInboundPorts": "8083",
+                               "traffic.sidecar.istio.io/includeOutboundIPRanges": "",
+                               "proxy.istio.io/config": '{"holdApplicationUntilProxyStarts": true}'}}
 
 
 def build(given):
-    unknown = set(given) - ALLOWED
+    given = {**OPTIONAL, **given}
+    unknown = set(given) - ALLOWED - set(OPTIONAL)
     missing = ALLOWED - set(given)
     if unknown or missing:
         raise SystemExit(f"values.py: unknown {sorted(unknown)} missing {sorted(missing)}")
     if not given["readiness.image"].split("@sha256:")[-1].isalnum() or "@sha256:" not in given["readiness.image"]:
         raise SystemExit("values.py: readiness.image must be pinned by digest")
-    return {
+    fence = switch(given["hardening.kagentFence"], "hardening.kagentFence")
+    mtls = switch(given["hardening.controllerMtls"], "hardening.controllerMtls")
+    values = {
         "model": {"name": given["model.name"], "upstreamHost": given["model.upstreamHost"],
                   "upstreamPort": int(given["model.upstreamPort"]),
                   "upstreamPathPrefix": given["model.upstreamPathPrefix"], "gatewayHost": given["model.gatewayHost"],
@@ -34,7 +57,11 @@ def build(given):
         },
         "readiness": {"image": given["readiness.image"], "existingCredentialsSecret": "uk8s-stack-readiness"},
         "substrate": {"atenetEgress": {"upstreamCaSecret": "uk8s-stack-egress-upstream-ca"}},
+        "hardening": {"kagentFence": fence, "controllerMtls": mtls},
     }
+    if mtls:
+        values["kagent"] = {"controller": controller_sidecar(given["istio.revision"])}
+    return values
 
 
 def main(argv):

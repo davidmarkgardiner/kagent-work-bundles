@@ -54,7 +54,8 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(index["data"]["revision"], revision)
         self.assertIn("k8s_get_resources", index["data"]["entry.tools.kubernetes-readonly.tools"].split(","))
         self.assertNotIn("spec.audience", str(identity))
-        self.assertEqual(len([o for o in objects if "uk8s.dev/catalog-kind" in o["metadata"].get("labels", {})]), 3)
+        self.assertEqual(len([o for o in objects if "uk8s.dev/catalog-kind" in o["metadata"].get("labels", {})]),
+                         sum(map(len, self.entries.values())))
 
     def test_owner_cannot_resolve_unknown_or_ungranted_selection(self):
         for tool, message in [("not_a_tool", "unknown catalog tool"),

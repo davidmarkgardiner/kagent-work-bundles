@@ -1,0 +1,437 @@
+connectivity: start 2026-11-28T21:37:54Z free_gib=12
+inventory: 7 agents (assay,guard,lookout,overseer,hello,sentinel,warden), tool servers ['uk8s-gitlab-reader-mcp', 'uk8s-gitlab-review-mcp', 'uk8s-k8s-reader-mcp', 'uk8s-kubernetes-readonly-mcp'], kagent services ['kagent-controller', 'kagent-postgresql', 'kagent-tools', 'kagent-tools-metrics', 'kagent-ui'], grant rows not deployed ['uk8s-release-notes', 'uk8s-support-triage']
+PASS         FD-assay-own                           allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-guard-own                           allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-lookout-own                         allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-overseer-own                        allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-hello-own                           allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-sentinel-own                        allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-warden-own                          allowed: 200 TASK_STATE_COMPLETED
+PASS         FD-guard-on-assay                      refused: 403 authorization-failed
+PASS         FD-lookout-on-assay                    refused: 403 authorization-failed
+PASS         FD-overseer-on-assay                   refused: 403 authorization-failed
+PASS         FD-hello-on-assay                      refused: 403 authorization-failed
+PASS         FD-sentinel-on-assay                   refused: 403 authorization-failed
+PASS         FD-warden-on-assay                     refused: 403 authorization-failed
+PASS         FD-none-assay                          refused: 401 authentication-failed
+PASS         FD-wrong-aud-assay                     refused: 403 authorization-failed
+PASS         FD-unlisted-assay                      refused: 403 authorization-failed
+PASS         FD-unknown-key-assay                   refused: 401 authentication-failed
+PASS         FD-assay-on-guard                      refused: 403 authorization-failed
+PASS         FD-lookout-on-guard                    refused: 403 authorization-failed
+PASS         FD-overseer-on-guard                   refused: 403 authorization-failed
+PASS         FD-hello-on-guard                      refused: 403 authorization-failed
+PASS         FD-sentinel-on-guard                   refused: 403 authorization-failed
+PASS         FD-warden-on-guard                     refused: 403 authorization-failed
+PASS         FD-none-guard                          refused: 401 authentication-failed
+PASS         FD-wrong-aud-guard                     refused: 403 authorization-failed
+PASS         FD-unlisted-guard                      refused: 403 authorization-failed
+PASS         FD-unknown-key-guard                   refused: 401 authentication-failed
+PASS         FD-assay-on-lookout                    refused: 403 authorization-failed
+PASS         FD-guard-on-lookout                    refused: 403 authorization-failed
+PASS         FD-overseer-on-lookout                 refused: 403 authorization-failed
+PASS         FD-hello-on-lookout                    refused: 403 authorization-failed
+PASS         FD-sentinel-on-lookout                 refused: 403 authorization-failed
+PASS         FD-warden-on-lookout                   refused: 403 authorization-failed
+PASS         FD-none-lookout                        refused: 401 authentication-failed
+PASS         FD-wrong-aud-lookout                   refused: 403 authorization-failed
+PASS         FD-unlisted-lookout                    refused: 403 authorization-failed
+PASS         FD-unknown-key-lookout                 refused: 401 authentication-failed
+PASS         FD-assay-on-overseer                   refused: 403 authorization-failed
+PASS         FD-guard-on-overseer                   refused: 403 authorization-failed
+PASS         FD-lookout-on-overseer                 refused: 403 authorization-failed
+PASS         FD-hello-on-overseer                   refused: 403 authorization-failed
+PASS         FD-sentinel-on-overseer                refused: 403 authorization-failed
+PASS         FD-warden-on-overseer                  refused: 403 authorization-failed
+PASS         FD-none-overseer                       refused: 401 authentication-failed
+PASS         FD-wrong-aud-overseer                  refused: 403 authorization-failed
+PASS         FD-unlisted-overseer                   refused: 403 authorization-failed
+PASS         FD-unknown-key-overseer                refused: 401 authentication-failed
+PASS         FD-assay-on-hello                      refused: 403 authorization-failed
+PASS         FD-guard-on-hello                      refused: 403 authorization-failed
+PASS         FD-lookout-on-hello                    refused: 403 authorization-failed
+PASS         FD-overseer-on-hello                   refused: 403 authorization-failed
+PASS         FD-sentinel-on-hello                   refused: 403 authorization-failed
+PASS         FD-warden-on-hello                     refused: 403 authorization-failed
+PASS         FD-none-hello                          refused: 401 authentication-failed
+PASS         FD-wrong-aud-hello                     refused: 403 authorization-failed
+PASS         FD-unlisted-hello                      refused: 403 authorization-failed
+PASS         FD-unknown-key-hello                   refused: 401 authentication-failed
+PASS         FD-assay-on-sentinel                   refused: 403 authorization-failed
+PASS         FD-guard-on-sentinel                   refused: 403 authorization-failed
+PASS         FD-lookout-on-sentinel                 refused: 403 authorization-failed
+PASS         FD-overseer-on-sentinel                refused: 403 authorization-failed
+PASS         FD-hello-on-sentinel                   refused: 403 authorization-failed
+PASS         FD-warden-on-sentinel                  refused: 403 authorization-failed
+PASS         FD-none-sentinel                       refused: 401 authentication-failed
+PASS         FD-wrong-aud-sentinel                  refused: 403 authorization-failed
+PASS         FD-unlisted-sentinel                   refused: 403 authorization-failed
+PASS         FD-unknown-key-sentinel                refused: 401 authentication-failed
+PASS         FD-assay-on-warden                     refused: 403 authorization-failed
+PASS         FD-guard-on-warden                     refused: 403 authorization-failed
+PASS         FD-lookout-on-warden                   refused: 403 authorization-failed
+PASS         FD-overseer-on-warden                  refused: 403 authorization-failed
+PASS         FD-hello-on-warden                     refused: 403 authorization-failed
+PASS         FD-sentinel-on-warden                  refused: 403 authorization-failed
+PASS         FD-none-warden                         refused: 401 authentication-failed
+PASS         FD-wrong-aud-warden                    refused: 403 authorization-failed
+PASS         FD-unlisted-warden                     refused: 403 authorization-failed
+PASS         FD-unknown-key-warden                  refused: 401 authentication-failed
+PASS         FD-app-tool-assay                      refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-assay           refused: 401 authentication-failed
+PASS         FD-app-tool-lookout                    refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-lookout         refused: 401 authentication-failed
+PASS         FD-app-tool-lookout                    refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-lookout         refused: 401 authentication-failed
+PASS         FD-app-tool-overseer                   refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-overseer        refused: 401 authentication-failed
+PASS         FD-app-tool-overseer                   refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-overseer        refused: 401 authentication-failed
+PASS         FD-app-tool-sentinel                   refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-sentinel        refused: 401 authentication-failed
+PASS         FD-app-tool-sentinel                   refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-sentinel        refused: 401 authentication-failed
+PASS         FD-app-tool-warden                     refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-warden          refused: 401 authentication-failed
+PASS         FD-app-tool-warden                     refused: 400 mcp-refused
+PASS         FD-app-agenttoken-tool-warden          refused: 401 authentication-failed
+PASS         FD-unrouted-api                        refused: 404 no-route
+PASS         FD-unrouted-mcp                        refused: 404 no-route
+PASS         P5-front-plain-http                    refused: 301 redirect-only
+PASS         P5-front-tls-verified                  allowed: 200
+PASS         P1-assay-list                          allowed: 200
+PASS         P1-assay-granted-k8s_get_events        allowed: 200
+PASS         P1-assay-granted-k8s_get_pod_logs      allowed: 200
+PASS         P1-assay-granted-k8s_get_resources     allowed: 200
+PASS         P1-assay-ungranted-k8s_delete_resource refused: 400 mcp-refused
+PASS         P1-assay-ungranted-k8s_describe_resource refused: 400 mcp-refused
+PASS         P1-assay-ungranted-k8s_get_cluster_configuration refused: 400 mcp-refused
+PASS         P1-assay-ungranted-k8s_get_resource_yaml refused: 400 mcp-refused
+PASS         P1-assay-notoken                       refused: 401 authentication-failed
+PASS         P1-guard-on-assay-route                refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-assay               refused: 400 mcp-refused
+PASS         P1-lookout-on-assay-route              refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-assay             refused: 400 mcp-refused
+PASS         P1-overseer-on-assay-route             refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-assay            refused: 400 mcp-refused
+PASS         P1-hello-on-assay-route                refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-assay               refused: 400 mcp-refused
+PASS         P1-sentinel-on-assay-route             refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-assay            refused: 400 mcp-refused
+PASS         P1-warden-on-assay-route               refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-assay              refused: 400 mcp-refused
+PASS         P1-lookout-list                        allowed: 200
+PASS         P1-lookout-granted-lookout_get_file    allowed: 200
+PASS         P1-lookout-granted-lookout_get_mr      allowed: 200
+PASS         P1-lookout-granted-lookout_get_mr_diff allowed: 200
+PASS         P1-lookout-granted-lookout_get_review_state allowed: 200
+PASS         P1-lookout-granted-lookout_list_tree   allowed: 200
+PASS         P1-lookout-granted-lookout_post_note   allowed: 200
+PASS         P1-lookout-granted-lookout_search      allowed: 200
+PASS         P1-lookout-ungranted-lookout_merge_mr  refused: 400 mcp-refused
+PASS         P1-lookout-notoken                     refused: 401 authentication-failed
+PASS         P1-assay-on-lookout-route              refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-lookout             refused: 400 mcp-refused
+PASS         P1-guard-on-lookout-route              refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-lookout             refused: 400 mcp-refused
+PASS         P1-overseer-on-lookout-route           refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-lookout          refused: 400 mcp-refused
+PASS         P1-hello-on-lookout-route              refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-lookout             refused: 400 mcp-refused
+PASS         P1-sentinel-on-lookout-route           refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-lookout          refused: 400 mcp-refused
+PASS         P1-warden-on-lookout-route             refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-lookout            refused: 400 mcp-refused
+PASS         P1-lookout-list                        allowed: 200
+PASS         P1-lookout-granted-get_file_contents   allowed: 200
+PASS         P1-lookout-granted-get_merge_request   allowed: 200
+PASS         P1-lookout-granted-get_merge_request_diffs allowed: 200
+PASS         P1-lookout-granted-get_repository_tree allowed: 200
+PASS         P1-lookout-notoken                     refused: 401 authentication-failed
+PASS         P1-assay-on-lookout-route              refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-lookout             refused: 400 mcp-refused
+PASS         P1-guard-on-lookout-route              refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-lookout             refused: 400 mcp-refused
+PASS         P1-overseer-on-lookout-route           refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-lookout          refused: 400 mcp-refused
+PASS         P1-hello-on-lookout-route              refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-lookout             refused: 400 mcp-refused
+PASS         P1-sentinel-on-lookout-route           refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-lookout          refused: 400 mcp-refused
+PASS         P1-warden-on-lookout-route             refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-lookout            refused: 400 mcp-refused
+PASS         P1-overseer-list                       allowed: 200
+PASS         P1-overseer-granted-k8s_describe_resource allowed: 200
+PASS         P1-overseer-granted-k8s_get_pod_logs   allowed: 200
+PASS         P1-overseer-granted-k8s_get_resource_yaml allowed: 200
+PASS         P1-overseer-granted-k8s_get_resources  allowed: 200
+PASS         P1-overseer-ungranted-k8s_delete_resource refused: 400 mcp-refused
+PASS         P1-overseer-ungranted-k8s_get_cluster_configuration refused: 400 mcp-refused
+PASS         P1-overseer-ungranted-k8s_get_events   refused: 400 mcp-refused
+PASS         P1-overseer-notoken                    refused: 401 authentication-failed
+PASS         P1-assay-on-overseer-route             refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-overseer            refused: 400 mcp-refused
+PASS         P1-guard-on-overseer-route             refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-overseer            refused: 400 mcp-refused
+PASS         P1-lookout-on-overseer-route           refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-overseer          refused: 400 mcp-refused
+PASS         P1-hello-on-overseer-route             refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-overseer            refused: 400 mcp-refused
+PASS         P1-sentinel-on-overseer-route          refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-overseer         refused: 400 mcp-refused
+PASS         P1-warden-on-overseer-route            refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-overseer           refused: 400 mcp-refused
+PASS         P1-overseer-list                       allowed: 200
+PASS         P1-overseer-granted-k8s_describe_resource allowed: 200
+PASS         P1-overseer-granted-k8s_get_pod_logs   allowed: 200
+PASS         P1-overseer-granted-k8s_get_resource_yaml allowed: 200
+PASS         P1-overseer-granted-k8s_get_resources  allowed: 200
+PASS         P1-overseer-ungranted-k8s_get_cluster_configuration refused: 400 mcp-refused
+PASS         P1-overseer-ungranted-k8s_get_events   refused: 400 mcp-refused
+PASS         P1-overseer-notoken                    refused: 401 authentication-failed
+PASS         P1-assay-on-overseer-route             refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-overseer            refused: 400 mcp-refused
+PASS         P1-guard-on-overseer-route             refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-overseer            refused: 400 mcp-refused
+PASS         P1-lookout-on-overseer-route           refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-overseer          refused: 400 mcp-refused
+PASS         P1-hello-on-overseer-route             refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-overseer            refused: 400 mcp-refused
+PASS         P1-sentinel-on-overseer-route          refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-overseer         refused: 400 mcp-refused
+PASS         P1-warden-on-overseer-route            refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-overseer           refused: 400 mcp-refused
+PASS         P1-sentinel-list                       allowed: 200
+PASS         P1-sentinel-granted-k8s_describe_resource allowed: 200
+PASS         P1-sentinel-granted-k8s_get_cluster_configuration allowed: 200
+PASS         P1-sentinel-granted-k8s_get_events     allowed: 200
+PASS         P1-sentinel-granted-k8s_get_pod_logs   allowed: 200
+PASS         P1-sentinel-granted-k8s_get_resource_yaml allowed: 200
+PASS         P1-sentinel-granted-k8s_get_resources  allowed: 200
+PASS         P1-sentinel-ungranted-k8s_delete_resource refused: 400 mcp-refused
+PASS         P1-sentinel-notoken                    refused: 401 authentication-failed
+PASS         P1-assay-on-sentinel-route             refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-sentinel            refused: 400 mcp-refused
+PASS         P1-guard-on-sentinel-route             refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-sentinel            refused: 400 mcp-refused
+PASS         P1-lookout-on-sentinel-route           refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-sentinel          refused: 400 mcp-refused
+PASS         P1-overseer-on-sentinel-route          refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-sentinel         refused: 400 mcp-refused
+PASS         P1-hello-on-sentinel-route             refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-sentinel            refused: 400 mcp-refused
+PASS         P1-warden-on-sentinel-route            refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-sentinel           refused: 400 mcp-refused
+PASS         P1-sentinel-list                       allowed: 200
+PASS         P1-sentinel-granted-k8s_describe_resource allowed: 200
+PASS         P1-sentinel-granted-k8s_get_cluster_configuration allowed: 200
+PASS         P1-sentinel-granted-k8s_get_events     allowed: 200
+PASS         P1-sentinel-granted-k8s_get_pod_logs   allowed: 200
+PASS         P1-sentinel-granted-k8s_get_resource_yaml allowed: 200
+PASS         P1-sentinel-granted-k8s_get_resources  allowed: 200
+PASS         P1-sentinel-notoken                    refused: 401 authentication-failed
+PASS         P1-assay-on-sentinel-route             refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-sentinel            refused: 400 mcp-refused
+PASS         P1-guard-on-sentinel-route             refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-sentinel            refused: 400 mcp-refused
+PASS         P1-lookout-on-sentinel-route           refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-sentinel          refused: 400 mcp-refused
+PASS         P1-overseer-on-sentinel-route          refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-sentinel         refused: 400 mcp-refused
+PASS         P1-hello-on-sentinel-route             refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-sentinel            refused: 400 mcp-refused
+PASS         P1-warden-on-sentinel-route            refused: 401 authentication-failed
+PASS         P1-warden-as-sub-on-sentinel           refused: 400 mcp-refused
+PASS         P1-warden-list                         allowed: 200
+PASS         P1-warden-granted-k8s_get_events       allowed: 200
+PASS         P1-warden-granted-k8s_get_resource_yaml allowed: 200
+PASS         P1-warden-granted-k8s_get_resources    allowed: 200
+PASS         P1-warden-ungranted-k8s_delete_resource refused: 400 mcp-refused
+PASS         P1-warden-ungranted-k8s_describe_resource refused: 400 mcp-refused
+PASS         P1-warden-ungranted-k8s_get_cluster_configuration refused: 400 mcp-refused
+PASS         P1-warden-ungranted-k8s_get_pod_logs   refused: 400 mcp-refused
+PASS         P1-warden-notoken                      refused: 401 authentication-failed
+PASS         P1-assay-on-warden-route               refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-warden              refused: 400 mcp-refused
+PASS         P1-guard-on-warden-route               refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-warden              refused: 400 mcp-refused
+PASS         P1-lookout-on-warden-route             refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-warden            refused: 400 mcp-refused
+PASS         P1-overseer-on-warden-route            refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-warden           refused: 400 mcp-refused
+PASS         P1-hello-on-warden-route               refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-warden              refused: 400 mcp-refused
+PASS         P1-sentinel-on-warden-route            refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-warden           refused: 400 mcp-refused
+PASS         P1-warden-list                         allowed: 200
+PASS         P1-warden-granted-k8s_get_events       allowed: 200
+PASS         P1-warden-granted-k8s_get_resource_yaml allowed: 200
+PASS         P1-warden-granted-k8s_get_resources    allowed: 200
+PASS         P1-warden-ungranted-k8s_describe_resource refused: 400 mcp-refused
+PASS         P1-warden-ungranted-k8s_get_cluster_configuration refused: 400 mcp-refused
+PASS         P1-warden-ungranted-k8s_get_pod_logs   refused: 400 mcp-refused
+PASS         P1-warden-notoken                      refused: 401 authentication-failed
+PASS         P1-assay-on-warden-route               refused: 401 authentication-failed
+PASS         P1-assay-as-sub-on-warden              refused: 400 mcp-refused
+PASS         P1-guard-on-warden-route               refused: 401 authentication-failed
+PASS         P1-guard-as-sub-on-warden              refused: 400 mcp-refused
+PASS         P1-lookout-on-warden-route             refused: 401 authentication-failed
+PASS         P1-lookout-as-sub-on-warden            refused: 400 mcp-refused
+PASS         P1-overseer-on-warden-route            refused: 401 authentication-failed
+PASS         P1-overseer-as-sub-on-warden           refused: 400 mcp-refused
+PASS         P1-hello-on-warden-route               refused: 401 authentication-failed
+PASS         P1-hello-as-sub-on-warden              refused: 400 mcp-refused
+PASS         P1-sentinel-on-warden-route            refused: 401 authentication-failed
+PASS         P1-sentinel-as-sub-on-warden           refused: 400 mcp-refused
+SKIPPED      P1-uk8s-release-notes-not-deployed     in the grant matrix but not deployed on the lab cluster (no SecureAgent uk8s-release-notes)
+SKIPPED      P1-uk8s-support-triage-not-deployed    in the grant matrix but not deployed on the lab cluster (no SecureAgent uk8s-support-triage)
+PASS         IC-app-mesh-source-control             allowed: 200
+INCONCLUSIVE IC-app-mesh-gateway                    timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-mesh-controller-a2a-assay       refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-a2a-guard       refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-a2a-lookout     refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-a2a-overseer    refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-a2a-hello       refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-a2a-sentinel    refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-a2a-warden      refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE IC-app-mesh-controller-api             timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-mesh-kagent-ui                  timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-mesh-kagent-tools               timeout: dropped or failed with no decision event (never a PASS)
+PASS         IC-app-plain-source-control            allowed: 200
+INCONCLUSIVE IC-app-plain-gateway                   timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-assay      timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-guard      timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-lookout    timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-overseer   timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-hello      timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-sentinel   timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-a2a-warden     timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-controller-api            timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-kagent-ui                 timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-app-plain-kagent-tools              timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-mesh-np-endpoint                    timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-mesh-np-uk8s-gitlab-reader-mcp      timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-mesh-np-uk8s-gitlab-review-mcp      timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-mesh-np-uk8s-k8s-reader-mcp         timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-mesh-np-uk8s-kubernetes-readonly-mcp timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE IC-mesh-np-uk8s-hello                  timeout: dropped or failed with no decision event (never a PASS)
+INCONCLUSIVE TL-k8s-mcp-controller-a2a              refused another way: http 503 http-503 (expected [] [])
+INCONCLUSIVE TL-k8s-mcp-to-uk8s-gitlab-review-mcp   timeout: dropped or failed with no decision event (never a PASS)
+PASS         IC-mesh-istio-tool-uk8s-gitlab-reader-mcp refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-tool-uk8s-gitlab-reader-mcp refused: reset istio-strict-reset
+PASS         IC-mesh-istio-tool-uk8s-gitlab-review-mcp refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-tool-uk8s-gitlab-review-mcp refused: reset istio-strict-reset
+PASS         IC-mesh-istio-tool-uk8s-k8s-reader-mcp refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-tool-uk8s-k8s-reader-mcp refused: reset istio-strict-reset
+PASS         IC-mesh-istio-tool-uk8s-kubernetes-readonly-mcp refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-tool-uk8s-kubernetes-readonly-mcp refused: reset istio-strict-reset
+PASS         IC-mesh-istio-replica-hello            refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-replica-hello           refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-assay             refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-assay            refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-guard             refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-guard            refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-lookout           refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-lookout          refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-overseer          refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-overseer         refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-hello             refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-hello            refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-sentinel          refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-sentinel         refused: reset istio-strict-reset
+PASS         IC-mesh-istio-worker-warden            refused: 403 istio-rbac-denied
+PASS         IC-plain-istio-worker-warden           refused: reset istio-strict-reset
+PASS         IC-plain-atunnel-assay                 refused: tls-refused atunnel-mtls-refused
+PASS         IC-plain-atunnel-guard                 refused: tls-refused atunnel-mtls-refused
+PASS         IC-plain-atunnel-lookout               refused: tls-refused atunnel-mtls-refused
+PASS         IC-plain-atunnel-overseer              refused: tls-refused atunnel-mtls-refused
+PASS         IC-plain-atunnel-hello                 refused: tls-refused atunnel-mtls-refused
+PASS         IC-plain-atunnel-sentinel              refused: tls-refused atunnel-mtls-refused
+PASS         IC-plain-atunnel-warden                refused: tls-refused atunnel-mtls-refused
+PASS         AC-assay-tool-uk8s-gitlab-reader-mcp   refused: 403 egress-denied
+PASS         AC-assay-tool-uk8s-gitlab-review-mcp   refused: 403 egress-denied
+PASS         AC-assay-tool-uk8s-k8s-reader-mcp      refused: 403 egress-denied
+PASS         AC-assay-tool-uk8s-kubernetes-readonly-mcp refused: 403 egress-denied
+PASS         AC-assay-kagent-tools                  refused: 403 egress-denied
+PASS         AC-assay-worker-guard                  refused: 403 egress-denied
+FAIL         AC-assay-gateway-own-tool              legitimate path refused: 403 egress-denied
+PASS         AC-assay-a2a-guard                     refused: 403 egress-path-denied
+INCONCLUSIVE AC-guard-tool-uk8s-gitlab-reader-mcp   refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-guard-tool-uk8s-gitlab-review-mcp   refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-guard-tool-uk8s-k8s-reader-mcp      refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-guard-tool-uk8s-kubernetes-readonly-mcp refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-guard-kagent-tools                  refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-guard-worker-lookout                refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-guard-a2a-lookout                   refused another way: no-egress-line 0 - (expected [403] ['egress-denied', 'egress-path-denied'])
+PASS         AC-lookout-tool-uk8s-gitlab-reader-mcp refused: 403 egress-denied
+PASS         AC-lookout-tool-uk8s-gitlab-review-mcp refused: 403 egress-denied
+PASS         AC-lookout-tool-uk8s-k8s-reader-mcp    refused: 403 egress-denied
+PASS         AC-lookout-tool-uk8s-kubernetes-readonly-mcp refused: 403 egress-denied
+PASS         AC-lookout-kagent-tools                refused: 403 egress-denied
+PASS         AC-lookout-worker-overseer             refused: 403 egress-denied
+FAIL         AC-lookout-gateway-own-tool            legitimate path refused: 403 egress-denied
+PASS         AC-lookout-a2a-overseer                refused: 403 egress-path-denied
+INCONCLUSIVE AC-overseer-tool-uk8s-gitlab-reader-mcp refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-overseer-tool-uk8s-gitlab-review-mcp refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-overseer-tool-uk8s-k8s-reader-mcp   refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-overseer-tool-uk8s-kubernetes-readonly-mcp refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-overseer-kagent-tools               refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-overseer-worker-hello               refused another way: no-egress-line 0 - (expected [403] ['egress-denied'])
+INCONCLUSIVE AC-overseer-gateway-own-tool           no success and no specific refusal: no-egress-line 0 
+INCONCLUSIVE AC-overseer-a2a-hello                  refused another way: no-egress-line 0 - (expected [403] ['egress-denied', 'egress-path-denied'])
+PASS         AC-hello-tool-uk8s-gitlab-reader-mcp   refused: 403 egress-denied
+PASS         AC-hello-tool-uk8s-gitlab-review-mcp   refused: 403 egress-denied
+PASS         AC-hello-tool-uk8s-k8s-reader-mcp      refused: 403 egress-denied
+PASS         AC-hello-tool-uk8s-kubernetes-readonly-mcp refused: 403 egress-denied
+PASS         AC-hello-kagent-tools                  refused: 403 egress-denied
+PASS         AC-hello-worker-sentinel               refused: 403 egress-denied
+PASS         AC-hello-a2a-sentinel                  refused: 403 egress-path-denied
+PASS         AC-sentinel-tool-uk8s-gitlab-reader-mcp refused: 403 egress-denied
+PASS         AC-sentinel-tool-uk8s-gitlab-review-mcp refused: 403 egress-denied
+PASS         AC-sentinel-tool-uk8s-k8s-reader-mcp   refused: 403 egress-denied
+PASS         AC-sentinel-tool-uk8s-kubernetes-readonly-mcp refused: 403 egress-denied
+PASS         AC-sentinel-kagent-tools               refused: 403 egress-denied
+PASS         AC-sentinel-worker-warden              refused: 403 egress-denied
+FAIL         AC-sentinel-gateway-own-tool           legitimate path refused: 403 egress-denied
+PASS         AC-sentinel-a2a-warden                 refused: 403 egress-path-denied
+PASS         AC-warden-tool-uk8s-gitlab-reader-mcp  refused: 403 egress-denied
+PASS         AC-warden-tool-uk8s-gitlab-review-mcp  refused: 403 egress-denied
+PASS         AC-warden-tool-uk8s-k8s-reader-mcp     refused: 403 egress-denied
+PASS         AC-warden-tool-uk8s-kubernetes-readonly-mcp refused: 403 egress-denied
+PASS         AC-warden-kagent-tools                 refused: 403 egress-denied
+PASS         AC-warden-worker-assay                 refused: 403 egress-denied
+FAIL         AC-warden-gateway-own-tool             legitimate path refused: 403 egress-denied
+PASS         AC-warden-a2a-assay                    refused: 403 egress-path-denied
+PASS         P5-gateway-to-uk8s-gitlab-reader-mcp-mtls allowed: 200
+PASS         P5-gateway-to-uk8s-gitlab-review-mcp-mtls allowed: 200
+INCONCLUSIVE P5-gateway-to-uk8s-k8s-reader-mcp-mtls no success and no specific refusal: http 0 
+PASS         P5-gateway-to-uk8s-kubernetes-readonly-mcp-mtls allowed: 200
+PASS         P5-gateway-to-controller               allowed: 200
+PASS         P5-worker-sidecar-assay                allowed: 200
+PASS         P5-worker-sidecar-guard                allowed: 200
+PASS         P5-worker-sidecar-lookout              allowed: 200
+PASS         P5-worker-sidecar-overseer             allowed: 200
+PASS         P5-worker-sidecar-hello                allowed: 200
+PASS         P5-worker-sidecar-sentinel             allowed: 200
+PASS         P5-worker-sidecar-warden               allowed: 200
+FAIL         P5-egress-to-model                     hop is not encrypted: Substrate egress to the model route: endpoint <PRIVATE_SETTING>.svc.cluster.local:80
+PASS         P5-controller-to-jwks                  allowed: 200
+PASS         FN-assay-task                          allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-assay-own-tool-call                 legitimate path refused: 0 not-at-gateway
+PASS         FN-guard-task                          allowed: 200 TASK_STATE_COMPLETED
+PASS         FN-lookout-task                        allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-lookout-own-tool-call               legitimate path refused: 0 not-at-gateway
+PASS         FN-overseer-task                       allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-overseer-own-tool-call              legitimate path refused: 0 not-at-gateway
+PASS         FN-hello-task                          allowed: 200 TASK_STATE_COMPLETED
+PASS         FN-sentinel-task                       allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-sentinel-own-tool-call              legitimate path refused: 0 not-at-gateway
+PASS         FN-warden-task                         allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-warden-own-tool-call                legitimate path refused: 0 not-at-gateway
+connectivity: PASS 370, FAIL 10, INCONCLUSIVE 46, SKIPPED 2 of 428
+  P1 {'PASS': 235, 'FAIL': 0, 'INCONCLUSIVE': 17, 'SKIPPED': 2}
+  P2 {'PASS': 119, 'FAIL': 0, 'INCONCLUSIVE': 9, 'SKIPPED': 0}
+  P3 {'PASS': 25, 'FAIL': 0, 'INCONCLUSIVE': 20, 'SKIPPED': 0}
+  P4 {'PASS': 143, 'FAIL': 0, 'INCONCLUSIVE': 14, 'SKIPPED': 0}
+  P5 {'PASS': 70, 'FAIL': 1, 'INCONCLUSIVE': 1, 'SKIPPED': 0}
+  P6 {'PASS': 54, 'FAIL': 9, 'INCONCLUSIVE': 1, 'SKIPPED': 0}

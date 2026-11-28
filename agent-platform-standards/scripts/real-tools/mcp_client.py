@@ -4,6 +4,10 @@
   python3 -I mcp_client.py schema <URL> <TOKEN_FILE> <TOOL>              -> the tool's input schema (JSON)
   python3 -I mcp_client.py call <URL> <TOKEN_FILE|none> <TOOL> <ARGS>    -> "<status> <ok|refused|error|...>" then the
                                                                           tool's text output (first 4000 characters, except successful event lists)
+  python3 -I mcp_client.py count <URL> <TOKEN_FILE|none> <TOOL> <ARGS> [FIELD] -> the same first line, then only the shape
+                                                                          of a JSON answer: "shape=<dict|list|text> entries=<n>
+                                                                          bytes=<n>" and FIELD=<value> for one scalar field
+                                                                          (GitLab proof: counts, never content)
 
 Like scripts/kro/lab/probe.py: Host from $PROBE_HOST, https verified against $PROBE_CACERT (no unverified mode),
 $PROBE_RESOLVE pins the host name to a port-forward. "refused" is only agentgateway's MCP authorization answer (HTTP 400,
@@ -74,6 +78,20 @@ def session(url, token):
     return code, sid, None
 
 
+def shape(out, field):
+    """Counts only: the GitLab proof records no repository content (evidence/gitlab-tool.md)."""
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return f"shape=text entries=0 bytes={len(out.encode())}"
+    items = data.get("items", data.get("diffs", data.get("changes"))) if isinstance(data, dict) else None
+    entries = len(data) if isinstance(data, list) else len(items) if isinstance(items, list) else len(data) if isinstance(data, dict) else 0
+    line = f"shape={type(data).__name__} entries={entries} bytes={len(out.encode())}"
+    if field and isinstance(data, dict) and isinstance(data.get(field), (str, int, float, bool)):
+        line += f" {field}={data[field]}"
+    return line
+
+
 def main(argv):
     pin()
     mode, url, token_file = argv[0], argv[1], argv[2]
@@ -101,6 +119,9 @@ def main(argv):
     out = "\n".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
     state = "error" if (error or result.get("isError")) else "ok"
     print(f"{code} {state}")
+    if mode == "count":
+        print(shape(out, argv[5] if len(argv) > 5 else None))
+        return 0
     body = out or json.dumps(error) or text
     print(body if argv[3] == "k8s_get_events" and state == "ok" else body[:4000])
     return 0

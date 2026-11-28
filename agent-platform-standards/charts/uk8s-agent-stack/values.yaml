@@ -27,6 +27,14 @@ kagent:
   controller:
     substrateClientCertificate:
       enabled: true
+    # STACK-16 (hardening.controllerMtls): the controller's Istio sidecar. The revision follows versions.lock.json
+    # (istio 1.31.x is revision 1-31); scripts/stack/values.py writes the installed revision over it.
+    podLabels:
+      istio.io/rev: "1-31"
+    podAnnotations:
+      traffic.sidecar.istio.io/includeInboundPorts: "8083"
+      traffic.sidecar.istio.io/includeOutboundIPRanges: ""
+      proxy.istio.io/config: '{"holdApplicationUntilProxyStarts": true}'
 substrate:
   postgres:
     clientCertificates:
@@ -100,3 +108,19 @@ readiness:
   challengeEntry: kubernetes-readonly
   challengeTool: k8s_get_resources
 catalogTools: []
+# Chart-path hardening, both on by default (STACK-15, STACK-16; docs/STACK.md "Hardening").
+hardening:
+  # Ingress NetworkPolicies in kagent: every kagent pod of this release isolated, the controller admitted only from the
+  # stack gateway, the app listener, Substrate's egress and kagent's own pods (UI, controller), the UI from nothing in
+  # the cluster (kubectl port-forward still works), kagent-tools only from the controller.
+  kagentFence: true
+  # The app listener and the stack gateway reach the kagent controller over Istio mutual TLS: a sidecar on the
+  # controller only (inbound 8083, no outbound capture; kagent.controller.podLabels must carry istio.io/rev), agent
+  # routes to the controller Service, and an AuthorizationPolicy that refuses /agents/* to every caller but the two
+  # gateways' mesh identities (plaintext callers, including Substrate's egress, get 403).
+  controllerMtls: true
+  trustDomain: cluster.local
+  # The stack gateway's service account (agentgateway names it after the Gateway).
+  stackGatewayServiceAccount: uk8s-stack-gateway
+  # The app listener's service account (default: gateway.appGatewayName).
+  appGatewayServiceAccount: ""

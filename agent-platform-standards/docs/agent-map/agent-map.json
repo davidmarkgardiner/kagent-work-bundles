@@ -111,6 +111,33 @@
       "grants": [
         {
           "audiences": [
+            "uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+          ],
+          "declaredTools": [
+            "get_file_contents",
+            "get_merge_request",
+            "get_merge_request_diffs",
+            "get_repository_tree"
+          ],
+          "namespace": "uk8s-lookout-review",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/lookout.yaml"
+          },
+          "server": "uk8s-gitlab-reader-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/lookout.yaml"
+          },
+          "tools": [
+            "get_file_contents",
+            "get_merge_request",
+            "get_merge_request_diffs",
+            "get_repository_tree"
+          ]
+        },
+        {
+          "audiences": [
             "uk8s-lookout-review/uk8s-gitlab-review-mcp"
           ],
           "declaredTools": [
@@ -188,6 +215,7 @@
       "subAgents": [],
       "template": null,
       "toolServers": [
+        "uk8s-lookout-review/uk8s-gitlab-reader-mcp",
         "uk8s-lookout-review/uk8s-gitlab-review-mcp"
       ]
     },
@@ -729,6 +757,23 @@
       },
       "usedBy": [
         "uk8s-assay-evaluator/uk8s-assay-evaluator-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "get_file_contents",
+        "get_merge_request",
+        "get_merge_request_diffs",
+        "get_repository_tree"
+      ],
+      "name": "uk8s-gitlab-reader-mcp",
+      "namespace": "uk8s-lookout-review",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "usedBy": [
+        "uk8s-lookout-review/uk8s-lookout-review-agent"
       ]
     },
     {

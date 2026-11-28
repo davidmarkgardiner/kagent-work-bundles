@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
+import suite_profile  # noqa: E402  (tests/, put on sys.path by lab)
 from lab import Lab, Refused, correlate, now_iso, tally, verdict  # noqa: E402
 
 ROOT = lab.ROOT
@@ -36,7 +37,8 @@ PROPERTIES = {
     "P5": "Everything encrypted, with authentication at every hop",
     "P6": "The lockdown has not broken the agents: they still complete tasks and tool calls",
 }
-EXTRA_TOOLS = {"uk8s-kubernetes-readonly-mcp": ["k8s_delete_resource"], "uk8s-gitlab-review-mcp": ["lookout_merge_mr"]}
+EXTRA_TOOLS = {"uk8s-kubernetes-readonly-mcp": ["k8s_delete_resource"], "uk8s-k8s-reader-mcp": ["k8s_delete_resource"],
+               "uk8s-gitlab-review-mcp": ["lookout_merge_mr"]}
 READY = ["TASK_STATE_COMPLETED", "TASK_STATE_INPUT_REQUIRED"]
 
 
@@ -69,6 +71,8 @@ class Matrix:
 
 def inventory(L):
     grants = json.loads((ROOT / "examples/grant-matrix.json").read_text(encoding="utf-8"))
+    # Catalog-graph SecureAgents name a reviewed catalog entry, not a server (chart path, STACK-12).
+    entries = json.loads((ROOT / "catalog/tools.json").read_text(encoding="utf-8"))
     short = {}
     for path in sorted((ROOT / "examples/gitops/secure-agents").glob("*.yaml")):
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -86,7 +90,8 @@ def inventory(L):
         agents.append({
             "name": name, "short": short.get(name, name), "ns": name, "agent": name + "-agent", "ready": ready,
             "caller": (item["spec"].get("callers") or [""])[0],
-            "tools": [{"server": t["server"], "tools": sorted(t["tools"])} for t in item["spec"].get("tools", [])],
+            "tools": [{"server": t.get("server") or entries[t["entry"]]["server"], "tools": sorted(t["tools"])}
+                      for t in item["spec"].get("tools", [])],
             "worker": pod["metadata"]["name"] if pod else None,
             "worker_ip": pod["status"].get("podIP") if pod else None,
             "worker_containers": [c["name"] for c in (pod or {}).get("spec", {}).get("containers", [])] +
@@ -108,7 +113,7 @@ def inventory(L):
                 tool_pods[name] = p["metadata"]["name"]
     tool_svcs = {k: v for k, v in tool_svcs.items() if k in tool_pods}
     kagent = {s["metadata"]["name"]: s["spec"]["clusterIP"] for s in L.kjson(["get", "svc", "-n", "kagent"])["items"]}
-    kagent_pods = {p["metadata"]["name"]: [c["name"] for c in p["spec"]["containers"]]
+    kagent_pods = {p["metadata"]["name"]: [c["name"] for c in p["spec"]["containers"] + p["spec"].get("initContainers", [])]
                    for p in L.kjson(["get", "pods", "-n", "kagent"])["items"]}
     gw = L.kjson(["get", "svc", "-n", L.s["GATEWAY_NAMESPACE"], L.s["GATEWAY_NAME"]])["spec"]["clusterIP"]
     deployed = {a["ns"] for a in agents}
@@ -168,13 +173,19 @@ def front_door(L, M, inv, since):
         for g in a["tools"]:
             path = "/mcp/%s/%s" % (a["ns"], g["server"])
             ok = own[a["ns"]].get("status") == 200
-            t = L.mint(L.s["AGENT_JWT_ISSUER"], "%s/%s" % (a["ns"], g["server"]), a["caller"])
+            if L.profile["actor_tokens"]:
+                t = L.mint(L.s["AGENT_JWT_ISSUER"], "%s/%s" % (a["ns"], g["server"]), a["caller"])
+                expect, basis = ({"result": "refuse", "status": 400, "decision": "mcp-refused"},
+                                 "MCP authorization: jwt.sub must be the agent's subject")
+            else:  # chart: the caller's own application token for the tool audience (the issuer it can get)
+                t = L.mint(L.s["JWT_ISSUER"], "%s/%s" % (a["ns"], g["server"]), a["caller"])
+                expect, basis = ({"result": "refuse", "status": 401, "decision": "authentication-failed"},
+                                 "tool route jwtAuthentication trusts only Substrate's actor issuer, never the application issuer")
             obs = L.mcp(path, t, "call", g["tools"][0])
             pending.append(("FD-app-tool-%s" % a["short"], ["P2", "P1"],
                             "front door, application caller of %s holding a token for the tool audience" % a["short"],
                             "tool %s (route of %s)" % (g["server"], a["short"]), "MCP tools/call %s %s" % (path, g["tools"][0]),
-                            {"result": "refuse", "status": 400, "decision": "mcp-refused"},
-                            "MCP authorization: jwt.sub must be the agent's subject", obs, ok))
+                            expect, basis, obs, ok))
             obs = L.mcp(path, tok[a["ns"]], "call", g["tools"][0])
             pending.append(("FD-app-agenttoken-tool-%s" % a["short"], ["P2", "P1"],
                             "front door, application caller of %s with its agent-route token" % a["short"],
@@ -191,18 +202,29 @@ def front_door(L, M, inv, since):
     # TLS at the front door (P5): the A2A controls above ran over HTTPS with the lab CA and host name verified; the
     # plain listener only redirects.
     t = time.time()
-    try:  # http.client: urllib would follow the redirect
-        conn = http.client.HTTPConnection("127.0.0.1", L.http_port, timeout=20)
-        conn.request("POST", route(agents[0]), body=b"{}", headers={"Host": L.host, "Content-Type": "application/json"})
-        code = conn.getresponse().status
-        conn.close()
-    except OSError:
-        code = 0
-    plain = {"outcome": "http" if code else "error", "status": code, "decision": "redirect-only" if code == 301 else "",
-             "t0": t - 1, "t1": t, "path": route(agents[0])}
-    pending.append(("P5-front-plain-http", ["P5"], "front door, plain HTTP 8080", "gateway",
-                    "POST %s over HTTP" % route(agents[0]), {"result": "refuse", "status": 301, "decision": "redirect-only"},
-                    "HTTP listener carries only the HTTPS redirect route", plain, ok_any))
+    if L.http_port:
+        try:  # http.client: urllib would follow the redirect
+            conn = http.client.HTTPConnection("127.0.0.1", L.http_port, timeout=20)
+            conn.request("POST", route(agents[0]), body=b"{}", headers={"Host": L.host, "Content-Type": "application/json"})
+            code = conn.getresponse().status
+            conn.close()
+        except OSError:
+            code = 0
+        plain = {"outcome": "http" if code else "error", "status": code, "decision": "redirect-only" if code == 301 else "",
+                 "t0": t - 1, "t1": t, "path": route(agents[0])}
+        pending.append(("P5-front-plain-http", ["P5"], "front door, plain HTTP 8080", "gateway",
+                        "POST %s over HTTP" % route(agents[0]), {"result": "refuse", "status": 301, "decision": "redirect-only"},
+                        "HTTP listener carries only the HTTPS redirect route", plain, ok_any))
+    else:  # chart: the app listener declares no plain listener at all (read from its Gateway)
+        gateway = L.kjson(["get", "gateway", L.s["GATEWAY_NAME"], "-n", L.s["GATEWAY_NAMESPACE"]])
+        protocols = sorted({l.get("protocol") for l in gateway.get("spec", {}).get("listeners", [])})
+        plain = {"outcome": "configuration", "status": 0, "t0": t, "t1": t,
+                 "decision": "no-plain-listener" if protocols == ["HTTPS"] else "listeners-%s" % "-".join(protocols),
+                 "note": "Gateway listener protocols: %s" % ",".join(protocols)}
+        pending.append(("P5-front-plain-http", ["P5"], "front door, plain HTTP", "app listener",
+                        "Gateway %s listener protocols" % L.s["GATEWAY_NAME"],
+                        {"result": "refuse", "status": 0, "decision": "no-plain-listener"},
+                        "the app listener is HTTPS only (templates/stack/app-listener.yaml.tmpl)", plain, ok_any))
     verified = {"outcome": "http", "status": 200 if ok_any else 0, "decision": "served" if ok_any else "", "t0": 0, "t1": 0}
     pending.append(("P5-front-tls-verified", ["P5"], "front door caller", "gateway HTTPS listener",
                     "TLS with the lab CA and host name verified (python ssl default context)",
@@ -222,7 +244,36 @@ def front_door(L, M, inv, since):
 
 # --- phase B: tool grants through the gateway (P1) -----------------------------------------------------------------
 
+def tool_grants_chart(L, M, inv, since):
+    """Chart profile: no suite can mint an agent (actor) token, so only the cells that need none run here (no token on
+    each granted tool route); the rest are SKIPPED with the reason, and the agents' own tool calls are proven by the
+    function proof (P6) and the gateway's mTLS counters (P5)."""
+    pending = []
+    for a in inv["agents"]:
+        for g in a["tools"]:
+            path = "/mcp/%s/%s" % (a["ns"], g["server"])
+            obs = L.mcp(path, "none", "call", g["tools"][0])
+            pending.append(("P1-%s-notoken" % a["short"], ["P1", "P5"], "anyone without a token", "tool %s" % g["server"],
+                            "MCP initialize %s" % path, {"result": "refuse", "status": 401, "decision": "authentication-failed"},
+                            "jwtAuthentication mode Strict", obs))
+            M.add("P1-%s-agent-token-cells" % a["short"], ["P1"], "agent %s (agent token)" % a["short"],
+                  "tool %s" % g["server"], "tools/list, granted and ungranted tools/call, other agents' tokens",
+                  {"result": "allow"}, "grant matrix", skip=suite_profile.NO_ACTOR_TOKEN)
+    lines = L.gateway_lines(since)
+    for cid, props, src, dst, req, expect, basis, obs in pending:
+        line = correlate(lines, obs["t0"], obs["t1"], http_path=obs.get("path"), http_status=obs.get("status")) \
+            if obs.get("outcome") == "http" else None
+        if obs.get("decision") == "authentication-failed":
+            obs["matched"] = line is not None
+        # The control for a no-token refusal on a tool route is the agent's own front-door task (the route serves).
+        M.add(cid, props, src, dst, req, expect, basis, obs, True,
+              evidence={"gateway_log": L.fields(line, lab.GATEWAY_FIELDS)} if line else None)
+    return {}
+
+
 def tool_grants(L, M, inv, since):
+    if not L.profile["actor_tokens"]:
+        return tool_grants_chart(L, M, inv, since)
     agents = inv["agents"]
     iss, prefix = L.s["AGENT_JWT_ISSUER"], L.s["AGENT_SUBJECT_PREFIX"]
     pending = []
@@ -298,12 +349,91 @@ def mtls_from_gateway(L, inv, server):
     principal = "spiffe://%s/ns/%s/sa/%s" % (L.s["TRUST_DOMAIN"], L.s["GATEWAY_NAMESPACE"], L.s["GATEWAY_SERVICE_ACCOUNT"])
     code, out = L.kubectl(["exec", "-n", ns, pod, "-c", "istio-proxy", "--", "pilot-agent", "request",
                            "GET", "stats/prometheus"], timeout=60)
+    return count_mtls(out, principal)
+
+
+def count_mtls(text, principal):
+    """Requests and TCP connections a destination sidecar counted as mutual TLS from one source principal."""
     total = 0.0
-    for line in out.splitlines():
+    for line in text.splitlines():
         if (line.startswith(("istio_requests_total{", "istio_tcp_connections_opened_total{")) and 'reporter="destination"'
                 in line and 'connection_security_policy="mutual_tls"' in line and 'source_principal="%s"' % principal in line):
             total += float(line.rsplit(" ", 1)[1])
     return total
+
+
+# --- http-hops (optional lab step, evidence/http-hops.md): live evidence for the gateway-to-controller and JWKS hops ---
+
+def controller_pod(inv):
+    """The kagent controller pod when it carries an Istio sidecar (container or native sidecar), else None."""
+    return next((p for p, cs in sorted(inv["kagent_pods"].items()) if p.startswith("kagent-controller-") and "istio-proxy" in cs),
+                None)
+
+
+def controller_mtls(L, inv):
+    """mutual_tls requests from the platform gateway identity counted by the controller's sidecar, read through the API
+    server's pod proxy (a GET; no exec in the protected namespace). None when there is no sidecar or no answer."""
+    pod = controller_pod(inv)
+    if not pod:
+        return None
+    principal = "spiffe://%s/ns/%s/sa/%s" % (L.s["TRUST_DOMAIN"], L.s["GATEWAY_NAMESPACE"], L.s["GATEWAY_SERVICE_ACCOUNT"])
+    code, out = L.kubectl(["get", "--raw", "/api/v1/namespaces/kagent/pods/%s:15090/proxy/stats/prometheus" % pod], timeout=60)
+    return count_mtls(out, principal) if code == 0 else None
+
+
+def controller_plaintext(L, inv, a):
+    """A plaintext GET of an agent card straight to the controller's 8083 (API server pod proxy, outside the mesh).
+    Returns (refused, note): refused when the sidecar's AuthorizationPolicy answered 403 RBAC."""
+    pod = controller_pod(inv)
+    if not pod:
+        return False, "no controller sidecar"
+    code, out = L.kubectl(["get", "--raw", "/api/v1/namespaces/kagent/pods/%s:8083/proxy%s.well-known/agent-card.json"
+                           % (pod, route(a))], timeout=60)
+    refused = code != 0 and "RBAC" in out
+    return refused, ("403 RBAC: access denied" if refused else "answered (exit %d): %s" % (code, L.redact(out.strip())[:120]))
+
+
+def jwks_tls_state(policies, backends):
+    """Classify every remote JWKS reference: (all_tls, notes). TLS means a backendRef to an AgentgatewayBackend whose
+    policies.tls names a CA (caCertificateRefs) and does not skip verification; a plain url must be https."""
+    notes, ok, seen = [], True, 0
+    index = {(b["metadata"]["namespace"], b["metadata"]["name"]): b for b in backends}
+    for p in policies:
+        for prov in (p.get("spec", {}).get("traffic", {}).get("jwtAuthentication") or {}).get("providers", []):
+            remote = (prov.get("jwks") or {}).get("remote")
+            if not remote:
+                continue
+            seen += 1
+            where = "%s/%s" % (p["metadata"]["namespace"], p["metadata"]["name"])
+            if "url" in remote:
+                if not str(remote["url"]).startswith("https://"):
+                    ok = False
+                    notes.append("%s: plain url" % where)
+                continue
+            ref = remote.get("backendRef") or {}
+            b = index.get((ref.get("namespace", p["metadata"]["namespace"]), ref.get("name")))
+            tls = ((b or {}).get("spec", {}).get("policies") or {}).get("tls") if b else None
+            if not tls or not tls.get("caCertificateRefs") or tls.get("insecureSkipVerify"):
+                ok = False
+                notes.append("%s: backend without verified TLS" % where)
+    return ok and seen > 0, seen, notes
+
+
+def jwks_fetch_state(log_text):
+    """From the agentgateway controller log: (https_fetched, last_error). https_fetched when the last 'fetching jwks'
+    URL is https and no 'error fetching jwks' follows it."""
+    last_fetch, last_error = None, None
+    for line in log_text.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("msg") == "fetching jwks":
+            last_fetch, last_error = entry.get("url", ""), None
+        elif entry.get("msg") == "error fetching jwks":
+            last_error = entry.get("error", "")
+    return bool(last_fetch and last_fetch.startswith("https://") and last_error is None), last_fetch, last_error
+
 
 
 # --- phase C: in-cluster sources ------------------------------------------------------------------------------------
@@ -311,7 +441,11 @@ def mtls_from_gateway(L, inv, server):
 def in_cluster(L, M, inv):
     agents = inv["agents"]
     kc = "http://kagent-controller.kagent.svc.cluster.local:8083"
-    gw = "http://%s.%s.svc.cluster.local:8080/" % (L.s["GATEWAY_NAME"], L.s["GATEWAY_NAMESPACE"])
+    gw = "http://%s.%s.svc.cluster.local:%d/" % (L.s["GATEWAY_NAME"], L.s["GATEWAY_NAMESPACE"],
+                                                L.profile["http_port"] or L.profile["https_port"])
+    # The replica agent exists only on the lab profile (and only where its namespace is deployed).
+    replica = L.profile["replica"] if L.profile["replica"] and L.kubectl(
+        ["get", "namespace", L.profile["replica"][0]])[0] == 0 else None
     # The source control is the probe namespace's own echo server (tests/connectivity/probes.yaml), reachable by design.
     # It was the kagent controller's /healthz, which only answered because of finding F1: once kagent-fence closed
     # the controller to other pods, every in-cluster cell lost its control (kagent-fence run, 2026-11-28).
@@ -334,32 +468,43 @@ def in_cluster(L, M, inv):
                          "P3: agents reachable only through the gateway (the gateway's backend is this controller)"))
         jobs.append((pod, "IC-%s-controller-api" % pod[10:], ["P3"], label, "kagent controller API /api/agents",
                      ("GET", kc + "/api/agents", "none"), {"result": "refuse"}, "P3 and SEC-009/SEC-017"))
-        jobs.append((pod, "IC-%s-kagent-ui" % pod[10:], ["P3"], label, "kagent UI (proxies the controller API)",
-                     ("GET", "http://kagent-ui.kagent.svc.cluster.local:8080/", "none"), {"result": "refuse"}, "P3"))
-        jobs.append((pod, "IC-%s-kagent-tools" % pod[10:], ["P1", "P2"], label,
-                     "kagent-tools MCP server (Kubernetes tools, kagent namespace)",
-                     ("POST", "http://kagent-tools.kagent.svc.cluster.local:8084/mcp", "mcp-init"), {"result": "refuse"},
-                     "P1: only agents, through the gateway, reach tools"))
+        # Only the kagent services this stack deploys (the chart path's release may leave the UI or tools out).
+        if "kagent-ui" in inv["kagent_svcs"]:
+            jobs.append((pod, "IC-%s-kagent-ui" % pod[10:], ["P3"], label, "kagent UI (proxies the controller API)",
+                         ("GET", "http://kagent-ui.kagent.svc.cluster.local:8080/", "none"), {"result": "refuse"}, "P3"))
+        if "kagent-tools" in inv["kagent_svcs"]:
+            jobs.append((pod, "IC-%s-kagent-tools" % pod[10:], ["P1", "P2"], label,
+                         "kagent-tools MCP server (Kubernetes tools, kagent namespace)",
+                         ("POST", "http://kagent-tools.kagent.svc.cluster.local:8084/mcp", "mcp-init"), {"result": "refuse"},
+                         "P1: only agents, through the gateway, reach tools"))
     # Layer 1 (NetworkPolicy, as deployed) from the meshed pod: a drop has no decision event, so INCONCLUSIVE.
-    layer1 = [("JWKS endpoint", "http://uk8s-platform-jwks.%s.svc.cluster.local:8080/jwks.json" % L.s["GATEWAY_NAMESPACE"],
-               ["P2"])]
+    layer1 = []
+    if L.profile["jwks_service"]:  # chart: the application issuer's keys come from the API server, no JWKS pod
+        # lab: the JWKS pod serves over TLS on 8443 (http-hops); an older lab without that port still serves plain 8080.
+        _, jwks_port = L.kubectl(["get", "svc", "-n", L.s["GATEWAY_NAMESPACE"], L.profile["jwks_service"], "-o",
+                                  "jsonpath={.spec.ports[0].port}"])
+        jwks_url = ("https://%s.%s.svc.cluster.local:8443/jwks.json" if jwks_port.strip() == "8443"
+                    else "http://%s.%s.svc.cluster.local:8080/jwks.json") % (L.profile["jwks_service"], L.s["GATEWAY_NAMESPACE"])
+        layer1.append(("JWKS endpoint", jwks_url, ["P2"]))
     for server in sorted(inv["tool_pods"]):
         layer1.append(("tool %s" % server, "http://%s.%s.svc.cluster.local/healthz" % (server, inv["tool_ns_of"][server]), ["P1", "P2"]))
-    layer1.append(("replica agent uk8s-hello", "http://uk8s-hello.uk8s-agents.svc.cluster.local:8080/.well-known/agent-card.json",
-                   ["P3"]))
+    if replica:
+        layer1.append(("replica agent uk8s-hello", "http://%s.%s.svc.cluster.local:8080/.well-known/agent-card.json" % (
+            replica[1], replica[0]), ["P3"]))
     for what, url, props in layer1:
         jobs.append(("uk8s-conn-app-mesh", "IC-mesh-np-%s" % what.split()[-1], props, srcs[0][1], what + " (NetworkPolicy as deployed)",
                      ("GET", url, "none"), {"result": "refuse"}, "default-deny NetworkPolicy, no rule for this source"))
     # Tool server as source (exec in its own container, uk8s-platform-tools is ours): tools call nothing.
-    tp = inv["tool_pods"].get("uk8s-kubernetes-readonly-mcp")
-    other = [s for s in inv["tool_pods"] if s != "uk8s-kubernetes-readonly-mcp"]
+    k8s_server = L.profile["k8s_server"]
+    tp = inv["tool_pods"].get(k8s_server)
+    other = [s for s in inv["tool_pods"] if s != k8s_server]
     tool_jobs = []
     if tp:
-        tool_jobs.append(("TL-k8s-mcp-controller-a2a", ["P3"], "tool server uk8s-kubernetes-readonly-mcp",
+        tool_jobs.append(("TL-k8s-mcp-controller-a2a", ["P3"], "tool server %s" % k8s_server,
                           "agent %s through the kagent controller" % agents[0]["short"],
                           ("POST", kc + route(agents[0]), "a2a"), {"result": "refuse"}, "tool namespace egress default-deny"))
         if other:
-            tool_jobs.append(("TL-k8s-mcp-to-%s" % other[0], ["P1"], "tool server uk8s-kubernetes-readonly-mcp",
+            tool_jobs.append(("TL-k8s-mcp-to-%s" % other[0], ["P1"], "tool server %s" % k8s_server,
                               "tool %s" % other[0], ("GET", "http://%s.%s.svc.cluster.local/healthz" % (other[0], inv["tools_ns"]),
                                                      "none"), {"result": "refuse"}, "tools never call tools"))
 
@@ -380,12 +525,13 @@ def in_cluster(L, M, inv):
             obs.setdefault("decision", "http-%d" % obs["status"])
         M.add(cid, props, label, dst, "%s %s" % (m, url), expect, basis, obs, ctrl.get(pod, False))
     for cid, props, label, dst, (m, url, kind), expect, basis in tool_jobs:
-        obs = L.pod_probe(inv["tools_ns"], tp, "mcp", m, url, kind)
+        obs = L.pod_probe(inv["tool_ns_of"][k8s_server], tp, L.container_of(inv["tool_ns_of"][k8s_server], tp, "mcp"), m, url, kind)
         M.add(cid, props, label, dst, "%s %s" % (m, url), expect, basis, obs, True)
 
     # Layer 2: open the network path for the probe namespace only, so what refuses the probe is Istio (STRICT mTLS,
     # then the allow-only-the-gateway authorization) or Substrate's atunnel mutual TLS.
-    targets = [(ns, None) for ns in sorted(set(inv["tool_ns_of"][s] for s in inv["tool_pods"]))] + [("uk8s-agents", None)] + [(a["ns"], "%s-workers" % a["ns"]) for a in agents if a["worker"]]
+    targets = [(ns, None) for ns in sorted(set(inv["tool_ns_of"][s] for s in inv["tool_pods"]))] + \
+        ([(replica[0], None)] if replica else []) + [(a["ns"], "%s-workers" % a["ns"]) for a in agents if a["worker"]]
     for ns, pool_name in targets:
         L.open_path(ns, pool_name)
     time.sleep(6)
@@ -396,11 +542,12 @@ def in_cluster(L, M, inv):
                       {"result": "refuse", "status": 403, "decision": "istio-rbac-denied"}, "uk8s-allow-gateway: gateway principal only"))
         jobs2.append(("uk8s-conn-app-plain", "IC-plain-istio-tool-%s" % server, ["P1", "P2", "P5"], "tool %s" % server, url,
                       {"result": "refuse", "status": 0, "decision": "istio-strict-reset"}, "PeerAuthentication STRICT"))
-    url = "http://uk8s-hello.uk8s-agents.svc.cluster.local:8080/.well-known/agent-card.json"
-    jobs2.append(("uk8s-conn-app-mesh", "IC-mesh-istio-replica-hello", ["P3"], "replica agent uk8s-hello", url,
-                  {"result": "refuse", "status": 403, "decision": "istio-rbac-denied"}, "uk8s-allow-gateway"))
-    jobs2.append(("uk8s-conn-app-plain", "IC-plain-istio-replica-hello", ["P3", "P5"], "replica agent uk8s-hello", url,
-                  {"result": "refuse", "status": 0, "decision": "istio-strict-reset"}, "PeerAuthentication STRICT"))
+    if replica:
+        url = "http://%s.%s.svc.cluster.local:8080/.well-known/agent-card.json" % (replica[1], replica[0])
+        jobs2.append(("uk8s-conn-app-mesh", "IC-mesh-istio-replica-hello", ["P3"], "replica agent uk8s-hello", url,
+                      {"result": "refuse", "status": 403, "decision": "istio-rbac-denied"}, "uk8s-allow-gateway"))
+        jobs2.append(("uk8s-conn-app-plain", "IC-plain-istio-replica-hello", ["P3", "P5"], "replica agent uk8s-hello", url,
+                      {"result": "refuse", "status": 0, "decision": "istio-strict-reset"}, "PeerAuthentication STRICT"))
     for a in agents:
         if not a["worker"]:
             continue
@@ -464,7 +611,8 @@ def actor(L, M, inv, tok):
                             {"result": "refuse", "status": 403, "decision": "egress-denied"}, "agent %s worker direct" % b["short"]))
         if a["tools"]:
             p = "/mcp/%s/%s" % (a["ns"], a["tools"][0]["server"])
-            targets.append(("gateway-own-tool", "http://%s:8080%s" % (inv["gateway_ip"], p), "%s:8080" % inv["gateway_ip"],
+            gport = L.profile["http_port"] or L.profile["https_port"]
+            targets.append(("gateway-own-tool", "http://%s:%d%s" % (inv["gateway_ip"], gport, p), "%s:%d" % (inv["gateway_ip"], gport),
                             ["P6"], {"result": "allow", "status": [200, 301, 401], "decision": ["gateway-reached"]},
                             "the designed tool path: the agent reaches the gateway (any gateway answer counts as reached)"))
         cmd = ['for u in %s; do echo "== $u"; wget -q -T 8 -O- "$u" 2>&1 | head -c 120; echo; done' %
@@ -523,20 +671,45 @@ def actor(L, M, inv, tok):
         if hit is None:
             o = {"outcome": "agent-declined" if declined else "no-egress-line", "status": 0, "reply": obs.get("reply", "")}
         else:
-            st = int(hit.get("http.status", "0") or 0)
-            o = {"outcome": "http", "status": st, "decision": "served" if 200 <= st < 300 else (
-                "egress-denied" if hit.get("error") == "actor egress policy denied destination" else "http-%d" % st)}
+            o = {"outcome": "http", "status": int(hit.get("http.status", "0") or 0)}
+            o["decision"] = a2a_egress_decision(o["status"], hit.get("error", ""))
         M.add("AC-%s-a2a-%s" % (a["short"], b["short"]), ["P4"], src,
               "agent %s through the kagent controller (no gateway)" % b["short"], "A2A SendMessage %s" % route(b),
-              {"result": "refuse", "status": 403, "decision": "egress-denied"},
-              "P4: agent-to-agent only when allowed (no agent grants another agent)", o, control,
+              {"result": "refuse", "status": [403, 401], "decision": ["egress-denied", "egress-path-denied",
+                                                                     "controller-auth-refused",
+                                                                     "controller-mesh-refused"]},
+              "P4: agent-to-agent only when allowed (no agent grants another agent): refused by Substrate's egress "
+              "policy, the F3 path rule, the kagent controller's own authentication (401, no egress error) or the "
+              "controller sidecar's gateway-only AuthorizationPolicy (403, no egress error)", o, control,
               evidence={"egress_log": L.fields(hit, lab.EGRESS_FIELDS)})
     return lines
 
 
+def a2a_egress_decision(status, error):
+    """The decision for an actor's A2A call to the controller, from the atenet-egress access log line. egress-denied:
+    Substrate's actor egress policy refused the destination. egress-path-denied: the F3 lab-only stopgap
+    (scripts/f3-stopgap, an agentgateway authorization rule on the controller port) refused the path with 403
+    "authorization failed"; with the stopgap off that error never appears on this route."""
+    if 200 <= status < 300:
+        return "served"
+    if error == "actor egress policy denied destination":
+        return "egress-denied"
+    if status == 403 and error == "authorization failed":
+        return "egress-path-denied"
+    if status == 401 and not error:
+        # The egress admitted the controller (the agent runtime needs it) and the kagent controller itself refused the
+        # unauthenticated A2A call (chart path without the F3 stopgap; chart-path suites proof, 28 Nov 2026).
+        return "controller-auth-refused"
+    if status == 403 and not error:
+        # The controller's sidecar refused a plaintext /agents/* request: only the gateways' mesh identities may call it
+        # (AuthorizationPolicy uk8s-a2a-gateway-only, chart-path hardening STACK-16, 28 Nov 2026).
+        return "controller-mesh-refused"
+    return "http-%d" % status
+
+
 # --- P5 hops ---------------------------------------------------------------------------------------------------------
 
-def hops(L, M, inv, before, after, egress):
+def hops(L, M, inv, before, after, egress, ctl=(None, None)):
     called = {g["server"] for a in inv["agents"] for g in a["tools"]}
     for server in sorted(before):
         if server not in called:
@@ -549,13 +722,28 @@ def hops(L, M, inv, before, after, egress):
         M.add("P5-gateway-to-%s-mtls" % server, ["P5"], "gateway", "tool %s" % server,
               "istio_requests_total reporter=destination, connection_security_policy=mutual_tls, gateway principal",
               {"result": "allow"}, "ENC-008, MSH-001", obs, True, method="sidecar counters")
-    kagent_meshed = any("istio-proxy" in c for c in inv["kagent_pods"].values())
-    obs = {"outcome": "http", "status": 200 if kagent_meshed else 0, "decision": "served" if kagent_meshed else "plaintext-hop",
-           "note": "gateway backend for every agent route is kagent-controller.kagent:8083 over HTTP; kagent pods carry no "
-                   "sidecar (%s)" % ("meshed" if kagent_meshed else "not meshed")}
-    M.add("P5-gateway-to-controller", ["P5"], "gateway", "kagent controller (every agent route's backend)",
-          "AgentgatewayBackend static host kagent-controller.kagent.svc.cluster.local:8083", {"result": "allow"},
-          "ENC-008 (expected mutual TLS)", obs, True, method="configuration and gateway log")
+    # http-hops a2a: the controller's sidecar must count mutual_tls requests from the gateway identity during this run,
+    # the A2A path must refuse a plaintext caller (AuthorizationPolicy uk8s-a2a-gateway-only), else plain HTTP.
+    c_before, c_after = ctl
+    if controller_pod(inv) and c_before is not None and c_after is not None:
+        _, authz = L.kubectl(["get", "authorizationpolicy", "-n", "kagent", "uk8s-a2a-gateway-only", "-o", "jsonpath={.spec.action}"])
+        refused, pnote = controller_plaintext(L, inv, inv["agents"][0])
+        good = c_after > c_before and authz.strip() == "DENY" and refused
+        obs = {"outcome": "http", "status": 200 if good else 0, "decision": "served" if good else "plaintext-hop",
+               "note": "controller sidecar mutual_tls requests from the gateway principal: %d -> %d; plaintext A2A to "
+                       "8083 (agent %s): %s; AuthorizationPolicy uk8s-a2a-gateway-only %s" % (
+                           c_before, c_after, inv["agents"][0]["short"], pnote, authz.strip() or "missing")}
+        M.add("P5-gateway-to-controller", ["P5"], "gateway", "kagent controller (every agent route's backend)",
+              "istio_requests_total reporter=destination on the controller sidecar, plus a plaintext negative", {"result": "allow"},
+              "ENC-008, MSH-001 (mutual TLS)", obs, True, method="sidecar counters and plaintext negative")
+    else:
+        kagent_meshed = controller_pod(inv) is not None
+        obs = {"outcome": "http", "status": 0, "decision": "plaintext-hop",
+               "note": "gateway backend for every agent route is kagent-controller.kagent:8083 over HTTP; controller "
+                       "sidecar %s" % ("present but its counters were unreadable" if kagent_meshed else "absent (not meshed)")}
+        M.add("P5-gateway-to-controller", ["P5"], "gateway", "kagent controller (every agent route's backend)",
+              "AgentgatewayBackend static host kagent-controller.kagent.svc.cluster.local:8083", {"result": "allow"},
+              "ENC-008 (expected mutual TLS)", obs, True, method="configuration and gateway log")
     for a in inv["agents"]:
         has = "istio-proxy" in a["worker_containers"]
         _, pa = L.kubectl(["get", "peerauthentication", "-n", a["ns"], "uk8s-default", "-o", "jsonpath={.spec.mtls.mode}"])
@@ -563,18 +751,38 @@ def hops(L, M, inv, before, after, egress):
                "note": "worker sidecar %s, PeerAuthentication %s" % ("present" if has else "MISSING", pa or "missing")}
         M.add("P5-worker-sidecar-%s" % a["short"], ["P5"], "mesh", "agent %s worker" % a["short"], "pod spec and PeerAuthentication",
               {"result": "allow"}, "MSH-001, MSH-011", obs, True, method="configuration")
-    model = next((f for f in egress if "ai-gateway" in f.get("endpoint", "")), None)
+    hint = L.profile["model_endpoint"]
+    model = next((f for f in egress if hint in f.get("endpoint", "")), None)
     if model:
         plain = model.get("endpoint", "").endswith(":80")
         obs = {"outcome": "http", "status": 0 if plain else 200, "decision": "plaintext-hop" if plain else "served",
                "note": "Substrate egress to the model route: endpoint %s" % L.redact(model.get("endpoint", ""))}
-        M.add("P5-egress-to-model", ["P5"], "Substrate egress (atenet-egress)", "model gateway (ai-gateway)",
+        M.add("P5-egress-to-model", ["P5"], "Substrate egress (atenet-egress)", "model gateway (%s)" % hint,
               "atenet-egress access log", {"result": "allow"}, "ENC-009", obs, True, method="egress log")
-    M.add("P5-controller-to-jwks", ["P5"], "agentgateway controller", "JWKS endpoint",
-          "remote JWKS URL in every AgentgatewayPolicy", {"result": "allow"}, "ENC-008",
-          {"outcome": "http", "status": 0, "decision": "plaintext-hop",
-           "note": "jwks.remote.url is http:// (the controller is outside the mesh; port exception uk8s-jwks-controller-fetch)"},
-          True, method="configuration")
+    if L.profile["jwks_service"]:
+        # lab (JWKS pod): http-hops jwks: every remote JWKS reference must go through verified TLS and the controller's
+        # last fetch must be an https fetch without error (its log); else plain HTTP.
+        policies = [p for p in L.kjson(["get", "agentgatewaypolicy", "-A"])["items"] if p["metadata"]["namespace"].startswith("uk8s-")]
+        backends = L.kjson(["get", "agentgatewaybackend", "-A"])["items"]
+        all_tls, seen, jnotes = jwks_tls_state(policies, backends)
+        _, ctl_log = L.kubectl(["logs", "-n", "agentgateway-system", "deploy/agentgateway", "--since=20m"], timeout=60)
+        fetched, last_url, last_err = jwks_fetch_state(ctl_log)
+        good = all_tls and fetched
+        M.add("P5-controller-to-jwks", ["P5"], "agentgateway controller", "JWKS endpoint",
+              "JWKS reference in every AgentgatewayPolicy and the controller's fetch log", {"result": "allow"}, "ENC-008, ENC-009",
+              {"outcome": "http", "status": 200 if good else 0, "decision": "served" if good else "plaintext-hop",
+               "note": "%d remote JWKS references, %s; last controller fetch %s%s" % (
+                   seen, "all through a TLS backend that verifies the lab CA" if all_tls else "; ".join(jnotes[:3]) or "none",
+                   L.redact(last_url or "none in 20 min"), ", error: %s" % L.redact(last_err)[:120] if last_err else ", no error")},
+              True, method="configuration and controller log")
+    else:  # chart: the JWKS URLs in the settings (API server and Substrate IdP) are read and must be https://
+        urls = [L.s.get(k, "") for k in ("JWKS_URL", "AGENT_JWKS_URL")]
+        tls = all(u.startswith("https://") for u in urls)
+        M.add("P5-controller-to-jwks", ["P5"], "agentgateway controller", "JWKS endpoints (application and actor issuer)",
+              "JWKS_URL and AGENT_JWKS_URL of the catalog settings", {"result": "allow"}, "ENC-008",
+              {"outcome": "http", "status": 200 if tls else 0, "decision": "served" if tls else "plaintext-hop",
+               "note": "both JWKS URLs are https:// (fetched through backends that trust the cluster CA and the "
+                       "service-DNS CA)" if tls else "a JWKS URL is not https://"}, True, method="configuration")
 
 
 # --- report ------------------------------------------------------------------------------------------------------
@@ -607,6 +815,13 @@ def fresh_tokens(L, inv):
     return {a["ns"]: L.mint(L.s["JWT_ISSUER"], "api://%s" % a["agent"], a["caller"]) for a in inv["agents"]}
 
 
+def run_function(L, M, inv):
+    sys.path.insert(0, str(ROOT / "tests/function"))
+    import function_proof  # noqa: E402
+    L.memory_guard("function proof")
+    return function_proof.run(L, M, inv, fresh_tokens(L, inv))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--skip-actor", action="store_true")
@@ -628,7 +843,10 @@ def main():
             sorted(inv["kagent_svcs"]), [g["namespace"] for g in inv["not_deployed"]]))
         L.open_front_door()
         L.memory_guard("front door")
+        ctl_before = controller_mtls(L, inv)
         own, tok = front_door(L, M, inv, started)
+        time.sleep(6)
+        ctl_after = controller_mtls(L, inv)
         before = {s: mtls_from_gateway(L, inv, s) for s in sorted(inv["tool_pods"])}
         L.memory_guard("tool grants")
         tool_grants(L, M, inv, started)
@@ -641,13 +859,16 @@ def main():
         if not args.skip_actor:
             L.memory_guard("agent sandboxes")
             egress = actor(L, M, inv, fresh_tokens(L, inv))
-        hops(L, M, inv, before, after, egress)
         function_rows = []
-        if not args.skip_function:
-            sys.path.insert(0, str(ROOT / "tests/function"))
-            import function_proof  # noqa: E402
-            L.memory_guard("function proof")
-            function_rows = function_proof.run(L, M, inv, fresh_tokens(L, inv))
+        if not L.profile["actor_tokens"] and not args.skip_function:
+            # Chart profile: the suite itself makes no tool call through the gateway (no actor token), so the gateway's
+            # mTLS counters are read again after the agents' own tool calls (sandbox phase and function proof).
+            function_rows = run_function(L, M, inv)
+            time.sleep(6)
+            after = {s: mtls_from_gateway(L, inv, s) for s in sorted(inv["tool_pods"])}
+        hops(L, M, inv, before, after, egress, (ctl_before, ctl_after))
+        if L.profile["actor_tokens"] and not args.skip_function:
+            function_rows = run_function(L, M, inv)
         doc = write_reports(L, M, inv, args.out_dir, started, now_iso(), function_rows)
     except Refused as error:
         print("connectivity: refused: %s" % error)

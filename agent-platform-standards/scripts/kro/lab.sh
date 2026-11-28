@@ -34,7 +34,10 @@ PY
 )
 python_image=docker.io/library/python:3.14.10-alpine3.23@sha256:f6a7dec95e6205059dccfcb07faca3ca38729ea35df01231caf1d127bacedec8
 
-k apply --server-side --field-manager uk8s-kro -f scripts/kro/lab/uk8s-lab-platform.yaml
+# Keep the optional lab step http-hops (JWKS over HTTPS) if it is applied live (scripts/http-hops/render.py keep).
+live_rgd=$(k get rgd uk8s-lab-platform -o json 2>/dev/null || echo '{}')
+python3 -B -I scripts/http-hops/render.py keep "$live_rgd" < scripts/kro/lab/uk8s-lab-platform.yaml \
+  | k apply --server-side --field-manager uk8s-kro -f -
 k wait --for=condition=Ready resourcegraphdefinition/uk8s-lab-platform --timeout=120s
 python3 -I - "$jwks" "$tools" "$python_image" "${revision:-1-31}" <<'PY' | k apply --server-side --field-manager uk8s-kro -f -
 import json, sys

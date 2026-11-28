@@ -1,0 +1,5 @@
+{
+  "data": {
+    "pg_hba.conf": "local all all trust\nhostssl all postgres all reject\nhostssl kagent kagent_owner_user,kagent_readwrite_user,substrate_owner_user,substrate_readwrite_user all cert\n"
+  }
+}

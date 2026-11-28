@@ -1,7 +1,7 @@
 # Proof on a second cluster
 
 The steps below are scripted end to end by `scripts/stack/up.sh`, `scripts/stack/catalog-up.sh` and
-`scripts/stack/frontdoor-probe.sh` ([docs/STACK.md](STACK.md#one-script)); this page keeps the manual procedure and
+`scripts/stack/frontdoor-probe.sh` ([docs/STACK.md](STACK.md#one-install-path)); this page keeps the manual procedure and
 the acceptance criteria they implement.
 
 Run this on the proof host from the repository root. Use a new cluster name and a private working directory.
@@ -79,16 +79,16 @@ Render the app listener and front door using a populated copy of
 [the settings template](../templates/stack/frontdoor.env.example). Create the TLS serving Secrets and
 the upstream CA Secret before rendering. Run the following with your issued files and names.
 Use a Kubernetes generic Secret containing `cacert` for
-`AGENT_LISTENER_CA_SECRET`. The app listener's serving certificate needs the application hostname SAN.
+`AGENT_LISTENER_CA_SECRET_NAME`. The app listener's serving certificate needs the application hostname SAN.
 
 ```bash
 frontdoor='<PRIVATE_FRONTDOOR_SETTINGS>'
 front_setting() { python3 -I cluster/lib/helpers.py setting "$frontdoor" "$1"; }
-k -n "$(front_setting INGRESS_NAMESPACE)" create secret tls "$(front_setting PUBLIC_AGENT_TLS_SECRET)" \
+k -n "$(front_setting INGRESS_NAMESPACE)" create secret tls "$(front_setting PUBLIC_AGENT_TLS_SECRET_NAME)" \
   --cert='<PUBLIC_INGRESS_CERT_CHAIN>' --key='<PUBLIC_INGRESS_KEY_FILE>'
-k -n "$(front_setting APP_GATEWAY_NAMESPACE)" create secret tls "$(front_setting APP_GATEWAY_TLS_SECRET)" \
+k -n "$(front_setting APP_GATEWAY_NAMESPACE)" create secret tls "$(front_setting APP_GATEWAY_TLS_SECRET_NAME)" \
   --cert='<APP_LISTENER_CERT_CHAIN>' --key='<APP_LISTENER_KEY_FILE>'
-k -n "$(front_setting INGRESS_NAMESPACE)" create secret generic "$(front_setting AGENT_LISTENER_CA_SECRET)" \
+k -n "$(front_setting INGRESS_NAMESPACE)" create secret generic "$(front_setting AGENT_LISTENER_CA_SECRET_NAME)" \
   --from-file=cacert='<APP_LISTENER_CA_FILE>'
 for template in app-listener frontdoor; do
   python3 -I cluster/lib/helpers.py render "templates/stack/$template.yaml.tmpl" "$frontdoor" >"$work/$template.yaml"

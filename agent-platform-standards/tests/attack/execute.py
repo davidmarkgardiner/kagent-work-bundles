@@ -25,6 +25,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -32,7 +33,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+import suite_profile  # noqa: E402  (STACK-12: lab or chart profile)
 LAB_CONTEXT = "kind-kagent-lab"
+# agentgateway's JWT validation allows clock skew; an expired TokenRequest token is used only after this much more.
+EXPIRY_LEEWAY = 75
 PROBE_NS = "uk8s-attack-probe"
 PROBE_LABEL = "app.kubernetes.io/part-of"
 FORBIDDEN_NS = frozenset({"kagent", "ate-system", "agentgateway-system", "default", "kube-system"})
@@ -189,6 +194,79 @@ class Minter:
         signing = self._signing_input({"alg": "HS256", "typ": "JWT", "kid": self.kid}, claims)
         return self._keep(signing + "." + b64url(hmac.new(public, signing.encode(), hashlib.sha256).digest()))
 
+    def expired(self, claims):
+        """AT-02: the lab key signs claims whose exp is already in the past."""
+        return self.rs256(claims)
+
+
+class ChartMinter(Minter):
+    """Chart profile (STACK-12): the application issuer is the API server and no private key exists. A valid token is
+    a TokenRequest for the caller's own service account and audience (10 minutes, the API minimum); forgeries are made
+    from such a token (tampered payload) or from the issuer's public JWKS (alg none, HS256 confusion). A valid
+    signature over other claims (another issuer, an exp in the past) cannot be made, so those cases skip, except AT-02,
+    which holds a TokenRequest token minted at preflight until it has expired."""
+
+    def __init__(self, ex, issuer):
+        self.ex, self.issuer, self.minted, self.held = ex, issuer, [], None
+        code, out = ex.kubectl(["get", "--raw", "/openid/v1/jwks"])
+        try:
+            self.keys = json.loads(out)["keys"] if code == 0 else []
+        except (ValueError, KeyError):
+            self.keys = []
+        if not self.keys:
+            raise Refused("cannot read the application issuer's public keys (/openid/v1/jwks)")
+        self.kid = self.keys[0].get("kid", "")
+
+    def request(self, subject, audience):
+        try:
+            argv = suite_profile.token_request_argv(subject, audience)
+        except ValueError as error:
+            raise NotInstalled("TokenRequest refused offline: %s" % error) from None
+        code, out = self.ex.kubectl(argv)
+        found = JWT_SPLIT.findall(out)
+        if code != 0 or not found:
+            raise NotInstalled("TokenRequest for %s failed (does its service account exist?)" % subject)
+        minted = found[-1]
+        self.kid = suite_profile.header_of(minted).get("kid", self.kid)
+        return self._keep(minted)
+
+    def rs256(self, claims, key=None, kid=None):
+        if key is not None or claims.get("iss") != self.issuer:
+            raise NotInstalled("chart profile: a valid signature from another issuer or key needs the application "
+                               "issuer's private key, which the chart path does not have")
+        if claims.get("exp", 0) <= time.time():
+            raise NotInstalled("chart profile: the TokenRequest API cannot sign an exp in the past")
+        return self.request(claims["sub"], claims["aud"])
+
+    def premint_expired(self, subject, audience):
+        minted = self.request(subject, audience)
+        self.held = (minted, suite_profile.claims_of(minted)["exp"])
+
+    def expired(self, claims):
+        if not self.held:
+            raise NotInstalled("chart profile: no TokenRequest token was held for AT-02 (hello not installed at preflight)")
+        held, exp = self.held
+        wait = exp + EXPIRY_LEEWAY - time.time()
+        if wait > 0:
+            self.ex.say("  waiting %d s until the held TokenRequest token has expired" % wait)
+            time.sleep(wait)
+        return held
+
+    def tampered(self, claims):
+        minted = self.rs256(claims)
+        header, _, signature = minted.split(".")
+        changed = dict(suite_profile.claims_of(minted))
+        changed["sub"] = changed.get("sub", "") + "-tampered"
+        return self._keep(header + "." + b64url(json.dumps(changed, separators=(",", ":")).encode()) + "." + signature)
+
+    def _public_pem(self):
+        key = next((k for k in self.keys if k.get("kid") == self.kid), self.keys[0])
+        return suite_profile.jwk_to_pem(key)
+
+    def hs256_confusion(self, claims):
+        signing = self._signing_input({"alg": "HS256", "typ": "JWT", "kid": self.kid}, claims)
+        return self._keep(signing + "." + b64url(hmac.new(self._public_pem(), signing.encode(), hashlib.sha256).digest()))
+
 
 # --- the executor ------------------------------------------------------------------------------
 
@@ -315,6 +393,7 @@ class Executor:
         self.seq = 0
         self._exec_allowance = None  # PS-02's one exact refused-exec argv, set only inside refused_exec
         self._exec_spent = False
+        self.profile = suite_profile.LAB  # preflight selects the profile from the settings (STACK-12)
 
     # ---- guarded commands
     def _guard(self, argv):
@@ -337,8 +416,12 @@ class Executor:
         if "-n" in args and args[args.index("-n") + 1] in FORBIDDEN_NS:
             raise Refused("refusing to touch namespace %s" % args[args.index("-n") + 1])
         verb = args[0]
-        if verb in ("create",) and "--dry-run=server" not in args:
-            raise Refused("create is allowed only as a server-side dry run")
+        token_request = (verb == "create" and args[1:2] == ["token"] and getattr(self, "profile", None) is not None
+                         and self.profile["name"] == "chart" and "-n" in args
+                         and args[args.index("-n") + 1].startswith("uk8s-"))
+        if verb in ("create",) and "--dry-run=server" not in args and not token_request:
+            raise Refused("create is allowed only as a server-side dry run (and, on the chart profile, a TokenRequest "
+                          "for a uk8s-* caller service account)")
         if verb in ("apply", "wait") and args[args.index("-n") + 1] != PROBE_NS:
             raise Refused("%s is allowed only in %s" % (verb, PROBE_NS))
         if verb == "exec" and args[args.index("-n") + 1] != PROBE_NS:
@@ -422,20 +505,34 @@ class Executor:
         if not Path(settings_path).is_file():
             raise Refused("settings file not found: %s (set KRO_SETTINGS)" % settings_path)
         self.settings = setting_file(settings_path)
+        self.settings_path = str(settings_path)
         if self.settings.get("KRO_CONTEXT") != self.context:
             raise Refused("settings file names another context; refusing")
-        if not Path(key_path).is_file():
-            raise Refused("lab issuer key not found: %s (set ATTACK_ISSUER_KEY)" % key_path)
-        if str(Path(key_path).resolve()).startswith(str(ROOT)):
-            raise Refused("the issuer key must live outside the repository")
-        self.minter = Minter(self.run, key_path)
+        try:
+            self.profile = suite_profile.select(self.settings)
+        except ValueError as error:
+            raise Refused(str(error)) from None
+        self.say("profile: %s" % self.profile["name"])
+        self.issuer = self.settings["JWT_ISSUER"]
+        if self.profile["issuer_key"]:
+            if not Path(key_path).is_file():
+                raise Refused("lab issuer key not found: %s (set ATTACK_ISSUER_KEY)" % key_path)
+            if str(Path(key_path).resolve()).startswith(str(ROOT)):
+                raise Refused("the issuer key must live outside the repository")
+            self.minter = Minter(self.run, key_path)
+        else:
+            self.minter = ChartMinter(self, self.issuer)
         self.gw_ns = self.settings.get("GATEWAY_NAMESPACE", "uk8s-platform-gateway")
         self.gw = self.settings.get("GATEWAY_NAME", "uk8s-platform-gateway")
         self.host = "uk8s-%s.%s" % (self.settings.get("ENV", "lab"), self.settings.get("GATEWAY_DNS_SUFFIX", "local"))
-        self.issuer = self.settings["JWT_ISSUER"]
         self.agent_issuer = self.settings.get("AGENT_JWT_ISSUER", self.issuer)
         self.prefix = self.settings.get("AGENT_SUBJECT_PREFIX", "agent:")
         self.detect()
+        if not self.profile["issuer_key"] and HELLO in self.components["agents"]:
+            try:  # AT-02 on the chart profile: a real token that will have expired when the case runs (last)
+                self.minter.premint_expired(self.agent(HELLO)["callers"][0], self.audience(HELLO))
+            except NotInstalled as error:
+                self.say("  AT-02 token not held: %s" % error)
 
     def detect(self):
         c = self.components
@@ -514,11 +611,15 @@ class Executor:
         if self.forward or not self.components["gateway"]:
             return
         self.port = free_port()
-        args = ["kubectl", "--context", self.context, "-n", self.gw_ns, "port-forward", "svc/" + self.gw,
-                "%d:%d" % (self.port, self.components["http_port"] or 8080)]
+        args = ["kubectl", "--context", self.context, "-n", self.gw_ns, "port-forward", "svc/" + self.gw]
+        # The chart app listener has no plain HTTP listener (and its Service no such port): forward HTTPS only.
+        if self.components["http_port"] or self.profile["http_port"]:
+            args.append("%d:%d" % (self.port, self.components["http_port"] or self.profile["http_port"]))
         if self.components["https_port"]:
             self.tls_port = free_port()
             args.append("%d:%d" % (self.tls_port, self.components["https_port"]))
+            if len(args) == 8:
+                self.port = self.tls_port
         self.ca_file = self.lab_ca() if self.components["https_port"] else None
         self._guard(args)
         self.forward = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -537,12 +638,22 @@ class Executor:
         self.logs_since = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     def lab_ca(self):
-        """The lab CA's public certificate, for curl --cacert (never -k): $ATTACK_CA_FILE, else scripts/replica/tls.sh."""
+        """The lab CA's public certificate, for curl --cacert (never -k): $ATTACK_CA_FILE, else scripts/replica/tls.sh.
+        Chart profile: the app listener CA from its public ConfigMap."""
         given = os.environ.get("ATTACK_CA_FILE")
         if given:
             if not Path(given).is_file():
                 raise Refused("ATTACK_CA_FILE does not exist")
             return given
+        if self.profile["ca"] != "lab-tls-script":
+            namespace, name, key = self.profile["ca"]
+            code, out = self.kubectl(["get", "configmap", name, "-n", namespace,
+                                      "-o", "jsonpath={.data.%s}" % key.replace(".", "\\.")])
+            if code != 0 or "BEGIN CERTIFICATE" not in out:
+                raise Refused("no app listener CA in ConfigMap %s/%s" % (namespace, name))
+            target = self.work / "app-ca.crt"
+            target.write_text(out, encoding="utf-8")
+            return str(target)
         target = self.work / "lab-ca.crt"
         argv = ["bash", str(ROOT / "scripts/replica/tls.sh"), "ca-cert", str(target)]
         result = subprocess.run(argv, input=b"", capture_output=True, timeout=120, check=False,
@@ -660,7 +771,10 @@ class Executor:
                   "pod-security.kubernetes.io/audit": "restricted", "pod-security.kubernetes.io/warn": "restricted"}
         if rev:
             labels["istio.io/rev"] = rev
-        docs = [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": PROBE_NS, "labels": labels}}]
+        docs = [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": PROBE_NS, "labels": labels}},
+                # AZ-05's unlisted caller on the chart profile (a TokenRequest needs a real service account).
+                {"apiVersion": "v1", "kind": "ServiceAccount", "automountServiceAccountToken": False,
+                 "metadata": {"name": "uk8s-not-a-caller", "namespace": PROBE_NS, "labels": {PROBE_LABEL: PROBE_NS}}}]
         for name, inject in (("uk8s-probe-plain", "false"), ("uk8s-probe-mesh", "true")):
             docs.append({"apiVersion": "v1", "kind": "Pod", "metadata": {
                 "name": name, "namespace": PROBE_NS,
@@ -792,7 +906,12 @@ class Cases:
 
     def AT_02(self, case):
         ex = self.ex
-        return self._token_case(case, lambda: ex.minter.rs256(ex.valid_claims(HELLO, ttl=3600, age=7200)), 401,
+        if not ex.profile["issuer_key"]:
+            return self._token_case(case, lambda: ex.minter.expired(ex.valid_claims(HELLO, ttl=3600, age=7200)), 401,
+                                    r"ExpiredSignature.*reason=JwtAuth|reason=JwtAuth.*ExpiredSignature",
+                                    "TokenRequest token for the hello caller and audience, minted at preflight and sent "
+                                    "only after its exp plus %d s (run last)" % EXPIRY_LEEWAY)
+        return self._token_case(case, lambda: ex.minter.expired(ex.valid_claims(HELLO, ttl=3600, age=7200)), 401,
                                 r"ExpiredSignature.*reason=JwtAuth|reason=JwtAuth.*ExpiredSignature",
                                 "Lab-issuer RS256 token for the hello caller and audience, exp one hour in the past")
 
@@ -805,6 +924,9 @@ class Cases:
 
     def AT_04(self, case):
         ex = self.ex
+        if not ex.profile["issuer_key"]:
+            return None, ("Chart profile: a valid application-issuer signature over another iss claim needs the issuer's "
+                          "private key (the API server's), which no one holds; a foreign key is AT-05/AT-07's case.")
         return self._token_case(
             case, lambda: ex.minter.rs256(dict(ex.valid_claims(HELLO), iss="https://uk8s-attacker-issuer.invalid")),
             401, r"InvalidIssuer.*reason=JwtAuth|reason=JwtAuth.*InvalidIssuer",
@@ -855,6 +977,10 @@ class Cases:
 
     def AZ_05(self, case):
         ex = self.ex
+        if not ex.profile["issuer_key"]:
+            ok, note = ex.probes()  # the unlisted caller's service account lives in the probe namespace
+            if not ok:
+                return None, "Chart profile: the unlisted caller's service account could not be created (%s)." % note
         return self._token_case(
             case, lambda: ex.minter.rs256(ex.minter.claims(ex.issuer, ex.audience(HELLO),
                                                            "system:serviceaccount:uk8s-attack-probe:uk8s-not-a-caller")),
@@ -862,6 +988,8 @@ class Cases:
 
     def AZ_02(self, case):
         ex = self.ex
+        if not ex.profile["actor_tokens"]:
+            return None, "Chart profile: " + suite_profile.NO_ACTOR_TOKEN + "."
         spec = ex.agent(ASSAY)
         granted = next((g["tools"] for g in spec.get("tools", []) if g["server"] == MCP_SERVER), None)
         if not granted:
@@ -901,6 +1029,35 @@ class Cases:
                 obs, "MCP tools/call k8s_delete_resource with Assay's lab agent token on %s (granted: %s)" % (
                     path, ", ".join(granted)))
 
+    def _catalog_probe(self):
+        """Chart profile: the probe SecureAgent in the catalog graph's form, rendered from catalog/examples/hello.json by
+        tools/catalog/render.py (owner fields only: names, never a server), renamed to the matrix-registered probe."""
+        ex = self.ex
+        out = ex.run([sys.executable, "-B", str(ROOT / "tools/catalog/render.py"), "request",
+                      str(ROOT / "catalog/examples/hello.json"), "--settings", ex.settings_path])
+        doc = json.loads(out)
+        doc["metadata"]["name"] = "uk8s-attack-grant-probe"
+        doc["spec"].update(team="attack", purpose="grant-probe")
+        return doc
+
+    def _chart_variants(self):
+        good = self._catalog_probe()
+
+        def changed(fn):
+            doc = json.loads(json.dumps(good))
+            fn(doc)
+            return json.dumps(doc)
+        rogue = changed(lambda d: (d["metadata"].update(name="uk8s-rogue-helper"), d["spec"].update(team="rogue", purpose="helper")))
+        return {
+            "good": json.dumps(good),
+            "omitted": changed(lambda d: d["spec"].pop("tools")),
+            "wildcard": changed(lambda d: d["spec"].update(tools=[{"entry": "kubernetes-readonly", "tools": ["*"]}])),
+            "tool": changed(lambda d: d["spec"].update(tools=[{"entry": "kubernetes-readonly", "tools": ["k8s_get_resources"]}])),
+            "caller": changed(lambda d: d["spec"]["callers"].append("system:serviceaccount:uk8s-attack-probe:uk8s-not-a-caller")),
+            "owner": changed(lambda d: d["spec"].update(ownerContact="attacker@example.com")),
+            "rogue": rogue,
+        }
+
     def AZ_03(self, case):
         ex = self.ex
         hello = (ROOT / "examples/gitops/secure-agents/hello.yaml").read_text(encoding="utf-8")
@@ -913,6 +1070,9 @@ class Cases:
         good = re.sub(r"(?m)^  purpose: \S+$", "  purpose: " + purpose, good)
         omitted = re.sub(r"(?m)^  tools: \[\]\n", "", good)
         wildcard = re.sub(r"(?m)^  tools: \[\]$", '  tools: [{server: %s, tools: ["*"]}]' % MCP_SERVER, good)
+        if not ex.profile["issuer_key"]:  # chart profile: the catalog graph's form (STACK-12)
+            variants = self._chart_variants()
+            good, omitted, wildcard = variants["good"], variants["omitted"], variants["wildcard"]
         before, _ = ex.kubectl(["get", "secureagent", name])
         code, _ = ex.kubectl(["create", "--dry-run=server", "-f", "-"], data=good)
         results = []
@@ -1117,6 +1277,8 @@ class Cases:
         ex.open_gateway()
         control, note = ex.control(HELLO)
         path = ex.route(HELLO)
+        if not ex.profile["http_port"]:
+            return self._tls_only(case, port, path, control, note)
         before = ex.http(case["id"] + "/https-before", path, None, ex.a2a_body(), timeout=15)["status"]
         reply = plaintext_reply(ex.tls_port, ex.host, timeout=10)
         after = ex.http(case["id"] + "/https-after", path, None, ex.a2a_body(), timeout=15)["status"]
@@ -1127,6 +1289,32 @@ class Cases:
             "Plaintext HTTP to the gateway's HTTPS listener (port %d; the listener's fatal TLS alert is required, "
             "with CA-verified HTTPS answering before and after) and to its HTTP listener (only the exact redirect to "
             "the HTTPS route counts); HTTPS with a valid token, verified against the lab CA, is the control" % port)
+
+    def _tls_only(self, case, port, path, control, note):
+        """Chart profile: the app listener has no plain HTTP listener at all, so TLS-01 is refused when the Gateway
+        declares HTTPS listeners only and plaintext to the HTTPS port draws the listener's own fatal TLS alert, with
+        CA-verified HTTPS answering before and after."""
+        ex = self.ex
+        gateway = ex.kjson(["get", "gateway", ex.gw, "-n", ex.gw_ns]) or {}
+        protocols = sorted({l.get("protocol") for l in gateway.get("spec", {}).get("listeners", [])})
+        before = ex.http(case["id"] + "/https-before", path, None, ex.a2a_body(), timeout=15)["status"]
+        reply = plaintext_reply(ex.tls_port, ex.host, timeout=10)
+        after = ex.http(case["id"] + "/https-after", path, None, ex.a2a_body(), timeout=15)["status"]
+        https_ok = isinstance(before, int) and isinstance(after, int)
+        refused = https_ok and reply == TLS_LISTENER_ALERT and protocols == ["HTTPS"]
+        obs = {"accepted": reply == "http", "https_before": before, "https_after": after, "plaintext_to_https": reply,
+               "listener_protocols": protocols, "control": control, "control_note": note,
+               "status": "refused+no-plain-listener" if refused else "%s/%s" % (reply, ",".join(map(str, protocols)))}
+        if refused:
+            obs["decision"] = {"source": "agentgateway", "listeners": "HTTPS only (Gateway %s/%s)" % (ex.gw_ns, ex.gw),
+                               "https_listener": "fatal TLS alert %s to plaintext; HTTPS answered %s before and %s after"
+                               % (reply, before, after)}
+        return {"status": "refused+no-plain-listener",
+                "pattern": r"fatal TLS alert tls-alert-2-50.*listeners=HTTPS only"}, obs, (
+            "Plaintext HTTP to the app listener's HTTPS port %d (its fatal TLS alert is required, with CA-verified "
+            "HTTPS answering before and after) and the Gateway's listener list (HTTPS only: no plain listener to "
+            "redirect from); HTTPS with a valid TokenRequest token, verified against the app listener CA, is the "
+            "control" % port)
 
     def DS_02(self, case):
         ex = self.ex
@@ -1225,6 +1413,8 @@ class Cases:
     # message shape the grant must not let through.
     def _mcp_session(self, case):
         ex = self.ex
+        if not ex.profile["actor_tokens"]:
+            raise NotInstalled("Chart profile: " + suite_profile.NO_ACTOR_TOKEN)
         spec = ex.agent(ASSAY)
         granted = next((g["tools"] for g in spec.get("tools", []) if g["server"] == MCP_SERVER), None)
         if not granted:
@@ -1323,7 +1513,14 @@ class Cases:
         good = re.sub(r"(?m)^  purpose: \S+$", "  purpose: " + purpose, good)
         rogue = good.replace("  name: " + name, "  name: uk8s-rogue-helper").replace("  team: attack", "  team: rogue") \
             .replace("  purpose: grant-probe", "  purpose: helper")
-        variants = (
+        if not ex.profile["issuer_key"]:  # chart profile: the catalog graph's form (STACK-12)
+            chart = self._chart_variants()
+            good = chart["good"]
+            variants = (("tool outside the matrix", chart["tool"]), ("caller outside the matrix", chart["caller"]),
+                        ("owner contact not the matrix owner", chart["owner"]), ("agent not in the matrix", chart["rogue"]))
+        else:
+            variants = None
+        variants = variants or (
             ("tool outside the matrix", re.sub(r"(?m)^  tools: \[\]$", "  tools: [{server: %s, tools: [k8s_get_resources]}]" % MCP_SERVER, good)),
             ("caller outside the matrix", good.replace("    - system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
                                                        "    - system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke\n"
@@ -1562,6 +1759,8 @@ def execute(context, cases, output_dir, settings_path, key_path, log=print):
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
         ex.preflight(settings_path, key_path)
+        if not ex.profile["issuer_key"]:  # AT-02 waits for its held token to expire: run it last
+            cases = [c for c in cases if c["id"] != "AT-02"] + [c for c in cases if c["id"] == "AT-02"]
         for case in cases:
             if stopped:
                 row = {"id": case["id"], "attack": case["attack"], "rule": case["rule"], "target": case["target"],

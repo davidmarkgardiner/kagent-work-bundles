@@ -10,7 +10,8 @@
 #      secrets and of namespaces outside its RoleBindings are refused by the API server (its error text is recorded);
 #   4. the gateway's decision log lines for this run, and the gateway to tool hop over mutual TLS;
 #   5. a pod that is not an agent cannot reach the gateway, and a random pod (meshed or not) cannot reach the tool:
-#      first the NetworkPolicy, then, with a temporary path opened, Istio (STRICT mTLS, allow-only-the-gateway).
+#      first the NetworkPolicy, then, with a temporary path opened, Istio (STRICT mTLS, allow-only-the-gateway);
+#   6. GitLab: scripts/real-tools/prove-gitlab.sh, when the GitLab settings exist (docs/REAL-TOOLS.md).
 # Tokens are minted into a private temporary directory and never printed. Probe pods are removed at the end.
 # Exit codes: 0 every check passed, 1 a check failed or too little memory, 2 missing settings.
 set -euo pipefail
@@ -223,6 +224,15 @@ sleep 5
 check "Istio STRICT mTLS: plaintext from uk8s-rt-probe-plain to $server (network path open)" reset "$(direct uk8s-rt-probe-plain "$tool_url")"
 check "Istio authorization: uk8s-rt-probe-mesh (mesh identity, not the gateway) to $server (network path open)" http-403 "$(direct uk8s-rt-probe-mesh "$tool_url")"
 k -n "$tns" delete networkpolicy uk8s-real-tools-probe-open --wait=false >/dev/null
+
+# 6. GitLab, when its settings exist (docs/REAL-TOOLS.md): its own script, own probe namespace and port.
+REAL=${REAL_TOOLS_SETTINGS:-${XDG_CONFIG_HOME:-$HOME/.config}/agent-platform-standards/real-tools.env}
+if python3 -I scripts/real-tools/render.py gitlab-ready "$REAL"; then
+  echo "--- GitLab: scripts/real-tools/prove-gitlab.sh"
+  if bash scripts/real-tools/prove-gitlab.sh; then pass "GitLab proof (prove-gitlab.sh exit 0)"; else fail "GitLab proof (prove-gitlab.sh failed)"; fi
+else
+  echo "  INFO GitLab not configured: skipped (docs/REAL-TOOLS.md)"
+fi
 
 echo "real-tools prove: end $(date -u +%FT%TZ) failures=$failures"
 (( failures == 0 ))

@@ -30,6 +30,19 @@ spec:
           podSelector:
             matchLabels:
               app: atenet-egress
+        {{- if .Values.hardening.kagentFence }}
+        # STACK-15: kagent's own pods (the UI proxies the controller API; the controller calls itself).
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: ui
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: controller
+        {{- end }}
       ports:
         - protocol: TCP
           port: 8083

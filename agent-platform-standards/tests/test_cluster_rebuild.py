@@ -318,7 +318,10 @@ class ClusterRebuild(unittest.TestCase):
                     "KUBECONFIG": str(self.tmp / "no-kubeconfig"), "STUB_STATE": str(self.state),
                     "STUB_KEY": KEY, "STUB_CLUSTER": "kagent-lab", "CLUSTER_SETTINGS": str(self.settings),
                     "KAGENT_CLI": str(bin_dir / "kagent-cli"), "MODEL_API_KEY": KEY, "STUB_GIB": "15",
-                    "INOTIFY_INSTANCES_FILE": str(self.inotify_file("8192"))}
+                    "INOTIFY_INSTANCES_FILE": str(self.inotify_file("8192")),
+                    # These stubs exercise the legacy steps (kept for the workbench); the chart path, the default for
+                    # every other cluster since STACK-10, is covered by tests/test_stack_one_path.py.
+                    "REBUILD_PATH": "legacy"}
 
     def inotify_file(self, value):
         path = self.tmp / f"inotify-{value}"

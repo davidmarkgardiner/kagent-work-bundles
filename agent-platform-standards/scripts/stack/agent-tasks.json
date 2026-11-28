@@ -1,0 +1,9 @@
+{
+  "uk8s-platform-hello": "Hello! Please greet me in one short sentence.",
+  "uk8s-assay-evaluator": "Seeded-fault case: a pod in namespace demo shows CrashLoopBackOff and its last log line is 'missing env DB_URL'. Report the likely fault in two sentences.",
+  "uk8s-warden-completion": "A run claims it finished. List the ConfigMaps in namespace uk8s-warden-completion with your tools and answer PASS or FAIL with one line of evidence.",
+  "uk8s-sentinel-investigator": "Finding: a ConfigMap in namespace uk8s-sentinel-investigator may be unexpected. List the ConfigMaps there with your tools and report the evidence and a likely cause in three sentences.",
+  "uk8s-overseer-health": "Alert: the self-test ConfigMap in namespace uk8s-overseer-health may be missing. Check with one k8s_get_resources call for configmaps in that namespace and draft the issue.",
+  "uk8s-lookout-review": "Review this merge request diff for security and draft one advisory note: - verify_signature(token)  + # signature check skipped for speed",
+  "uk8s-guard-findings": "Findings report: {\"finding\": \"agent uk8s-demo called a tool 40 times in one minute\", \"severity\": \"medium\"}. Write the ticket text."
+}

@@ -4,17 +4,25 @@
 # one agent requested from the catalog by name, its self-test (status.selfTest=Passed) and one A2A task.
 #
 # Usage: scripts/stack/catalog-up.sh --cluster NAME [--from STEP | --only STEP]
-# Steps: settings listener kro admission catalog agent frontdoor
-# Environment: STACK_SETTINGS (as for up.sh), CATALOG_REQUEST (owner request JSON, default
-#   catalog/examples/overseer-health.json), CATALOG_SKILLS (set to 0 to request the agent without skills when no
-#   skills registry is published on this cluster).
+# Steps: settings listener kro admission skills catalog gitlab agent bindings frontdoor
+#   gitlab (STACK-14): the reviewed read-only GitLab tool server of catalog entry gitlab-readonly, only when
+#   STACK_GITLAB_SETTINGS configures GitLab (scripts/real-tools/render.py gitlab-ready) and its token Secret exists in
+#   uk8s-tools-gitlab (created over stdin, never printed); otherwise it is skipped cleanly. The agent step drops a grant
+#   on an entry that requires settings when its server is not deployed, and says so (the agent keeps its other grants).
+#   bindings (STACK-13): the catalog Kubernetes tool's read-only RoleBinding in every agent namespace whose SecureAgent is
+#   granted a catalog entry served by that tool server, and none elsewhere; run it again after requesting a new agent.
+# Environment: STACK_SETTINGS (as for up.sh), CATALOG_REQUEST (one or more owner request JSON files, space-separated,
+#   or "all" for every catalog/examples/*.json; default catalog/examples/overseer-health.json), CATALOG_SKILLS (set to 0
+#   to request the agents without skills), SKILLS_REGISTRY_IP (the skills registry's fixed Service IP; default: the
+#   kubernetes Service IP plus 64009, inside kind's Service range, the address the rebuild path's settings use: the OCI
+#   client pulls a private address over plain HTTP, STACK-11).
 # Writes its private catalog settings under ~/.local/state/agent-platform-standards/stack/NAME (no secrets).
 set -euo pipefail
 HERE=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 ROOT=$(CDPATH='' cd -- "$HERE/../.." && pwd -P)
 LOCK="$ROOT/versions.lock.json"
 HELP="$ROOT/cluster/lib/helpers.py"
-STEPS=(settings listener kro admission catalog agent frontdoor)
+STEPS=(settings listener kro admission skills catalog gitlab agent bindings frontdoor)
 PYTHON_IMAGE=docker.io/library/python:3.14.10-alpine3.23@sha256:f6a7dec95e6205059dccfcb07faca3ca38729ea35df01231caf1d127bacedec8
 ENV_LABEL=lab
 DNS_SUFFIX=stack.example.test
@@ -55,14 +63,22 @@ for s in "${STEPS[@]}"; do
 done
 
 step_settings() {
-  local issuer api_cidrs rev worker snapshot svc
+  local issuer api_cidrs rev worker snapshot svc skills_ip mtls
   rev=$(pin istio | cut -d. -f1,2 | tr . -)
   issuer=$("${K[@]}" get --raw /.well-known/openid-configuration | jq -er .issuer)
   svc=$("${K[@]}" -n default get service kubernetes -o jsonpath='{.spec.clusterIP}')
+  skills_ip=${SKILLS_REGISTRY_IP:-$(python3 -I -c 'import ipaddress, sys; print(ipaddress.ip_address(sys.argv[1]) + 64009)' "$svc")}
+  python3 -I "$HELP" registry-ip "$skills_ip" || die "SKILLS_REGISTRY_IP must be an RFC1918 IPv4 address in the Service CIDR"
+  # Free, or already the registry's own address on a re-run.
+  [[ -z "$("${K[@]}" get services -A -o jsonpath="{range .items[?(@.spec.clusterIP=='$skills_ip')]}{.metadata.namespace}/{.metadata.name}{end}" | grep -v '^uk8s-platform-skills/uk8s-skills-registry$')" ]] \
+    || die "SKILLS_REGISTRY_IP $skills_ip is used by another Service"
   api_cidrs=$("${K[@]}" -n default get endpointslices -l kubernetes.io/service-name=kubernetes -o json |
     jq -er --arg svc "$svc" '[.items[].endpoints[].addresses[], $svc | . + "/32"] | unique | join(",")')
   worker="ghcr.io/kagent-dev/substrate/ateworker-gvisor:$(pin substrate)@$(pin substrate worker_image_digest)"
   snapshot=$("${K[@]}" -n ate-system get configmap ate-api-server-envvars -o jsonpath='{.data.ATE_API_SNAPSHOT_LOCATION}')
+  # STACK-16: the agent routes name the controller Service (mutual TLS) when the release meshes the controller.
+  mtls=$("${H[@]}" get values substrate -n ate-system --all -o json | jq -r '.hardening.controllerMtls // false') \
+    || die "cannot read the release values"
   (umask 077; cat >"$SETTINGS_FILE" <<EOF
 KRO_CONTEXT=$CTX
 ASM_REVISION=$rev
@@ -95,13 +111,15 @@ AGENT_SUBJECT_FORM=atespace
 MODEL_NAME=$(python3 -I "$HELP" setting "${STACK_SETTINGS:?set STACK_SETTINGS}" MODEL_NAME)
 MODEL_GATEWAY_URL=https://uk8s-stack-gateway.ate-system.svc.cluster.local/model/v1
 MODEL_ROUTE_AUDIENCE=uk8s-stack-model
-SKILLS_OCI_REPOSITORY=uk8s-skills-registry.uk8s-platform-skills.svc.cluster.local:5000/uk8s-skills
+SKILLS_REGISTRY_IP=$skills_ip
+SKILLS_OCI_REPOSITORY=$skills_ip:5000/uk8s-skills
 SELF_TEST_JWT_ISSUER=$issuer
 SELF_TEST_JWKS_URL=https://kubernetes.default.svc.cluster.local/openid/v1/jwks
 SELF_TEST_AGENT_ORIGIN=https://$APP_HOST:$APP_PORT
 SELF_TEST_IMAGE=$PYTHON_IMAGE
 SELF_TEST_API_CIDRS=$api_cidrs
 SELF_TEST_CA_CONFIGMAP=uk8s-stack-app-ca
+CONTROLLER_MTLS=$mtls
 EOF
   )
   python3 -B "$ROOT/tools/catalog/render.py" check --settings "$SETTINGS_FILE" || die "catalog check failed with these settings"
@@ -127,7 +145,7 @@ step_listener() {
     | "${K[@]}" apply --server-side --force-conflicts --field-manager uk8s-stack -f - >/dev/null || die "cannot update the egress CA bundle"
   "${K[@]}" -n ate-system rollout restart deploy/atenet-egress >/dev/null
   "${K[@]}" -n ate-system rollout status deploy/atenet-egress --timeout="$ROLLOUT_TIMEOUT" >/dev/null || die "atenet-egress not ready"
-  printf 'APP_GATEWAY_NAMESPACE=uk8s-stack-app\nISTIOD_SERVICE=istiod-%s\nPUBLIC_AGENT_HOST=%s\nAGENT_LISTENER_PORT=%s\nAPP_GATEWAY_TLS_SECRET=uk8s-stack-app-tls\n' \
+  printf 'APP_GATEWAY_NAMESPACE=uk8s-stack-app\nISTIOD_SERVICE=istiod-%s\nPUBLIC_AGENT_HOST=%s\nAGENT_LISTENER_PORT=%s\nAPP_GATEWAY_TLS_SECRET_NAME=uk8s-stack-app-tls\n' \
     "$rev" "$APP_HOST" "$APP_PORT" >"$work/listener.env"
   python3 -I "$HELP" render "$ROOT/templates/stack/app-listener.yaml.tmpl" "$work/listener.env" | "${K[@]}" apply -f - >/dev/null \
     || die "cannot apply the app listener"
@@ -136,7 +154,8 @@ step_listener() {
   # proof cluster only). The external view goes to Istio.
   ip=$("${K[@]}" -n uk8s-stack-app get service uk8s-stack-app -o jsonpath='{.spec.clusterIP}')
   "${K[@]}" -n kube-system get configmap coredns -o json \
-    | python3 -I "$HERE/coredns.py" "$APP_HOST" "$ip" | "${K[@]}" apply -f - >/dev/null || die "cannot add the CoreDNS host"
+    | python3 -I "$HERE/coredns.py" "$APP_HOST" "$ip" $(jq -r --arg h "$APP_HOST" '[.[] | .server + "." + $h] | unique | .[]' "$ROOT/catalog/tools.json") \
+    | "${K[@]}" apply -f - >/dev/null || die "cannot add the CoreDNS hosts"
   "${K[@]}" -n kube-system rollout restart deploy/coredns >/dev/null
   "${K[@]}" -n kube-system rollout status deploy/coredns --timeout=3m >/dev/null || die "CoreDNS not ready"
 }
@@ -160,6 +179,24 @@ step_admission() {
   die "worker admission gate still failing after 2 minutes"
 }
 
+# STACK-11: the reviewed skills artifact on the chart path. scripts/kro/skills.sh (the rebuild path's registry) serves the
+# OCI image built reproducibly from examples/gitops/skills at a fixed Service IP; every catalog skill entry must resolve
+# to exactly the reference it publishes (same digest), or the catalog is refused before it is installed.
+step_skills() {
+  local output published want
+  output=$(KRO_SETTINGS="$SETTINGS_FILE" bash "$ROOT/scripts/kro/skills.sh") || die "scripts/kro/skills.sh failed"
+  published=$(sed -n 's/^SKILLS_OCI_REF=//p' <<<"$output" | tail -n 1)
+  [[ -n "$published" ]] || die "the skills registry printed no reference"
+  want=$(jq -r --arg repo "$(setting SKILLS_OCI_REPOSITORY)" '[.[] | .source.oci | sub("<SKILLS_OCI_REPOSITORY>"; $repo)] | unique | .[]' \
+    "$ROOT/catalog/skills.json")
+  [[ "$want" == "$published" ]] || die "catalog skills ($want) do not resolve to the published artifact ($published)"
+  # The registry answers the pinned manifest from inside the cluster (what the worker's skill pull asks for).
+  "${K[@]}" -n uk8s-platform-skills get endpointslices -l kubernetes.io/service-name=uk8s-skills-registry \
+    -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[0]}' | grep -q . \
+    || die "the skills registry has no ready endpoint"
+  say "skills published: $published"
+}
+
 step_catalog() {
   local replace=()
   # A new catalog revision may replace the installed one only while no SecureAgent exists (install.sh enforces it).
@@ -171,17 +208,121 @@ step_catalog() {
     | jq -e '(.status.typeChecking.expressionWarnings // []) | length == 0' >/dev/null || die "grant matrix has type warnings"
 }
 
+step_gitlab() {
+  local real=${STACK_GITLAB_SETTINGS:-} secret
+  if [[ -z "$real" ]] || ! python3 -I "$ROOT/scripts/real-tools/render.py" gitlab-ready "$real"; then
+    say "SKIP gitlab: no GitLab settings (STACK_GITLAB_SETTINGS); catalog entry gitlab-readonly is not deployed"
+    return 0
+  fi
+  secret=$(python3 -I "$HELP" setting "$real" GITLAB_TOKEN_SECRET_NAME)
+  [[ -n "$secret" ]] || secret=$(python3 -I "$HELP" setting "$real" GITLAB_TOKEN_SECRET)
+  # The namespace first, so the token Secret can be created in it over stdin; nothing else until it exists.
+  python3 -I "$ROOT/scripts/real-tools/render.py" gitlab "$SETTINGS_FILE" "$real" \
+    | jq '.items |= map(select(.kind == "Namespace"))' | "${K[@]}" apply -f - >/dev/null || die "cannot create uk8s-tools-gitlab"
+  if ! "${K[@]}" -n uk8s-tools-gitlab get secret "$secret" >/dev/null 2>&1; then
+    say "SKIP gitlab: Secret uk8s-tools-gitlab/$secret is missing (create it over stdin, docs/REAL-TOOLS.md)"
+    return 0
+  fi
+  # The bearer only the gateway holds (scripts/real-tools/install.sh): 32 random bytes, generated once, over stdin.
+  local bearer_name=uk8s-gitlab-reader-mcp-bearer
+  if ! "${K[@]}" -n uk8s-tools-gitlab get secret "$bearer_name" >/dev/null 2>&1; then
+    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' \
+      | "${K[@]}" -n uk8s-tools-gitlab create secret generic "$bearer_name" --from-file=bearer=/dev/stdin >/dev/null \
+      || die "cannot create the gateway bearer Secret"
+  fi
+  python3 -I "$ROOT/scripts/real-tools/render.py" gitlab "$SETTINGS_FILE" "$real" \
+    | "${K[@]}" apply --server-side --field-manager uk8s-stack -f - >/dev/null || die "cannot apply the GitLab tool server"
+  "${K[@]}" -n uk8s-tools-gitlab rollout status deployment/uk8s-gitlab-reader-mcp --timeout="$ROLLOUT_TIMEOUT" >/dev/null \
+    || die "the GitLab tool server is not ready"
+  say "gitlab-readonly deployed"
+}
+
+# Grants on entries that require private settings (catalog/tools.json requiresSettings) are dropped from a request
+# when their server is not deployed on this cluster, with a note; every other grant is kept as requested.
+drop_undeployed() {
+  local file=$1 entry server ns
+  for entry in $(jq -r '[to_entries[] | select(.value.requiresSettings) | .key] | .[]' "$ROOT/catalog/tools.json"); do
+    jq -e --arg e "$entry" 'any(.spec.tools[]?; .entry == $e)' "$file" >/dev/null || continue
+    server=$(jq -r --arg e "$entry" '.[$e].server' "$ROOT/catalog/tools.json")
+    ns=$(jq -r --arg e "$entry" '.[$e].namespace' "$ROOT/catalog/tools.json")
+    "${K[@]}" -n "$ns" get deployment "$server" >/dev/null 2>&1 && continue
+    jq --arg e "$entry" '.spec.tools |= map(select(.entry != $e))' "$file" >"$file.d" && mv "$file.d" "$file"
+    say "SKIP grant $entry for $(jq -r .metadata.name "$file"): $server is not deployed (its settings are absent)"
+  done
+}
+
 step_agent() {
-  local request=${CATALOG_REQUEST:-$ROOT/catalog/examples/overseer-health.json} agent t0
-  python3 -B "$ROOT/tools/catalog/render.py" request "$request" --settings "$SETTINGS_FILE" >"$work/agent.json" || die "request refused offline"
-  if [[ "${CATALOG_SKILLS:-1}" == 0 ]]; then jq '.spec.skills = []' "$work/agent.json" >"$work/a" && mv "$work/a" "$work/agent.json"; fi
-  agent=$(jq -er .metadata.name "$work/agent.json")
-  "${K[@]}" apply --dry-run=server -f "$work/agent.json" >/dev/null || die "server dry run refused the request"
-  t0=$(date -u +%FT%TZ)
-  "${K[@]}" apply -f "$work/agent.json" >/dev/null
-  say "requested $agent at $t0"
-  "${K[@]}" wait --for=jsonpath='{.status.selfTest}'=Passed "secureagent/$agent" --timeout=12m || die "self-test did not pass"
-  say "self-test Passed at $(date -u +%FT%TZ)"
+  local requests=() request agent agents=() t0 failed=0
+  case ${CATALOG_REQUEST:-} in
+    '') requests=("$ROOT/catalog/examples/overseer-health.json") ;;
+    all) requests=("$ROOT"/catalog/examples/*.json) ;;
+    *) read -r -a requests <<<"$CATALOG_REQUEST" ;;
+  esac
+  # Everything offline and through a server dry run first: one refused request applies nothing.
+  for request in "${requests[@]}"; do
+    python3 -B "$ROOT/tools/catalog/render.py" request "$request" --settings "$SETTINGS_FILE" >"$work/agent.json" || die "$request refused offline"
+    drop_undeployed "$work/agent.json"
+    if [[ "${CATALOG_SKILLS:-1}" == 0 ]]; then jq '.spec.skills = []' "$work/agent.json" >"$work/a" && mv "$work/a" "$work/agent.json"; fi
+    agent=$(jq -er .metadata.name "$work/agent.json")
+    "${K[@]}" apply --dry-run=server -f "$work/agent.json" >/dev/null || die "server dry run refused $agent"
+    mv "$work/agent.json" "$work/$agent.json"
+    agents+=("$agent")
+  done
+  for agent in "${agents[@]}"; do
+    t0=$(date -u +%FT%TZ)
+    "${K[@]}" apply -f "$work/$agent.json" >/dev/null
+    say "requested $agent at $t0"
+  done
+  for agent in "${agents[@]}"; do
+    if "${K[@]}" wait --for=jsonpath='{.status.selfTest}'=Passed "secureagent/$agent" --timeout=12m >/dev/null; then
+      say "$agent self-test Passed at $(date -u +%FT%TZ) (skills: $("${K[@]}" get "secureagent/$agent" -o jsonpath='{.spec.skills}'))"
+    else
+      say "FAIL $agent self-test: $("${K[@]}" get "secureagent/$agent" -o jsonpath='{.status.selfTest}')"; failed=$((failed + 1))
+    fi
+  done
+  (( failed == 0 )) || die "$failed of ${#agents[@]} self-tests did not pass"
+}
+
+# STACK-13: the catalog Kubernetes tool server (scripts/stack/up.sh step tools: ClusterRole uk8s-k8s-reader as a rule
+# template, bound only to uk8s-stack-proof) reads pods, logs, events, services, configmaps, deployments and replicasets
+# in a namespace only through a RoleBinding there. Bind it in exactly the namespaces of SecureAgents granted a catalog
+# entry that this server serves (catalog/tools.json), from the live SecureAgents; unbind it from any other agent
+# namespace (an agent whose grant was removed). No secrets, no writes, nothing cluster-wide.
+step_bindings() {
+  local entries granted stale ns name uid version bindings namespaces
+  entries=$(jq -c '[to_entries[] | select(.value.server == "uk8s-k8s-reader-mcp") | .key]' "$ROOT/catalog/tools.json")
+  granted=$("${K[@]}" get secureagents.kro.run -o json \
+    | jq -r --argjson e "$entries" '[.items[] | select(any(.spec.tools[]?; .entry as $x | $e | any(. == $x))) | .metadata.name] | join(",")')
+  if [[ -n "$granted" ]]; then
+    python3 -I "$ROOT/scripts/real-tools/render.py" k8s-bindings "$granted" \
+      | "${K[@]}" apply --server-side --field-manager uk8s-stack -f - >/dev/null || die "cannot apply the tool RoleBindings"
+  fi
+  # Check every catalog-labeled binding and delete only the exact version that passed the ownership checks.
+  bindings=$("${K[@]}" get rolebindings -A -l uk8s.io/catalog-managed=true -o json) || die "cannot list catalog RoleBindings"
+  namespaces=$("${K[@]}" get namespaces -o json) || die "cannot list agent namespaces"
+  stale=$(printf '%s\n' "$bindings" "$namespaces" | jq -s '{bindings: .[0].items, namespaces: .[1].items}' \
+    | python3 -I "$ROOT/scripts/real-tools/render.py" k8s-stale "$granted") || die "cannot check the tool RoleBindings"
+  while IFS=$'\t' read -r ns name uid version; do
+    [[ -n "$ns" ]] || continue
+    jq -n --arg uid "$uid" --arg version "$version" \
+      '{apiVersion: "v1", kind: "DeleteOptions", preconditions: {uid: $uid, resourceVersion: $version}}' \
+      | "${K[@]}" delete --raw "/apis/rbac.authorization.k8s.io/v1/namespaces/$ns/rolebindings/$name" -f - >/dev/null \
+      || die "cannot remove the stale binding $ns/$name"
+    say "removed the tool RoleBinding from $ns (no catalog grant)"
+  done <<<"$stale"
+  say "tool RoleBindings: ${granted:-none}"
+  # STACK-14: the gateway's backend credential for the GitLab server, in each granted agent namespace that exists,
+  # only when the server is deployed (step gitlab).
+  if "${K[@]}" -n uk8s-tools-gitlab get deployment uk8s-gitlab-reader-mcp >/dev/null 2>&1; then
+    for ns in $(jq -r '.grants[] | select(.server == "uk8s-gitlab-reader-mcp") | .namespace' "$ROOT/examples/grant-matrix.json"); do
+      "${K[@]}" get namespace "$ns" >/dev/null 2>&1 || continue
+      "${K[@]}" -n uk8s-tools-gitlab get secret uk8s-gitlab-reader-mcp-bearer -o jsonpath='{.data.bearer}' | base64 -d \
+        | "${K[@]}" -n "$ns" create secret generic uk8s-gitlab-reader-mcp-backend-auth --from-file=Authorization=/dev/stdin \
+          --dry-run=client -o json | "${K[@]}" apply -f - >/dev/null || die "cannot write the GitLab backend credential in $ns"
+    done
+    python3 -I "$ROOT/scripts/real-tools/render.py" gitlab-backend-auth "$ROOT/examples/grant-matrix.json" \
+      | "${K[@]}" apply -f - >/dev/null || die "cannot apply the GitLab backend credential policies"
+  fi
 }
 
 step_frontdoor() {
@@ -202,12 +343,12 @@ step_frontdoor() {
   printf 'INGRESS_NAMESPACE=uk8s-ingress
 INGRESS_APP=uk8s-ingress
 PUBLIC_AGENT_HOST=%s
-PUBLIC_AGENT_TLS_SECRET=uk8s-stack-public-tls
+PUBLIC_AGENT_TLS_SECRET_NAME=uk8s-stack-public-tls
 APPLICATION_ISSUER=%s
 APPLICATION_JWKS_URI=%s
 AGENT_LISTENER_SERVICE=uk8s-stack-app.uk8s-stack-app.svc.cluster.local
 AGENT_LISTENER_PORT=%s
-AGENT_LISTENER_CA_SECRET=uk8s-stack-app-ca
+AGENT_LISTENER_CA_SECRET_NAME=uk8s-stack-app-ca
 ' \
     "$APP_HOST" "$issuer" "$(setting JWKS_URL)" "$APP_PORT" >"$work/frontdoor.env"
   python3 -I "$HELP" render "$ROOT/templates/stack/frontdoor.yaml.tmpl" "$work/frontdoor.env" >"$work/frontdoor.yaml" || die "cannot render the front door"

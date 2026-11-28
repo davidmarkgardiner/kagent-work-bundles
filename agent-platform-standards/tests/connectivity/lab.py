@@ -1,7 +1,9 @@
 """Shared helpers for the live connectivity matrix (tests/connectivity/run.py) and the function proof
-(tests/function/run.py). Lab only: every kubectl call carries --context kind-kagent-lab, tokens are minted from the
-lab issuer key into a private temporary directory and never printed, and every line that reaches a report goes
-through redact() first (no tokens, no cluster IPs, no private settings values).
+(tests/function/run.py). Every kubectl call carries --context (kind-kagent-lab, or the kind proof context in
+CONNECTIVITY_CONTEXT); tokens go into a private temporary directory and are never printed: minted from the lab issuer
+key on the lab profile, TokenRequests for the caller's own service account on the chart profile (tests/suite_profile.py,
+STACK-12); every line that reaches a report goes through redact() first (no tokens, no cluster IPs, no private settings
+values).
 
 Verdicts (same rules as tests/attack, ATK-001):
   PASS          allowed as expected (HTTP 200 and, for A2A, a task state), or refused with the expected status AND the
@@ -27,6 +29,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+import suite_profile  # noqa: E402  (STACK-12: lab or chart profile)
 # A fresh proof cluster (docs/STACK-PROOF.md) is named explicitly; only kind contexts are accepted.
 CONTEXT = os.environ.get("CONNECTIVITY_CONTEXT", "kind-kagent-lab")
 if not CONTEXT.startswith("kind-"):
@@ -160,8 +164,13 @@ class Lab:
         self.s = settings()
         if self.s.get("KRO_CONTEXT") != CONTEXT:
             raise Refused("settings name context %s, this runner only targets %s" % (self.s.get("KRO_CONTEXT"), CONTEXT))
-        if not KEY.is_file():
+        try:
+            self.profile = suite_profile.select(self.s)
+        except ValueError as error:
+            raise Refused(str(error)) from None
+        if self.profile["issuer_key"] and not KEY.is_file():
             raise Refused("lab issuer key not found (run scripts/kro/lab.sh)")
+        self.http_port = None
         self.host = "uk8s-%s.%s" % (self.s["ENV"], self.s["GATEWAY_DNS_SUFFIX"])
         self.work = Path(tempfile.mkdtemp(prefix="uk8s-conn-"))
         os.chmod(self.work, 0o700)
@@ -225,8 +234,39 @@ class Lab:
 
     # tokens
     def mint(self, issuer, audience, subject, key=None):
+        """A token file for (issuer, audience, subject). Lab profile: signed with the lab issuer key (or key). Chart
+        profile: application-issuer tokens are TokenRequests for the subject's own service account; a key given
+        signs a forgery with that (unknown) key; agent (actor) tokens cannot be minted (Refused)."""
+        if not self.profile["issuer_key"] and key is None:
+            if issuer != self.s["JWT_ISSUER"]:
+                raise Refused("chart profile: " + suite_profile.NO_ACTOR_TOKEN)
+            self.ensure_service_account(subject)
+            argv = ["kubectl", "--context", CONTEXT] + suite_profile.token_request_argv(subject, audience)
+            proc = subprocess.run(argv, capture_output=True, text=True, timeout=60)
+            found = JWT.findall(proc.stdout)
+            if proc.returncode or not found:
+                raise Refused("TokenRequest for %s failed: %s" % (subject, self.redact(proc.stderr.strip())[:200]))
+            return self._keep_token(found[-1])
         out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/kro/lab/jwt.py"), "mint", str(key or KEY),
                               issuer, audience, subject], capture_output=True, text=True, check=True).stdout.strip()
+        return self._keep_token(out)
+
+    def ensure_service_account(self, subject):
+        """Chart profile: a TokenRequest needs the caller's service account. A missing one is created in its uk8s-*
+        namespace (the front-door probe creates the same objects); one the runner creates is removed at the end."""
+        namespace, name = suite_profile.subject_parts(subject)
+        if self.kubectl(["get", "serviceaccount", name, "-n", namespace])[0] == 0:
+            return
+        fresh = self.kubectl(["get", "namespace", namespace])[0] != 0
+        docs = [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": namespace, "labels": {
+                    "uk8s.io/mesh": "enabled", "pod-security.kubernetes.io/warn": "restricted",
+                    "pod-security.kubernetes.io/audit": "restricted"}}}] if fresh else []
+        docs.append({"apiVersion": "v1", "kind": "ServiceAccount", "automountServiceAccountToken": False,
+                     "metadata": {"name": name, "namespace": namespace}})
+        self.kubectl(["apply", "-f", "-"], data=json.dumps({"apiVersion": "v1", "kind": "List", "items": docs}), check=True)
+        self.created.append((None, "namespace", namespace) if fresh else (namespace, "serviceaccount", name))
+
+    def _keep_token(self, out):
         self.tokens.append(out)
         path = self.work / ("t%d" % len(self.tokens))
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -248,11 +288,19 @@ class Lab:
     # front door
     def open_front_door(self):
         ca = self.work / "ca.crt"
-        env = dict(os.environ, REPLICA_CONTEXT=CONTEXT)
-        subprocess.run(["bash", str(ROOT / "scripts/replica/tls.sh"), "ca-cert", str(ca)], env=env, check=True,
-                       capture_output=True)
-        self.https_port = self._forward(8443)
-        self.http_port = self._forward(8080)
+        if self.profile["ca"] == "lab-tls-script":
+            env = dict(os.environ, REPLICA_CONTEXT=CONTEXT)
+            subprocess.run(["bash", str(ROOT / "scripts/replica/tls.sh"), "ca-cert", str(ca)], env=env, check=True,
+                           capture_output=True)
+        else:  # chart profile: the app listener CA, public, in its ConfigMap
+            namespace, name, key = self.profile["ca"]
+            code, out = self.kubectl(["get", "configmap", name, "-n", namespace,
+                                      "-o", "jsonpath={.data.%s}" % key.replace(".", "\\.")])
+            if code or "BEGIN CERTIFICATE" not in out:
+                raise Refused("no app listener CA in ConfigMap %s/%s" % (namespace, name))
+            ca.write_text(out, encoding="utf-8")
+        self.https_port = self._forward(self.profile["https_port"])
+        self.http_port = self._forward(self.profile["http_port"]) if self.profile["http_port"] else None
         os.environ.update(PROBE_CACERT=str(ca), PROBE_RESOLVE="127.0.0.1", PROBE_HOST=self.host)
         spec = importlib.util.spec_from_file_location("uk8s_probe", ROOT / "scripts/kro/lab/probe.py")
         self.probe = importlib.util.module_from_spec(spec)
@@ -265,8 +313,8 @@ class Lab:
         for proc in self.forwards:
             proc.kill()
         self.forwards = []
-        self.https_port = self._forward(8443)
-        self.http_port = self._forward(8080)
+        self.https_port = self._forward(self.profile["https_port"])
+        self.http_port = self._forward(self.profile["http_port"]) if self.profile["http_port"] else None
         self.base = "https://%s:%d" % (self.host, self.https_port)
         self.log("  (gateway port-forward re-established)")
 
@@ -462,6 +510,12 @@ class Lab:
             obs["decision"] = "istio-strict-reset"
         obs["body"] = self.redact(body[:160])
         return obs
+
+    def container_of(self, namespace, pod, preferred):
+        """The preferred container name if the pod has it, else its first container (chart tool servers differ)."""
+        code, out = self.kubectl(["get", "pod", pod, "-n", namespace, "-o", "jsonpath={.spec.containers[*].name}"])
+        names = out.split() if not code else []
+        return preferred if preferred in names or not names else names[0]
 
     def tls_noclient(self, pod, ip, port):
         script = (ROOT / "scripts/kro/lab/mesh_probe.py").read_text(encoding="utf-8")

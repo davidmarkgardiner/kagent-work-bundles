@@ -1,0 +1,83 @@
+prove.sh: start 2026-11-28T18:05:09Z context=kind-kagent-lab available_gib=12
+PASS RGD uk8s-secure-agent Ready: True
+PASS control accepted: valid owner request (hello as uk8s-attack-grant-probe)
+PASS refused: request without a tool grant list (spec.tools: Required value)
+PASS refused: request for a wildcard tool (spec.tools[0].tools[0]: Invalid value: "*")
+PASS refused: grant with an empty tool list (spec.tools[0].tools in body should have at least 1 items)
+PASS refused: request for a wildcard caller (spec.callers[0]: Invalid value: "*")
+PASS refused: request for privileged pods (spec.podSecurity: Unsupported value: "privileged")
+PASS refused: name without the uk8s- prefix (metadata.name: Invalid value: "platform-hello")
+PASS refused: second agent with the same team and purpose (same derived audience) (uk8s-secure-agent-identity: metadata.name must be uk8s-<team>-<purpose>)
+PASS refused: request naming another agent's audience (uk8s-secure-agent-identity: spec.audience is derived)
+PASS refused: second instance with the same name (secureagents.kro.run "uk8s-platform-hello" already exists)
+PASS TLS: caller to gateway, certificate verified for <GATEWAY_HOST> (no token: the gateway answers 401): 401
+PASS TLS: negotiated protocol and chain verification: Protocol version: TLSv1.3 Verification: OK
+PASS TLS: wrong CA rejected by the caller: curl-60
+PASS TLS: name mismatch rejected by the caller: curl-60
+PASS TLS: plain HTTP to the HTTPS port refused by the TLS listener (fatal TLS alert; listener healthy before and after): 401 tls-alert-2-50 401
+PASS TLS: plain HTTP listener only redirects to HTTPS: 301 https://<GATEWAY_HOST>:8443/agents/uk8s-platform-hello/uk8s-platform-hello-agent/
+--- hello: uk8s-platform-hello
+PASS uk8s-platform-hello SecureAgent Ready: True
+PASS uk8s-platform-hello namespace Pod Security audit and warn: restricted restricted
+PASS uk8s-platform-hello service account mounts no token: false
+PASS uk8s-platform-hello kagent Agent reconciled in its own namespace (Accepted, ResolvedRefs, Ready): True True True
+PASS uk8s-platform-hello Agent tool grants match the request: []
+PASS uk8s-platform-hello STRICT peer authentication: STRICT
+PASS uk8s-platform-hello allow-nothing authorization policy has no rules: {}
+PASS uk8s-platform-hello default-deny network policy: Ingress Egress
+PASS uk8s-platform-hello agent route Accepted and ResolvedRefs: True True
+PASS uk8s-platform-hello route policy binds its own audience: jwt.aud == "api://uk8s-platform-hello-agent"
+PASS uk8s-platform-hello allowed caller admitted, agent answered with a task (200 TASK_STATE_COMPLETED): 200 admitted
+PASS uk8s-platform-hello no token: 401 authentication-failed
+PASS uk8s-platform-hello token for another audience: 403 authorization-failed
+PASS uk8s-platform-hello token for a caller not on the list: 403 authorization-failed
+  INVENTORY uk8s-agents/uk8s-hello-8655b868c9-lwg5j identity=uk8s-agents/uk8s-hello plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-assay-evaluator/uk8s-assay-evaluator-workers-74d5b9f447-v6vcj identity=uk8s-assay-evaluator/uk8s-assay-evaluator-agent plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-gateway/uk8s-replica-gateway-8476684467-svb9g identity=uk8s-gateway/uk8s-replica-gateway plane=agentgateway-istio ready=true UNVERIFIED sync=marker only (CA_ADDRESS); not readable from istiod
+  INVENTORY uk8s-guard-findings/uk8s-guard-findings-workers-8449f7bc84-66x5n identity=uk8s-guard-findings/uk8s-guard-findings-agent plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-lookout-review/uk8s-lookout-review-workers-76855985fd-b4hmf identity=uk8s-lookout-review/uk8s-lookout-review-agent plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-observability/uk8s-grafana-5694d44c75-dxktv identity=uk8s-observability/uk8s-grafana plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-observability/uk8s-otel-collector-8474bc66d-9vwjt identity=uk8s-observability/uk8s-otel-collector plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-observability/uk8s-prometheus-f7956f5f8-65qjs identity=uk8s-observability/uk8s-prometheus plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-observability/uk8s-tempo-5dd95b8b9-dlmcr identity=uk8s-observability/uk8s-tempo plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-overseer-health/uk8s-overseer-health-workers-79f68b6bcd-9zrk7 identity=uk8s-overseer-health/uk8s-overseer-health-agent plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-gateway/uk8s-platform-gateway-57769ff896-9dhfc identity=uk8s-platform-gateway/uk8s-platform-gateway plane=agentgateway-istio ready=true UNVERIFIED sync=marker only (CA_ADDRESS); not readable from istiod
+  INVENTORY uk8s-platform-gateway/uk8s-platform-gateway-57769ff896-mgcbl identity=uk8s-platform-gateway/uk8s-platform-gateway plane=agentgateway-istio ready=true UNVERIFIED sync=marker only (CA_ADDRESS); not readable from istiod
+  INVENTORY uk8s-platform-gateway/uk8s-platform-jwks-5bfd8885c7-4xr7k identity=uk8s-platform-gateway/default plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-gateway/uk8s-platform-jwks-5bfd8885c7-8q6zg identity=uk8s-platform-gateway/default plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-hello/uk8s-platform-hello-workers-5f99744c6d-j2cmv identity=uk8s-platform-hello/uk8s-platform-hello-agent plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-skills/uk8s-skills-registry-6744d55666-8q5dk identity=uk8s-platform-skills/uk8s-skills-registry plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-tools/uk8s-gitlab-review-mcp-6cb57499f8-7c8qq identity=uk8s-platform-tools/default plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-tools/uk8s-gitlab-review-mcp-6cb57499f8-fsf7x identity=uk8s-platform-tools/default plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-tools/uk8s-kubernetes-readonly-mcp-85d79fc5cc-rvqfp identity=uk8s-platform-tools/default plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-platform-tools/uk8s-kubernetes-readonly-mcp-85d79fc5cc-wqfwf identity=uk8s-platform-tools/default plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-sentinel-investigator/uk8s-sentinel-investigator-workers-cb569995d-csbl8 identity=uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-tools-gitlab/uk8s-gitlab-reader-mcp-7f5d4fbb96-6jb4k identity=uk8s-tools-gitlab/uk8s-gitlab-reader-mcp plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-tools-k8s/uk8s-k8s-reader-mcp-555dff8895-4kfgl identity=uk8s-tools-k8s/uk8s-k8s-reader plane=sidecar ready=true VERIFIED sync=synced
+  INVENTORY uk8s-warden-completion/uk8s-warden-completion-workers-8575b75fcd-4zcz6 identity=uk8s-warden-completion/uk8s-warden-completion-agent plane=sidecar ready=true VERIFIED sync=synced
+  IDENTITY uk8s-platform-gateway/default VERIFIED
+  IDENTITY uk8s-platform-tools/default VERIFIED
+  IDENTITY uk8s-platform-hello/uk8s-platform-hello-agent VERIFIED
+  UNVERIFIED pod uk8s-gateway/uk8s-replica-gateway-8476684467-svb9g: agentgateway-istio marker only (CA_ADDRESS); not readable from istiod
+  UNVERIFIED pod uk8s-platform-gateway/uk8s-platform-gateway-57769ff896-9dhfc: agentgateway-istio marker only (CA_ADDRESS); not readable from istiod
+  UNVERIFIED pod uk8s-platform-gateway/uk8s-platform-gateway-57769ff896-mgcbl: agentgateway-istio marker only (CA_ADDRESS); not readable from istiod
+  UNVERIFIED expected identity uk8s-platform-gateway/uk8s-platform-gateway: no pod with a verified data plane
+PASS mesh-check: listed uk8s-* inventory, expected namespaces and identities present, no offender (sidecars Ready and synced with istiod now; marker-only rows listed UNVERIFIED, not passed; configuration state, not traffic): no-offender
+  INFO no call to uk8s-kubernetes-readonly-mcp in this run: hop not counted
+  INFO no call to uk8s-gitlab-review-mcp in this run: hop not counted
+PASS JWKS fetched by the agentgateway controller over verified HTTPS (lab CA; http-hops): yes
+PASS uk8s-platform-hello worker has a sidecar (gVisor worker in the mesh): yes
+  INFO uk8s-platform-hello worker outbound counters not read: the stats/prometheus exec is refused in an agent namespace (uk8s-agent-pod-connect)
+Warning: would violate PodSecurity "restricted:latest": unrestricted capabilities (container "istio-init" must not include "NET_ADMIN", "NET_RAW" in securityContext.capabilities.add), runAsNonRoot != true (container "istio-init" must not set securityContext.runAsNonRoot=false), runAsUser=0 (container "istio-init" must not set runAsUser=0)
+Warning: Validation failed for ValidatingAdmissionPolicy 'uk8s-image-digest' with binding 'uk8s-image-digest': uk8s-image-digest: every image should be pinned by digest (@sha256:) in a uk8s namespace (MAN rules, air-gap)
+PASS NetworkPolicy: uk8s-probe-plain to the JWKS endpoint (only the agentgateway controller may connect): timeout
+PASS NetworkPolicy: uk8s-probe-mesh to the JWKS endpoint (only the agentgateway controller may connect): timeout
+PASS Istio STRICT: plaintext to the tool server uk8s-kubernetes-readonly-mcp: refused
+PASS Istio authorization: meshed caller that is not the gateway, to the tool server uk8s-kubernetes-readonly-mcp: http-403
+PASS Istio STRICT: plaintext to the tool server uk8s-gitlab-review-mcp: refused
+PASS Istio authorization: meshed caller that is not the gateway, to the tool server uk8s-gitlab-review-mcp: http-403
+PASS Istio STRICT: plaintext to the uk8s-platform-hello worker (sidecar port 8080): refused
+PASS Istio authorization: meshed caller that is not the gateway, to the uk8s-platform-hello worker (sidecar port 8080): http-403
+PASS uk8s-platform-hello worker atunnel port 443: plain HTTP answered 400 by Substrate's TLS listener, nothing served: http-400
+PASS uk8s-platform-hello worker atunnel port 443: TLS without the router's client certificate refused: refused
+prove.sh: 0 failed checks on context kind-kagent-lab (2026-11-28T18:06:20Z)

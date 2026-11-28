@@ -1,0 +1,59 @@
+{
+ "generated": "2026-11-28T15:55:13Z",
+ "context": "kind-kagent-lab",
+ "script": "scripts/f3-stopgap/probe_api.py . hello warden",
+ "results": [
+  {
+   "agent": "hello",
+   "status": 200,
+   "state": "TASK_STATE_COMPLETED",
+   "reply": "== http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/api/agents\nwget: server returned error: HTTP/1.1 403 Forbidden\n\n== http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/health\nwget: server returned error: HTTP/1.1 403 Forbidden",
+   "egress": [
+    {
+     "http.method": "GET",
+     "http.host": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local",
+     "http.path": "/api/agents",
+     "http.status": "403",
+     "reason": "Authorization",
+     "error": "authorization failed",
+     "ate.atespace": "uk8s-platform-hello"
+    },
+    {
+     "http.method": "GET",
+     "http.host": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local",
+     "http.path": "/health",
+     "http.status": "403",
+     "reason": "Authorization",
+     "error": "authorization failed",
+     "ate.atespace": "uk8s-platform-hello"
+    }
+   ]
+  },
+  {
+   "agent": "warden",
+   "status": 200,
+   "state": "TASK_STATE_COMPLETED",
+   "reply": "== http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/api/agents\nwget: server returned error: HTTP/1.1 403 Forbidden\n\n== http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/health\nwget: server returned error: HTTP/1.1 403 Forbidden",
+   "egress": [
+    {
+     "http.method": "GET",
+     "http.host": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local",
+     "http.path": "/api/agents",
+     "http.status": "403",
+     "reason": "Authorization",
+     "error": "authorization failed",
+     "ate.atespace": "uk8s-warden-completion"
+    },
+    {
+     "http.method": "GET",
+     "http.host": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local",
+     "http.path": "/health",
+     "http.status": "403",
+     "reason": "Authorization",
+     "error": "authorization failed",
+     "ate.atespace": "uk8s-warden-completion"
+    }
+   ]
+  }
+ ]
+}

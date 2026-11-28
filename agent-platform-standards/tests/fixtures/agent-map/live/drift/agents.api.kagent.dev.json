@@ -248,6 +248,20 @@
                     "lookout_post_note"
                   ]
                 }
+              },
+              {
+                "mcp": {
+                  "server": {
+                    "kind": "RemoteMCPServer",
+                    "name": "uk8s-gitlab-reader-mcp"
+                  },
+                  "tools": [
+                    "get_file_contents",
+                    "get_merge_request",
+                    "get_merge_request_diffs",
+                    "get_repository_tree"
+                  ]
+                }
               }
             ]
           }

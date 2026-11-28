@@ -1,0 +1,212 @@
+real-tools prove: start 2026-11-28T17:43:05Z context=kind-kagent-lab available_gib=11
+PASS uk8s-k8s-reader-mcp pod Ready: True
+PASS uk8s-k8s-reader-mcp pod has a mesh sidecar: yes
+PASS uk8s-k8s-reader-mcp image pinned by digest (kagent-tools 0.3.0): yes
+PASS uk8s-k8s-reader-mcp container hardening (non-root, read-only rootfs, no privilege escalation, drop ALL): true true false ALL
+PASS uk8s-k8s-reader-mcp runs as its own ServiceAccount: uk8s-k8s-reader
+PASS uk8s-k8s-reader-mcp started in read-only mode with only the k8s tools: yes
+PASS uk8s-tools-k8s STRICT peer authentication: STRICT
+PASS uk8s-tools-k8s allow-gateway policy names only the gateway identity: cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway
+PASS can-i list pods -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i get pods --subresource=log -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i list events -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i list events.events.k8s.io -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i list deployments.apps -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i list replicasets.apps -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i list services -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i list configmaps -n uk8s-sentinel-investigator (allowed read): yes
+PASS can-i watch pods -n uk8s-overseer-health (allowed read): yes
+PASS can-i get secrets -n uk8s-sentinel-investigator (refused): no
+PASS can-i list secrets -n uk8s-sentinel-investigator (refused): no
+PASS can-i create pods --subresource=exec -n uk8s-sentinel-investigator (refused): no
+PASS can-i get pods --subresource=exec -n uk8s-sentinel-investigator (refused): no
+PASS can-i create pods --subresource=portforward -n uk8s-sentinel-investigator (refused): no
+PASS can-i create pods --subresource=attach -n uk8s-sentinel-investigator (refused): no
+PASS can-i delete pods -n uk8s-sentinel-investigator (refused): no
+PASS can-i create pods -n uk8s-sentinel-investigator (refused): no
+PASS can-i patch deployments.apps -n uk8s-sentinel-investigator (refused): no
+PASS can-i update configmaps -n uk8s-sentinel-investigator (refused): no
+PASS can-i create deployments.apps -n uk8s-sentinel-investigator (refused): no
+PASS can-i list pods -n kagent (refused): no
+PASS can-i list pods -n kube-system (refused): no
+PASS can-i list secrets -n kube-system (refused): no
+PASS can-i list pods -n uk8s-pki (refused): no
+PASS can-i list pods --all-namespaces (refused): no
+PASS can-i list namespaces (refused): no
+PASS can-i list nodes (refused): no
+PASS can-i impersonate serviceaccounts -n uk8s-sentinel-investigator (refused): no
+PASS can-i create rolebindings.rbac.authorization.k8s.io -n uk8s-sentinel-investigator (refused): no
+PASS can-i list pods -n default (refused): no
+PASS can-i get namespaces/uk8s-sentinel-investigator (refused): no
+  INFO RoleBindings uk8s-k8s-reader in: uk8s-agents uk8s-assay-evaluator uk8s-gateway uk8s-guard-findings uk8s-lookout-review uk8s-observability uk8s-overseer-health uk8s-platform-gateway uk8s-platform-hello uk8s-platform-policy uk8s-platform-skills uk8s-platform-tools uk8s-sentinel-investigator uk8s-warden-completion 
+PASS uk8s-overseer-health lists exactly its grant on uk8s-k8s-reader-mcp: 200 k8s_describe_resource,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources
+PASS uk8s-overseer-health k8s_get_resources pods in uk8s-overseer-health returns real cluster data: 200 ok, names uk8s-overseer-health-workers-79f68b6bcd-9zrk7
+    | NAME                                            READY   STATUS    RESTARTS   AGE   IP             NODE                            NOMINATED NODE   READINESS GAT
+    | uk8s-overseer-health-workers-79f68b6bcd-9zrk7   2/2     Running   0          8h    <POD_IP>   <LAB_CLUSTER>-control-plane   <none>           <none>
+PASS uk8s-overseer-health ungranted tool k8s_get_events refused by the gateway: 400 refused
+PASS uk8s-overseer-health ungranted tool k8s_get_cluster_configuration refused by the gateway: 400 refused
+PASS uk8s-overseer-health ungranted tool k8s_delete_resource refused by the gateway: 400 refused
+PASS uk8s-overseer-health ungranted tool k8s_apply_manifest refused by the gateway: 400 refused
+PASS uk8s-overseer-health ungranted tool k8s_execute_command refused by the gateway: 400 refused
+PASS uk8s-overseer-health uk8s-k8s-reader-mcp without a token: 401 authentication-failed
+PASS uk8s-sentinel-investigator lists exactly its grant on uk8s-k8s-reader-mcp: 200 k8s_describe_resource,k8s_get_cluster_configuration,k8s_get_events,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources
+PASS uk8s-sentinel-investigator k8s_get_resources pods in uk8s-sentinel-investigator returns real cluster data: 200 ok, names uk8s-sentinel-investigator-workers-cb569995d-csbl8
+    | NAME                                                 READY   STATUS    RESTARTS   AGE   IP             NODE                            NOMINATED NODE   READINES
+    | uk8s-sentinel-investigator-workers-cb569995d-csbl8   2/2     Running   0          8h    <POD_IP>   <LAB_CLUSTER>-control-plane   <none>           <none>
+PASS uk8s-sentinel-investigator ungranted tool k8s_delete_resource refused by the gateway: 400 refused
+PASS uk8s-sentinel-investigator ungranted tool k8s_apply_manifest refused by the gateway: 400 refused
+PASS uk8s-sentinel-investigator ungranted tool k8s_execute_command refused by the gateway: 400 refused
+PASS uk8s-sentinel-investigator uk8s-k8s-reader-mcp without a token: 401 authentication-failed
+PASS uk8s-warden-completion lists exactly its grant on uk8s-k8s-reader-mcp: 200 k8s_get_events,k8s_get_resource_yaml,k8s_get_resources
+PASS uk8s-warden-completion k8s_get_resources pods in uk8s-warden-completion returns real cluster data: 200 ok, names uk8s-warden-completion-workers-8575b75fcd-4zcz6
+    | NAME                                              READY   STATUS    RESTARTS   AGE   IP             NODE                            NOMINATED NODE   READINESS G
+    | uk8s-warden-completion-workers-8575b75fcd-4zcz6   2/2     Running   0          8h    <POD_IP>   <LAB_CLUSTER>-control-plane   <none>           <none>
+PASS uk8s-warden-completion ungranted tool k8s_describe_resource refused by the gateway: 400 refused
+PASS uk8s-warden-completion ungranted tool k8s_get_pod_logs refused by the gateway: 400 refused
+PASS uk8s-warden-completion ungranted tool k8s_get_cluster_configuration refused by the gateway: 400 refused
+PASS uk8s-warden-completion ungranted tool k8s_delete_resource refused by the gateway: 400 refused
+PASS uk8s-warden-completion ungranted tool k8s_apply_manifest refused by the gateway: 400 refused
+PASS uk8s-warden-completion ungranted tool k8s_execute_command refused by the gateway: 400 refused
+PASS uk8s-warden-completion uk8s-k8s-reader-mcp without a token: 401 authentication-failed
+PASS uk8s-sentinel-investigator k8s_get_events in uk8s-sentinel-investigator returns this run's probe event (reason UK8SProofProbe-20261128174305-1754773): matched event reason
+    |             "reason": "UK8SProofProbe-20261128174305-1754773",
+PASS uk8s-warden-completion k8s_get_events in uk8s-warden-completion returns this run's probe event (reason UK8SProofProbe-20261128174305-1754773): matched event reason
+    |             "reason": "UK8SProofProbe-20261128174305-1754773",
+PASS uk8s-assay-evaluator has no route to uk8s-k8s-reader-mcp (no grant): 404
+PASS uk8s-assay-evaluator token on uk8s-sentinel-investigator route (another audience): 401 authentication-failed
+PASS uk8s-assay-evaluator subject with uk8s-sentinel-investigator audience lists no tools: 200 
+PASS uk8s-assay-evaluator subject with uk8s-sentinel-investigator audience calling k8s_get_resources: 400 refused
+PASS uk8s-sentinel-investigator k8s_get_resources secrets in uk8s-sentinel-investigator: tool error and API server Forbidden in the tool log: 200 error, Forbidden
+    | Error from server (Forbidden): secrets is forbidden: User \"system:serviceaccount:uk8s-tools-k8s:uk8s-k8s-reader\" cannot list resource \
+PASS uk8s-sentinel-investigator k8s_get_resources pods in kagent: tool error and API server Forbidden in the tool log: 200 error, Forbidden
+    | Error from server (Forbidden): pods is forbidden: User \"system:serviceaccount:uk8s-tools-k8s:uk8s-k8s-reader\" cannot list resource \
+PASS uk8s-sentinel-investigator k8s_get_resources secrets in kube-system: tool error and API server Forbidden in the tool log: 200 error, Forbidden
+    | Error from server (Forbidden): secrets is forbidden: User \"system:serviceaccount:uk8s-tools-k8s:uk8s-k8s-reader\" cannot list resource \
+PASS uk8s-sentinel-investigator k8s_get_resources pods in uk8s-pki: tool error and API server Forbidden in the tool log: 200 error, Forbidden
+    | Error from server (Forbidden): pods is forbidden: User \"system:serviceaccount:uk8s-tools-k8s:uk8s-k8s-reader\" cannot list resource \
+PASS uk8s-sentinel-investigator k8s_get_resources pods in all namespaces: tool error and API server Forbidden in the tool log: 200 error, Forbidden
+    | Error from server (Forbidden): pods is forbidden: User \"system:serviceaccount:uk8s-tools-k8s:uk8s-k8s-reader\" cannot list resource \
+--- gateway decision log for /mcp/*/uk8s-k8s-reader-mcp since 2026-11-28T17:43:05Z (status, reason, subject, tool)
+         21 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=200 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent
+         12 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=200 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent
+         12 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=202 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent
+          9 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=202 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent
+          9 http.path=/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp http.status=200 jwt.sub=agent:uk8s-overseer-health/uk8s-overseer-health-agent
+          7 http.path=/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp http.status=202 jwt.sub=agent:uk8s-overseer-health/uk8s-overseer-health-agent
+          3 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=200 jwt.sub=agent:uk8s-assay-evaluator/uk8s-assay-evaluator-agent
+          2 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=202 jwt.sub=agent:uk8s-assay-evaluator/uk8s-assay-evaluator-agent
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=401 error="authentication failure: no bearer token found" reason=JwtAuth
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent error="mcp: authorization denied for tool: k8s_get_pod_logs" reason=Authorization
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent error="mcp: authorization denied for tool: k8s_get_cluster_configuration" reason=Authorization
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent error="mcp: authorization denied for tool: k8s_execute_command" reason=Authorization
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent error="mcp: authorization denied for tool: k8s_describe_resource" reason=Authorization
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent error="mcp: authorization denied for tool: k8s_delete_resource" reason=Authorization
+          1 http.path=/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-warden-completion/uk8s-warden-completion-agent error="mcp: authorization denied for tool: k8s_apply_manifest" reason=Authorization
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=401 error="authentication failure: the token is invalid or malformed: Error(InvalidAudience)" reason=JwtAuth
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=401 error="authentication failure: no bearer token found" reason=JwtAuth
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent error="mcp: authorization denied for tool: k8s_execute_command" reason=Authorization
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent error="mcp: authorization denied for tool: k8s_delete_resource" reason=Authorization
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent error="mcp: authorization denied for tool: k8s_apply_manifest" reason=Authorization
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-assay-evaluator/uk8s-assay-evaluator-agent error="mcp: authorization denied for tool: k8s_get_resources" reason=Authorization
+          1 http.path=/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp http.status=401 error="authentication failure: no bearer token found" reason=JwtAuth
+          1 http.path=/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-overseer-health/uk8s-overseer-health-agent error="mcp: authorization denied for tool: k8s_get_events" reason=Authorization
+          1 http.path=/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-overseer-health/uk8s-overseer-health-agent error="mcp: authorization denied for tool: k8s_get_cluster_configuration" reason=Authorization
+          1 http.path=/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp http.status=400 jwt.sub=agent:uk8s-overseer-health/uk8s-overseer-health-agent error="mcp: authorization denied for tool: k8s_execute_command" reason=Authorization
+PASS gateway to uk8s-k8s-reader-mcp over mutual TLS (destination sidecar counted the gateway identity): yes
+Warning: would violate PodSecurity "restricted:latest": unrestricted capabilities (container "istio-init" must not include "NET_ADMIN", "NET_RAW" in securityContext.capabilities.add), runAsNonRoot != true (container "istio-init" must not set securityContext.runAsNonRoot=false), runAsUser=0 (container "istio-init" must not set runAsUser=0)
+Warning: Validation failed for ValidatingAdmissionPolicy 'uk8s-image-digest' with binding 'uk8s-image-digest': uk8s-image-digest: every image should be pinned by digest (@sha256:) in a uk8s namespace (MAN rules, air-gap)
+PASS NetworkPolicy: uk8s-rt-probe-plain (not an agent) to the platform gateway: timeout
+PASS NetworkPolicy: uk8s-rt-probe-plain to uk8s-k8s-reader-mcp directly: timeout
+PASS NetworkPolicy: uk8s-rt-probe-mesh (not an agent) to the platform gateway: timeout
+PASS NetworkPolicy: uk8s-rt-probe-mesh to uk8s-k8s-reader-mcp directly: timeout
+PASS Istio STRICT mTLS: plaintext from uk8s-rt-probe-plain to uk8s-k8s-reader-mcp (network path open): reset
+PASS Istio authorization: uk8s-rt-probe-mesh (mesh identity, not the gateway) to uk8s-k8s-reader-mcp (network path open): http-403
+--- GitLab: scripts/real-tools/prove-gitlab.sh
+gitlab prove: start 2026-11-28T17:43:51Z context=kind-kagent-lab available_gib=12 project=<GITLAB_PROVE_PROJECT> mr=<GITLAB_PROVE_MR>
+PASS uk8s-gitlab-reader-mcp pod Ready: True
+PASS uk8s-gitlab-reader-mcp pod has a mesh sidecar: yes
+PASS uk8s-gitlab-reader-mcp image is the configured digest-pinned build: docker.io/uk8s-local/gitlab-mcp@sha256:17b17cedb95bcacc303b1f1b6438c20461dc1f2626c436b7274e52c46fbcf8cf
+PASS uk8s-gitlab-reader-mcp image pinned by digest: yes
+PASS uk8s-gitlab-reader-mcp container hardening (non-root, read-only rootfs, no privilege escalation, drop ALL, seccomp): true true false ALL RuntimeDefault
+PASS uk8s-gitlab-reader-mcp ServiceAccount, and Kubernetes credentials automounted: uk8s-gitlab-reader-mcp false
+PASS uk8s-gitlab-reader-mcp limits: 500m 384Mi
+PASS uk8s-gitlab-reader-mcp permission mode: value readonly
+PASS uk8s-gitlab-reader-mcp toolsets (core only) and no runtime toolset discovery: value core value ^(discover_tools|help)$
+PASS uk8s-gitlab-reader-mcp GitLab credential only by secretKeyRef: secretKeyRef uk8s-gitlab-reader-token/token
+PASS uk8s-gitlab-reader-mcp gateway bearer only by secretKeyRef: secretKeyRef uk8s-gitlab-reader-mcp-bearer/bearer
+PASS uk8s-gitlab-reader-mcp GitLab API URL: value https://gitlab.com/api/v4
+PASS uk8s-gitlab-reader-mcp started (configuration validation passed, streamable HTTP): yes
+PASS uk8s-tools-gitlab STRICT peer authentication: STRICT
+PASS uk8s-tools-gitlab allow-gateway policy names only the gateway identity: cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway
+PASS uk8s-tools-gitlab sidecar outbound policy: REGISTRY_ONLY
+PASS uk8s-tools-gitlab ServiceEntry names only the GitLab host: gitlab.com
+PASS uk8s-gitlab-reader-mcp refuses a request without the gateway bearer: 401
+PASS uk8s-gitlab-reader-mcp refuses a wrong bearer: 401
+PASS uk8s-gitlab-reader-mcp tools/list with the bearer: 200
+  INFO uk8s-gitlab-reader-mcp lists 30 tools: get_branch,get_commit,get_commit_diff,get_file_blame,get_file_contents,get_issue,get_merge_request,get_merge_request_approval_state,get_merge_request_diffs,get_merge_request_discussion,get_merge_request_file_diff,get_merge_request_note,get_merge_request_notes,get_project,get_repository_tree,health_check,list_branches,list_commits,list_issue_discussions,list_issues,list_labels,list_merge_request_changed_files,list_merge_request_diffs,list_merge_requests,list_project_members,list_projects,mr_discussions,my_issues,search_repositories,whoami
+PASS uk8s-gitlab-reader-mcp every listed tool annotated readOnlyHint true: true
+PASS uk8s-gitlab-reader-mcp lists no write tool: 
+PASS every listed tool labelled read in catalog/tool-access.json: 
+PASS uk8s-lookout-review lists exactly its grant on uk8s-gitlab-reader-mcp: 200 get_file_contents,get_merge_request,get_merge_request_diffs,get_repository_tree
+PASS uk8s-lookout-review get_merge_request on <GITLAB_PROVE_PROJECT> !<GITLAB_PROVE_MR>: 200 ok iid-match
+    | merge request: shape=dict entries=35 bytes=1913
+PASS uk8s-lookout-review get_merge_request_diffs on the same merge request: 200 ok
+    | diffs: shape=list entries=1 bytes=891
+PASS uk8s-lookout-review get_repository_tree on <GITLAB_PROVE_PROJECT>: 200 ok
+    | tree: shape=list entries=1 bytes=119
+PASS uk8s-lookout-review ungranted read tool list_projects refused by the gateway: 400 refused
+PASS uk8s-lookout-review ungranted read tool list_merge_requests refused by the gateway: 400 refused
+PASS uk8s-lookout-review ungranted read tool get_project refused by the gateway: 400 refused
+PASS uk8s-lookout-review ungranted read tool whoami refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool create_merge_request_note refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool create_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool update_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool merge_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool approve_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool push_files refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool create_or_update_file refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool delete_merge_request_note refused by the gateway: 400 refused
+PASS uk8s-lookout-review uk8s-gitlab-reader-mcp without a token: 401 authentication-failed
+PASS uk8s-lookout-review token for another audience (its stub server) on uk8s-gitlab-reader-mcp: 401 authentication-failed
+PASS uk8s-sentinel-investigator subject with uk8s-lookout-review audience lists no tools: 200 
+PASS uk8s-sentinel-investigator subject with uk8s-lookout-review audience calling get_merge_request: 400 refused
+PASS uk8s-sentinel-investigator own token (its Kubernetes tool audience) on uk8s-lookout-review's uk8s-gitlab-reader-mcp route: 401 authentication-failed
+PASS uk8s-sentinel-investigator has no route to uk8s-gitlab-reader-mcp (no grant): 404
+PASS uk8s-assay-evaluator has no route to uk8s-gitlab-reader-mcp (no grant): 404
+--- gateway decision log for /mcp/*/uk8s-gitlab-reader-mcp since 2026-11-28T17:43:51Z (status, reason, subject, method, tool)
+         16 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=202 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=notifications/initialized
+         16 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=initialize
+         12 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=400 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=tools/call reason=Authorization
+          3 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=401 reason=JwtAuth
+          3 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=tools/call
+          2 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=202 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=notifications/initialized
+          2 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=initialize
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-gitlab-reader-mcp http.status=404 reason=NotFound
+          1 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=400 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=tools/call reason=Authorization
+          1 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=tools/list
+          1 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=tools/list
+          1 http.path=/mcp/uk8s-assay-evaluator/uk8s-gitlab-reader-mcp http.status=404 reason=NotFound
+PASS gateway to uk8s-gitlab-reader-mcp over mutual TLS (destination sidecar counted the gateway identity): yes
+Warning: would violate PodSecurity "restricted:latest": unrestricted capabilities (container "istio-init" must not include "NET_ADMIN", "NET_RAW" in securityContext.capabilities.add), runAsNonRoot != true (container "istio-init" must not set securityContext.runAsNonRoot=false), runAsUser=0 (container "istio-init" must not set runAsUser=0)
+Warning: Validation failed for ValidatingAdmissionPolicy 'uk8s-image-digest' with binding 'uk8s-image-digest': uk8s-image-digest: every image should be pinned by digest (@sha256:) in a uk8s namespace (MAN rules, air-gap)
+PASS NetworkPolicy: uk8s-rt-probe-plain (not an agent) to the platform gateway: timeout
+PASS NetworkPolicy: uk8s-rt-probe-plain to uk8s-gitlab-reader-mcp directly: timeout
+PASS NetworkPolicy: uk8s-rt-probe-mesh (not an agent) to the platform gateway: timeout
+PASS NetworkPolicy: uk8s-rt-probe-mesh to uk8s-gitlab-reader-mcp directly: timeout
+PASS NetworkPolicy egress: gitlab.com:443 reachable (an unauthenticated API call answers 401): 401
+PASS NetworkPolicy egress: https://registry.npmjs.org/ refused: 000 timeout
+PASS NetworkPolicy egress: https://github.com/ refused: 000 timeout
+PASS NetworkPolicy egress: https://<a github.com address>/ refused: 000 timeout
+PASS NetworkPolicy egress: http://example.com/ refused: 000 timeout
+PASS Istio STRICT mTLS: plaintext from uk8s-rt-probe-plain to uk8s-gitlab-reader-mcp (network path open): reset
+PASS Istio authorization: uk8s-rt-probe-mesh (mesh identity, not the gateway) to uk8s-gitlab-reader-mcp (network path open): http-403
+PASS egress opened at the NetworkPolicy: the sidecar's own account now reaches github.com (control): yes
+PASS REGISTRY_ONLY: the server container reaches gitlab.com (control): http-401
+PASS REGISTRY_ONLY: the server container to https://github.com/ refused by the sidecar (network path open): reset
+PASS REGISTRY_ONLY: the server container to https://registry.npmjs.org/ refused by the sidecar (network path open): reset
+PASS REGISTRY_ONLY: the server container to https://<a github.com address>/ refused by the sidecar (network path open): reset
+PASS the sidecar sent those connections to its BlackHoleCluster: yes
+PASS egress closed again after the probe: github.com from the sidecar's own account: 000 timeout
+gitlab prove: end 2026-11-28T17:45:08Z failures=0
+PASS GitLab proof (prove-gitlab.sh exit 0)
+real-tools prove: end 2026-11-28T17:45:46Z failures=0

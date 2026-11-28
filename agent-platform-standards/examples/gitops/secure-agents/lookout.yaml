@@ -18,10 +18,6 @@ spec:
   skills:
     - name: uk8s-merge-request-review
       path: skills/uk8s-merge-request-review
-  # Real tool (docs/REAL-TOOLS.md): the approved grant on the live read-only server is the uk8s-gitlab-reader-mcp (read-only GitLab, disabled until David provides access) row for this
-  # agent in examples/grant-matrix.json, rendered into its gateway route by scripts/real-tools/render.py. It joins
-  # spec.tools when the SecureAgent RGD selects a per-server tool namespace (BACKLOG RT-01); adding it here today would
-  # create a backend that selects nothing in the stub tool namespace.
   tools:
     - server: uk8s-gitlab-review-mcp
       tools:
@@ -32,5 +28,15 @@ spec:
         - lookout_list_tree
         - lookout_search
         - lookout_post_note
+    # Real tool (RT-01, docs/REAL-TOOLS.md): the read-only GitLab MCP server in its own namespace, exactly the
+    # uk8s-gitlab-reader-mcp row for this agent in examples/grant-matrix.json (server_namespace uk8s-tools-gitlab).
+    # Read tools only (catalog/tool-access.json); the server runs in read-only permission mode.
+    - server: uk8s-gitlab-reader-mcp
+      namespace: uk8s-tools-gitlab
+      tools:
+        - get_file_contents
+        - get_merge_request
+        - get_merge_request_diffs
+        - get_repository_tree
   callers:
     - system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job

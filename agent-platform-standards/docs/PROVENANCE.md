@@ -246,3 +246,18 @@ checked 2026-11-28; Istio AuthorizationPolicy and PeerAuthentication references 
 fields), https://istio.io/latest/docs/reference/config/security/authorization-policy/, checked 2026-11-27. The
 controller identities, owner chain, worker arguments and image digest were read from the lab cluster (read only)
 and are recorded in [evidence/review-fix-admission.md](../evidence/review-fix-admission.md).
+
+## GitLab tool server (2026-11-28)
+
+Read-only lookups of the official GitLab documentation and the candidate projects on 2026-11-28; nothing private was copied.
+
+| Option | Finding | Decision |
+| --- | --- | --- |
+| GitLab's official MCP server (`https://<host>/api/v4/mcp`, generally available in GitLab 19.5, Free tier since 19.2) | Accepts only OAuth or a **fine-grained** personal access token with the MCP tool resource; legacy personal, project and group access tokens are rejected even with `api`. No read-only mode or tool restriction is documented (toolsets chosen by a request header, each tool checks the user's permissions). It is a remote endpoint on gitlab.com, so it cannot run behind the platform's mesh, STRICT mTLS and default-deny like the other tool servers. | Not used: the token David provided is a legacy personal access token, and the endpoint has no server-side read-only guarantee. Revisit when a fine-grained `read_api`-equivalent token exists and the platform can front a remote MCP endpoint (BACKLOG RT-06). |
+| `@zereight/mcp-gitlab` (open source, MIT, the GitLab MCP server most used with MCP clients; npm, source on GitHub) | Version 3.0.0 has a strict `GITLAB_PERMISSION_MODE=readonly` (write tools are not registered), toolset selection (`GITLAB_TOOLSETS`), a deny pattern, streamable HTTP that refuses to start with server-side credentials unless a bearer is required (`STREAMABLE_HTTP_AUTH_TOKEN`), and a DNS-rebinding host check. Its container image is published only under a personal Docker Hub account (`zereight050/gitlab-mcp`), not a verified publisher or ghcr.io. | **Chosen**, built locally rather than pulled: `scripts/real-tools/gitlab-image` installs version 3.0.0 from the npm registry with `npm ci --ignore-scripts` against a committed `package-lock.json` that pins the server (sha512 `JD5G/k1Z…`, the value the registry publishes, checked again by `build.sh`) and all 149 dependencies by version and sha512 integrity, on the official `node:22.21.1-alpine3.23` image pinned by digest, run as UID 65532. The image is loaded into the kind node and referenced by its index digest; it is never pushed. 3.0.0 is the release the project itself recommends pinning; 3.1.0 was two days old. |
+
+What changed from the server's defaults and why: read-only permission mode; the `core` toolset only and `discover_tools`
+denied (no runtime expansion); version check off (no egress to the npm registry, which the egress policy would refuse
+anyway); bearer from a Secret that only the gateway also holds; allowed Host names set to the gateway's public name and
+the Service names (agentgateway forwards the client's Host; lab finding). The Lookout grant row's four tool names were
+checked against the live `tools/list` and match. Evidence: [evidence/gitlab-tool.md](../evidence/gitlab-tool.md).

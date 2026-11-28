@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Live proof for kagent-fence (policies/network/kagent-fence.yaml) on the lab cluster. Standard library only.
 
-  python3 scripts/kagent-fence/prove.py --phase before|after [--context kind-kagent-lab] [--out FILE]
+  python3 scripts/kagent-fence/prove.py --phase before|after [--context kind-kagent-lab] [--out FILE] [--profile lab|chart]
+
+--profile chart (STACK-15): a cluster built by scripts/stack/up.sh, where the fence is part of the uk8s-agent-stack
+release (hardening.kagentFence): kagent pods carry app.kubernetes.io/instance=substrate, kagent-tools is not installed
+(its cells are left out when its Service is absent) and PostgreSQL is Substrate's, in ate-system.
 
 A probe pod with no token and no mesh identity (namespace uk8s-fence-probe) calls each fenced kagent destination:
 controller /health, controller /api/agents, an agent's A2A card through the controller, the UI, kagent-tools (MCP
@@ -40,6 +44,23 @@ DESTINATIONS = [
     ("postgres", "pg", "", "kagent-postgresql.kagent.svc.cluster.local:5432", ""),
 ]
 KAGENT_PODS = "app.kubernetes.io/instance=kagent"
+CHART_DESTINATIONS = [
+    ("controller-health", "http", "GET", C + "/health", "none"),
+    ("controller-api", "http", "GET", C + "/api/agents", "none"),
+    ("controller-a2a-card", "http", "GET", C + "/api/a2a/kagent/uk8s-stack-test-agent/.well-known/agent.json", "none"),
+    ("ui", "http", "GET", "http://kagent-ui.kagent.svc.cluster.local:8080/", "none"),
+    ("tools-mcp", "http", "POST", "http://kagent-tools.kagent.svc.cluster.local:8084/mcp", "mcp-init"),
+    ("postgres", "pg", "", "postgres.ate-system.svc.cluster.local:5432", ""),
+]
+PROFILES = {
+    "lab": {"destinations": DESTINATIONS, "pods": {"app.kubernetes.io/instance": "kagent"}},
+    "chart": {"destinations": CHART_DESTINATIONS,
+              "pods": {"app.kubernetes.io/instance": "substrate", "app.kubernetes.io/name": "kagent"}},
+}
+
+
+def selector(labels):
+    return ",".join("%s=%s" % kv for kv in sorted(labels.items()))
 
 IN_POD = r'''
 import json, socket, sys, time, urllib.request, urllib.error
@@ -110,12 +131,13 @@ def probe_manifest():
     return json.dumps({"apiVersion": "v1", "kind": "List", "items": [ns, pod]})
 
 
-def open_policy():
+def open_policy(pods=None):
+    pods = pods or {"app.kubernetes.io/instance": "kagent"}
     return json.dumps({"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
                        "metadata": {"name": OPEN_POLICY, "namespace": "kagent",
                                     "labels": {"app.kubernetes.io/name": OPEN_POLICY,
                                                "app.kubernetes.io/part-of": "uk8s-kagent-fence"}},
-                       "spec": {"podSelector": {"matchLabels": {"app.kubernetes.io/instance": "kagent"}},
+                       "spec": {"podSelector": {"matchLabels": pods},
                                 "policyTypes": ["Ingress"],
                                 "ingress": [{"from": [{"namespaceSelector": {"matchLabels": {
                                     "kubernetes.io/metadata.name": PROBE_NS}}}]}]}})
@@ -137,8 +159,8 @@ def reached(r):
     return r["outcome"] in ("http", "answered")
 
 
-def pods_state(ctx):
-    _, out = run(ctx, ["get", "pods", "-n", "kagent", "-l", KAGENT_PODS, "-o", "json"], check=True)
+def pods_state(ctx, pods=KAGENT_PODS):
+    _, out = run(ctx, ["get", "pods", "-n", "kagent", "-l", pods, "-o", "json"], check=True)
     state = {}
     for p in json.loads(out)["items"]:
         ready = all(c.get("ready") for c in p["status"].get("containerStatuses", []))
@@ -180,6 +202,7 @@ def main():
     ap.add_argument("--phase", choices=("before", "after"), required=True)
     ap.add_argument("--context", default="kind-kagent-lab")
     ap.add_argument("--out")
+    ap.add_argument("--profile", choices=sorted(PROFILES), default="lab")
     a = ap.parse_args()
     if not a.context.startswith("kind-"):
         print("kagent-fence prove: refusing context %s" % a.context)
@@ -188,15 +211,20 @@ def main():
         print("kagent-fence prove: refused, under 5 GiB of memory free")
         return 2
     ctx = a.context
-    packet = {"phase": a.phase, "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "free_gib": free_gib(),
-              "cells": [], "host": {}, "pods_before": pods_state(ctx)}
+    profile = PROFILES[a.profile]
+    pods = selector(profile["pods"])
+    _, svcs = run(ctx, ["get", "service", "-n", "kagent", "-o", "jsonpath={.items[*].metadata.name}"])
+    destinations = [d for d in profile["destinations"] if not d[3].startswith("http://kagent-tools")
+                    or "kagent-tools" in svcs.split()]
+    packet = {"phase": a.phase, "profile": a.profile, "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "free_gib": free_gib(), "cells": [], "host": {}, "pods_before": pods_state(ctx, pods)}
     _, pol = run(ctx, ["get", "networkpolicy", "-n", "kagent", "-o", "jsonpath={.items[*].metadata.name}"])
     packet["kagent_policies"] = pol.split()
     ok = True
     try:
         run(ctx, ["apply", "-f", "-"], data=probe_manifest(), check=True)
         run(ctx, ["wait", "-n", PROBE_NS, "--for=condition=Ready", "pod/probe", "--timeout=180s"], timeout=200, check=True)
-        for dest in DESTINATIONS:
+        for dest in destinations:
             r = probe(ctx, dest)
             want = "reach" if a.phase == "before" else "drop"
             met = reached(r) if want == "reach" else r["outcome"] == "timeout"
@@ -209,9 +237,11 @@ def main():
             packet["cells"].append(cell)
             ok &= met
         if a.phase == "after":
-            run(ctx, ["apply", "-f", "-"], data=open_policy(), check=True)
+            run(ctx, ["apply", "-f", "-"], data=open_policy(profile["pods"]), check=True)
             time.sleep(3)
-            for dest in DESTINATIONS:
+            for dest in destinations:
+                if dest[3].startswith("postgres.ate-system"):
+                    continue  # Substrate's namespace: the probe-only control policy is never written there
                 r = probe(ctx, dest)
                 packet["cells"].append({"id": "fence-%s-control-opened" % dest[0], "expected": "reach",
                                         "observed": r, "met": reached(r),
@@ -220,7 +250,7 @@ def main():
                 ok &= reached(r)
             run(ctx, ["-n", "kagent", "delete", "networkpolicy", OPEN_POLICY, "--ignore-not-found"], check=True)
             time.sleep(3)
-            r = probe(ctx, DESTINATIONS[1])
+            r = probe(ctx, destinations[1])
             packet["cells"].append({"id": "fence-controller-api-reclosed", "expected": "drop", "observed": r,
                                     "met": r["outcome"] == "timeout"})
             ok &= r["outcome"] == "timeout"
@@ -228,7 +258,7 @@ def main():
         for name, r in packet["host"].items():
             if a.phase == "after":
                 ok &= r["outcome"] == "http" and r["status"] < 500
-        packet["pods_after"] = pods_state(ctx)
+        packet["pods_after"] = pods_state(ctx, pods)
         for comp, st in packet["pods_after"].items():
             before = packet["pods_before"].get(comp, {})
             ok &= st["ready"] and st["restarts"] == before.get("restarts", st["restarts"])

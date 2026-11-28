@@ -236,7 +236,7 @@ BAD_REQUESTS = [
     ("no callers", lambda d: d["spec"].__setitem__("callers", []), "spec.callers: should have at least 1 items"),
     ("wildcard audience", lambda d: d["spec"].__setitem__("audience", "api://*"), "spec.audience: should match"),
     ("duplicate server", lambda d: d["spec"]["tools"].append(copy.deepcopy(d["spec"]["tools"][0])),
-     "spec.tools[1]: Duplicate value: server"),
+     "]: Duplicate value: server"),  # the index follows the example's grant count (Lookout has two since the GitLab tool)
     ("duplicate tool", lambda d: d["spec"]["tools"][0]["tools"].append("lookout_get_mr"),
      "spec.tools[0].tools: Duplicate value"),
     ("server not named by the convention", lambda d: d["spec"]["tools"][0].__setitem__("server", "gitlab"),

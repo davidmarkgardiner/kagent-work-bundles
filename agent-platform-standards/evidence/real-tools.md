@@ -350,9 +350,9 @@ run). It now falls back to `api://<name>-agent` (test: `tests/test_real_tools.py
 
 ## GitLab
 
-Not set up: it needs a GitLab URL and a read-only token from David. Prepared and offline-tested only (manifests, egress
-parameter, grant row, disabled install step): [docs/REAL-TOOLS.md](../docs/REAL-TOOLS.md#gitlab-what-david-provides).
-`install.sh` printed "GitLab disabled (no complete settings …)" at both runs.
+Live since 2026-11-28 against gitlab.com, proven through the gateway with Lookout's token:
+[evidence/gitlab-tool.md](gitlab-tool.md) (prove.sh exit 0, 146 PASS including 65 GitLab checks). Earlier runs on this
+page printed "GitLab disabled (no complete settings …)": GitLab was then prepared offline only.
 
 ## Notes for the other builders
 

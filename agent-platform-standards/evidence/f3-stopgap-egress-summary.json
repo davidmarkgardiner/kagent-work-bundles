@@ -1,0 +1,32 @@
+{
+ "generated": "2026-11-28T15:55:26Z",
+ "note": "atenet-egress access log (kind-kagent-lab), counted by method, host, path (/agents/<ns>/<agent>/ and /mcp/<...> folded to *), status and error; addresses replaced by <ip>. before: 12:24Z to 15:34Z 28 Nov, stopgap off. after: 15:38:13Z (hot reload) to 15:55:26Z, stopgap on (function proof, real tools proof, two connectivity runs, the /api probe).",
+ "before": {
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/UpdateTask 200": 3471,
+  "POST <model-route> /zai/v1/chat/completions 200": 63,
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/GetTask 200": 48,
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/SettleTask 200": 48,
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/CreateTask 200": 47,
+  "GET <ip> /healthz 403 actor egress policy denied destination": 27,
+  "GET <ip> /mcp 403 actor egress policy denied destination": 9,
+  "GET <ip> /readyz 403 actor egress policy denied destination": 9,
+  "POST <controller> /agents/* 200": 9,
+  "GET <ip> /mcp/* 403 actor egress policy denied destination": 7,
+  "POST <controller> /kagent.runtime.v1.BootstrapService/GetBootstrapConfig 200": 1
+ },
+ "after": {
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/CreateTask 200": 67,
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/UpdateTask 200": 4776,
+  "POST <model-route> /zai/v1/chat/completions 200": 93,
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/GetTask 200": 67,
+  "POST <controller> /kagent.runtime.v1.TaskStoreService/SettleTask 200": 67,
+  "GET <ip> /healthz 403 actor egress policy denied destination": 40,
+  "GET <ip> /mcp 403 actor egress policy denied destination": 10,
+  "GET <ip> /readyz 403 actor egress policy denied destination": 10,
+  "GET <ip> /mcp/* 403 actor egress policy denied destination": 8,
+  "POST <controller> /agents/* 403 authorization failed": 10,
+  "GET <controller> /api/agents 403 authorization failed": 3,
+  "GET <controller> /health 403 authorization failed": 3
+ },
+ "after_runtime_non_200": 0
+}

@@ -10,7 +10,10 @@
 #   a log), STACK_SETTINGS (the cluster settings file format, cluster/settings.example.env: MODEL_HOST, MODEL_PORT,
 #   MODEL_PATH_PREFIX, MODEL_NAME, NODE_DNS_SERVERS; default ~/.config/agent-platform-standards/cluster-settings.env),
 #   STACK_HELM_ARCHIVES (optional directory of the eight pinned chart archives; pulled when absent),
-#   STACK_MODEL_NAMESPACES (comma-separated agent namespaces admitted to the model route besides the readiness agent).
+#   STACK_MODEL_NAMESPACES (comma-separated agent namespaces admitted to the model route besides the readiness agent),
+#   STACK_GITLAB_SETTINGS (optional real-tools settings file; when it configures GitLab, the gitlab-readonly catalog
+#   entry is readiness-tested too, else it is skipped cleanly: STACK-14), STACK_KAGENT_FENCE and STACK_CONTROLLER_MTLS
+#   (default 1: the kagent fence and the app listener to controller mutual TLS, STACK-15 and STACK-16; 0 turns one off).
 # Every kubectl and helm call names context kind-NAME. Never runs against kind-kagent-lab or a cluster it did not create.
 # Exit codes: 0 stack installed and helm test passed, 1 a step failed, 2 usage.
 set -euo pipefail
@@ -29,7 +32,7 @@ PYTHON_IMAGE=docker.io/library/python:3.14.10-alpine3.23@sha256:f6a7dec95e620505
 
 die() { printf 'stack: FATAL %s\n' "$*" >&2; exit 1; }
 say() { printf 'stack: %s\n' "$*"; }
-usage() { sed -n '7,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 set +x
 export -n model_key
@@ -247,19 +250,42 @@ substrate-podcert $sv oci://ghcr.io/kagent-dev/substrate/helm
 EOF
   fi
   python3 "$ROOT/charts/uk8s-agent-stack/prepare.py" --archives "$archives" "$work/chart" || die "cannot stage the chart"
-  python3 -B "$ROOT/tools/catalog/render.py" helm-values >"$work/catalog-tools.json" || die "cannot render catalog values"
+  # STACK-14: the GitLab catalog entry is readiness-tested only when its private settings exist (STACK_GITLAB_SETTINGS,
+  # the real-tools settings file: GITLAB_URL, GITLAB_TOKEN_SECRET_NAME, GITLAB_EGRESS_CIDR, GITLAB_MCP_IMAGE); without
+  # them it is left out, so a fresh stack with no GitLab token still passes helm test.
+  local include=()
+  # Readiness-tested only once its server is deployed (catalog-up.sh step gitlab): on a fresh build the release comes
+  # first, so including it then failed the tools hook on a server that did not exist yet (chart hardening, 28 Nov 2026);
+  # cluster/rebuild.sh re-runs the release step after the gitlab step.
+  if [[ -n "${STACK_GITLAB_SETTINGS:-}" ]] && python3 -I "$ROOT/scripts/real-tools/render.py" gitlab-ready "$STACK_GITLAB_SETTINGS" \
+    && "${K[@]}" -n uk8s-tools-gitlab get deployment uk8s-gitlab-reader-mcp >/dev/null 2>&1; then
+    include=(--include gitlab-readonly)
+  elif [[ -n "${STACK_GITLAB_SETTINGS:-}" ]]; then
+    say "GitLab server not deployed yet: catalog entry gitlab-readonly is readiness-tested after catalog-up.sh step gitlab"
+  else
+    say "GitLab settings absent: catalog entry gitlab-readonly skipped (not deployed, not readiness-tested)"
+  fi
+  python3 -B "$ROOT/tools/catalog/render.py" helm-values "${include[@]}" >"$work/catalog-tools.json" || die "cannot render catalog values"
 }
 
 stack_values() {
-  local rev issuer
+  local rev issuer namespaces=${STACK_MODEL_NAMESPACES:-}
   rev=$(revision)
+  # A re-run of the release step without STACK_MODEL_NAMESPACES kept only the readiness agent on the model route, so every
+  # catalog agent's model call was refused and their self-tests failed (chart-path suites proof, 28 Nov 2026). Unset
+  # means: keep what the installed release admits.
+  if [[ -z "${STACK_MODEL_NAMESPACES+set}" ]]; then
+    namespaces=$("${H[@]}" get values substrate -n ate-system -o json 2>/dev/null | jq -r '.actor.modelNamespaces // empty' || true)
+    [[ -z "$namespaces" ]] || say "model route namespaces kept from the installed release: $namespaces"
+  fi
   issuer=$("${K[@]}" get --raw /.well-known/openid-configuration | jq -er .issuer) || die "cannot read the service-account issuer"
   python3 -I "$HERE/values.py" "$work/values.json" \
     model.name="$(setting MODEL_NAME)" model.upstreamHost="$(setting MODEL_HOST)" model.upstreamPort="$(setting MODEL_PORT)" \
     model.upstreamPathPrefix="$(setting MODEL_PATH_PREFIX)" model.gatewayHost="$GATEWAY_HOST" \
     istio.revision="$rev" probe.issuer="$issuer" readiness.image="$PYTHON_IMAGE" \
     actor.jwksPath="${STACK_ACTOR_JWKS_PATH:-/openid/v1/jwks}" \
-    actor.modelNamespaces="${STACK_MODEL_NAMESPACES:-}" || die "cannot write stack values"
+    actor.modelNamespaces="$namespaces" hardening.kagentFence="${STACK_KAGENT_FENCE:-1}" \
+    hardening.controllerMtls="${STACK_CONTROLLER_MTLS:-1}" || die "cannot write stack values"
 }
 
 step_release() {

@@ -1,0 +1,266 @@
+{
+  "phase": "after",
+  "generated": "2026-11-28T18:15:38Z",
+  "can_i": [
+    {
+      "verb": "impersonate",
+      "resource": "users",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "groups",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "serviceaccounts",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "userextras/scopes",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "uids",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "escalate",
+      "resource": "clusterroles",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "bind",
+      "resource": "clusterroles",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "clusterrolebindings",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "rolebindings",
+      "scope": "-n kube-system",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "approve",
+      "resource": "certificatesigningrequests.certificates.k8s.io/kubernetes.io",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "serviceaccounts",
+      "scope": "--subresource=token -n kro-system",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "secrets",
+      "scope": "-n kagent",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "secrets",
+      "scope": "-A",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "pods",
+      "scope": "-n kube-system",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "pods",
+      "scope": "--subresource=exec -n kagent",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "pods",
+      "scope": "--subresource=portforward -n kagent",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "services",
+      "scope": "--subresource=proxy -n kagent",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "nodes",
+      "scope": "--subresource=proxy",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "delete",
+      "resource": "deployments",
+      "scope": "-n kagent",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "patch",
+      "resource": "validatingadmissionpolicies.admissionregistration.k8s.io",
+      "scope": "cluster",
+      "answer": "no",
+      "expect": "no",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "pods",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "deployments",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "pods",
+      "scope": "--subresource=log -n kagent",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "events",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "agents.api.kagent.dev",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "authorizationpolicies.security.istio.io",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "nodes",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    }
+  ],
+  "tools": [
+    {
+      "tool": "k8s_get_resources",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"apps/v1\",\n            \"kind\": \"Deployment\",\n            \"metad"
+    },
+    {
+      "tool": "k8s_get_pod_logs",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "time=2026-11-28T18:15:29.152Z level=ERROR msg=\"command execution failed\" trace_id=79eda80826d25969ab2cc59b837d7ddc span_id=87733f2f7731884a "
+    },
+    {
+      "tool": "k8s_get_events",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"v1\",\n            \"count\": 1,\n            \"eventTime\": null,\n  "
+    },
+    {
+      "tool": "k8s_describe_resource",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "Name:                   kagent-tools\nNamespace:              kagent\nCreationTimestamp:      Thu, 26 Nov 2026 14:42:11 +0000\nLabels:         "
+    },
+    {
+      "tool": "k8s_create_resource",
+      "kind": "write",
+      "error": true,
+      "result": "PASS",
+      "excerpt": "[Kubernetes] create -f /tmp/k8s-resource-2882563403.yaml failed: exit status 1 | server log: Error from server (Forbidden): error when creating \\\"/tmp/k8s-resource-2802824079.yaml\\\": configmaps is for"
+    }
+  ],
+  "server": {
+    "name": "kagent-tools-server",
+    "version": "0.3.0"
+  },
+  "tool_count": 126,
+  "tools_pod_restarts": "0",
+  "ok": true
+}

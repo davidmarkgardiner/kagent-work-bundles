@@ -211,3 +211,228 @@ catalog graph needs every one of them mapped to catalog entries (STACK-08). Maki
 
 All on the four proof clusters, each destroyed after the run (registry notes). On the proof VM: the clone under the VM user's
 home, logs without secrets, one private settings file (no key). Nothing on `kind-kagent-lab` or `lab-b`.
+
+## One path: skills on the chart path, every example agent from the catalog (28 Nov 2026, late afternoon)
+
+Builder: direct run `stack-one-path` (branch `direct/stack-one-path`). Proof host: a lab VM, beside another builder's
+cluster (alias `lab-b`, never touched). Clusters, each claimed in the lab registry and destroyed after:
+`uk8s-one-path` and `uk8s-one-path-full` (first runs while fixing), `uk8s-op-migrate` (final migration proof),
+`uk8s-op-final` (final full rebuild) and `uk8s-op-clean` (clean rerun with the committed scripts). The model key went
+only over ssh stdin into the script's environment and into one Secret through a pipe; readiness, self-test and front-door
+tokens were minted by the API server's TokenRequest for 10 minutes; no key, token or private key is in this report, the
+logs or the repo. `kind-kagent-lab` was not touched.
+
+In one line: **the skills registry is now part of the chart path and agents get their skills; every example agent has a
+catalog request and was created from catalog names and also migrated from the legacy graph with its worker pod untouched,
+each passing its self-test and a task through the front door; and `cluster/rebuild.sh` builds a new cluster only through
+the chart path. Its smoke passes on the catalog graph; the break-in suite and the connectivity matrix still refuse to
+run there (they need a lab issuer key the chart path does not have), so STACK-10 is not fully closed.**
+
+### Results by goal
+
+| Goal | Result | Evidence |
+| --- | --- | --- |
+| STACK-11: skills on the chart path | **PASS** | `scripts/stack/catalog-up.sh` step `skills` runs `scripts/kro/skills.sh` (the reviewed artifact built reproducibly from `examples/gitops/skills`, served at a fixed Service IP, digest-pinned) and refuses the catalog unless every skill entry resolves to the published reference (`sha256:c8c1df32...`, both skill entries). Agents requested by catalog names with `CATALOG_SKILLS=1` (the default): Lookout (`uk8s-merge-request-review`), Overseer and Sentinel (`uk8s-cluster-health-triage`) passed their self-tests (`uk8s-op-final`: 41 s, 53 s and 94 s after the request). The registry log shows the pinned manifest and both blobs served with 200 to the worker pull; through the front door Lookout answered "I loaded the review skill" and named the skill's workflow tools it was not granted. |
+| STACK-08: every example agent from the catalog | **PASS** | `catalog/examples`: hello, Assay, Warden (model config `reasoning`), Sentinel, Overseer, Lookout, Guard. Toolless agents (hello, Guard, Assay, Lookout) take the new model-only self-test. **Direct requests** (`uk8s-op-final`, `CATALOG_REQUEST=all`): all seven requested 15:51:49, all seven `selfTest=Passed` 25 to 94 s later. **Migration** (`uk8s-op-migrate`): `scripts/catalog/legacy-fixture.sh --apply` installed the legacy graph and the seven legacy agents (all `ACTIVE`) on a chart-built cluster, then `scripts/catalog/migrate.sh --apply` with seven mappings, 15:52:33 to 15:54:10, no manual step: CRD `secureagents.kro.run` UID **aa19fea0-... unchanged**, all seven worker pod UIDs **unchanged (no worker restart)**, all seven `ACTIVE/Passed` by 15:54:27 (at most 17 s after the script ended). Each of the seven then completed a task through the front door (`frontdoor-probe.sh`, 0 failed per agent after the probe fixes O4 and O5 below) and the kill switch on hello went 403 with workers 0 and back to 200 with `selfTest=Passed` (20 s). |
+| STACK-10: one install path | **PARTIAL** | `cluster/rebuild.sh` builds every cluster except the workbench through the chart path (`stack catalog agents frontdoor observability smoke attack connectivity`); the legacy steps stay only for `kagent-lab` (built by them, refused by the chart scripts; `REBUILD_PATH=legacy`). Clean rerun with the committed scripts (`uk8s-op-clean`): `cluster/rebuild.sh --prove-as` from no cluster 16:05:57 to 16:21:02 (15 min 5 s): `helm test` passed; skills published; all seven agents requested 16:16:47 and `Passed` 18 to 35 s later; front door seven agents 0 failed and the kill switch 0 failed (disabled 16:18:52 workers 0 and 403, re-enabled `Passed` 16:19:28 and 200); observability ready; smoke `helm test` passed, seven `ACTIVE/Passed`, admission fixtures **57 of 57**, 0 FAIL lines; exit 1 only because of the two refused suites. The break-in suite and the connectivity matrix **ran and refused** (exit 2: "lab issuer key not found"): both mint caller tokens from the legacy lab issuer key and target the legacy platform gateway; on the chart path the application issuer is the API server and no signing key exists. They are owned by the attack-suite work and were not edited here. Until they are ported, the chart path's break-in coverage is `frontdoor-probe.sh` per agent: no token 403 (Istio), changed signature 401 (Istio), another agent's audience 403 (agentgateway), a non-agent path 403 (Istio), untrusted CA curl exit 60, the valid token 200 with `TASK_STATE_COMPLETED`, and the kill switch 403 with workers 0 and back. |
+
+### Numbers
+
+| Run | What | Result |
+| --- | --- | --- |
+| `uk8s-one-path` (first, while fixing) | `up.sh` from no cluster | 15:05:47 to 15:15:37 (9 min 50 s), `helm test` model, tools and agent hooks passed |
+| | skills, legacy fixture, migration of seven | registry published the catalog digest; seven legacy agents `ACTIVE`; migration needed one manual kro controller restart (defect O1, now scripted); then seven `ACTIVE/Passed` by 15:22:16, CRD and seven worker pod UIDs unchanged |
+| | front door | seven agents 0 failed each, kill switch 0 failed (disabled 15:25:27 workers 0, re-enabled `Passed` 15:26:11) |
+| `uk8s-one-path-full` (first full) | `rebuild.sh --prove-as` | stack, catalog, agents (seven `Passed` 31 to 37 s after the request), front door eight probes 0 failed, then `observability` failed (defect O2) |
+| `uk8s-op-migrate` (final) | `up.sh`, catalog steps, fixture, migration | 15:39:01 to 15:51:41 (12 min 40 s, two clusters building at once), steps to `skills` 38 s, fixture 9 s, migration 1 min 37 s, seven `Passed` within 17 s, UIDs unchanged |
+| | front door | first pass 8 failed (all `000`/curl 60, defect O4), rerun with the fix: six agents 0 failed, Guard 1 failed (defect O5); Guard then 503 twice while the kagent controller lost leader election under the VM's load (7 restarts, API calls timing out; not a code defect); after it recovered Guard 0 failed and the kill switch 0 failed |
+| `uk8s-op-final` (final full) | `rebuild.sh --prove-as` from no cluster, 15:39:32 | stack and catalog by 15:51:49; seven agents `Passed` 25 to 94 s after the request; front door seven agents 0 failed and the kill switch 0 failed (disabled 15:57:01, re-enabled `Passed` 15:57:41); observability ready; smoke: `helm test` passed, seven `ACTIVE/Passed`, admission fixtures 50 of 65 (15 legacy-bound, defect O3); `--from smoke` after the fix: `helm test` passed, seven `ACTIVE/Passed`, **admission 57 of 57**; break-in exit 2 (refused), connectivity exit 2 (refused); `rebuild.sh` exit 1 |
+| `uk8s-op-clean` (committed scripts) | `rebuild.sh --prove-as` from no cluster | 16:05:57 to 16:21:02 (15 min 5 s); stack and catalog by 16:16:47; seven `Passed` 18 to 35 s after the request; front door 8 of 8 probes 0 failed; smoke 0 FAIL (`helm test`, 7/7, admission 57/57); break-in exit 2 and connectivity exit 2 (refused, no lab issuer key) |
+
+### Defects found and fixed (tests in `tests/test_stack_one_path.py` unless named)
+
+1. **O1** kro v0.10 kept the SecureAgent schema it had compiled: after `migrate.sh` changed the graph in place, every
+   rewritten instance failed `error getting field schema for path status.selfTest` although the CRD had the field.
+   `migrate.sh` waits for the status field and restarts the kro controller (kro-system only; no worker restarts).
+2. **O2** The observability bundle needs the mesh-labelled `uk8s-observability` namespace the legacy replica created;
+   the chart path creates only that namespace (`OBS_GRAFANA=0`, no replica Grafana).
+3. **O3** The live admission fixtures needed legacy objects (`uk8s-platform-tools`, `uk8s-agents`) and named the legacy
+   gateway principal. `tests/fixtures/admission-live/chart-fixtures.yaml` creates the stand-ins on the chart path and
+   `scripts/admission/check.py --gateway-identity NS/SA` sends the one gateway-only fixture with the chart gateway.
+4. **O4** `frontdoor-probe.sh` forwarded a fixed local port: a second probe on the same host (another proof cluster)
+   failed to bind and reached the other cluster's forward. TLS verification refused it before any token was sent. The
+   port is now chosen by kubectl and the probe runs only while its own forward is alive.
+5. **O5** The changed-signature token swapped the last two characters, which changed nothing when they were equal (a
+   "bad signature" probe got 200). One middle signature character is now replaced, and the probe refuses an unchanged token.
+6. **O6** The probe reused one A2A message id, so an agent could answer from an earlier run's conversation; the id is fresh.
+7. **O7** The probe always used Overseer's caller; it now uses the agent's own first `spec.callers` service account.
+8. **O8** The catalog self-test required the Kubernetes probe tool, so a toolless agent could not be in the catalog. A
+   toolless agent now gets the model-only self-test (challenge in the prompt, returned upper-cased); admission still
+   refuses an agent that has tools but not the probe tool.
+9. **O9** `cluster/rebuild.sh` chose the legacy steps for every cluster. New clusters now use the chart path and the
+   workbench keeps the legacy steps (`tests/test_cluster_rebuild.py` pins `REBUILD_PATH=legacy` for its legacy stubs).
+10. **O10** The chart path's skills registry address is derived from the cluster's Service range and checked free,
+    with no IP literal in the repo (public-safety scan).
+
+### Findings and decisions (open)
+
+- **Break-in suite and connectivity matrix on the chart path** (STACK-10 remainder): both need porting from the lab
+  issuer key and platform gateway to the application issuer (TokenRequest stand-in) and the app listener.
+- **Kubernetes data permissions on the chart path**: the catalog tool server can read only the challenge ConfigMaps in
+  each agent namespace. The first runs showed this: Assay's pod listing and Sentinel's events failed. Agents that need
+  other data need the role-binding procedure (`docs/REAL-TOOLS.md`), which the chart path does not script.
+- **Assay is toolless in the catalog**: the grant matrix keeps it without a reviewed-server row on purpose, because it is
+  the real-tools negative control. A first mapping that added that row was withdrawn, since it needs the platform owner's
+  approval, and the final runs used the toolless mapping.
+- **Lookout's GitLab tools** are not catalog entries: the stub server belongs to the legacy platform, the real reader
+  is disabled until its access exists, and a second tool entry needs per-server hosts (RT-01).
+- **Model config `reasoning`** uses the same reviewed route and upstream model as `general` with tighter limits; a
+  different upstream model needs its own reviewed route.
+- Two kind clusters building at once on one lab VM loaded the API servers enough that one kagent controller lost
+  leader election repeatedly. Run proofs one at a time when timing matters.
+
+### Cluster changes
+
+All on the five proof clusters, each destroyed after its run (registry notes). On the proof VM: the clone, the logs
+without secrets, one private settings file (no key). Nothing on `kind-kagent-lab` or `lab-b`.
+
+
+## Chart-path suites, catalog tool permissions and the GitLab entry (28 Nov 2026, evening)
+
+Builder: direct run `stack-suites` (branch `direct/stack-suites`). Proof host: a lab VM, beside another builder's
+cluster (alias `lab-b`, never touched). Clusters, each claimed in the lab registry and destroyed after, one at a time:
+`uk8s-suites` (first build 16:51 to 17:33 UTC while fixing; destroyed) and `uk8s-suites` again (final: `cluster/rebuild.sh
+--prove-as` from no cluster, 17:32:57 to 18:04:47, then the live STACK-13 and STACK-14 checks; destroyed 18:08). The model
+key went only over ssh stdin into the script's environment; caller tokens were the API server's TokenRequests (10
+minutes), held in private temporary files or memory; no key, token or private key is in this report, the logs or the
+repo. `kind-kagent-lab` was not touched.
+
+In one line: **the break-in suite, the connectivity matrix and the function proof now run on the chart path with no
+issuer key; the catalog Kubernetes tool reads exactly the namespaces of the agents granted it; GitLab is a reviewed
+catalog entry Lookout requests, skipped cleanly on a stack without GitLab settings; and every key that names a Secret is
+spelled `*_SECRET_NAME`. The suites found three real gaps on the chart path (open, STACK-15 and STACK-16), so
+`cluster/rebuild.sh` exits 1 on the connectivity matrix.**
+
+### Results by goal
+
+| Goal | Result | Evidence |
+| --- | --- | --- |
+| STACK-12: suites on the chart path | **PASS** (ported and run; findings open) | `tests/suite_profile.py` selects the `chart` profile from the catalog settings (`GATEWAY_NAME=uk8s-stack-app`) and `lab` for `kagent-lab`. Final run (`rebuild.sh` steps `attack` and `connectivity`): **break-in suite 47 cases: PASS 26, FAIL 0, INCONCLUSIVE 3, SKIPPED 18** (17:46:16 to 17:57:34, exit 3); **connectivity matrix 191 cells: PASS 155, FAIL 3, INCONCLUSIVE 29, SKIPPED 4** (17:57:34 to 18:04:47, exit 1; P6 22/22 PASS); **function proof standalone: PASS 11 of 11** (seven tasks through the front door, four agents' own tool calls through the gateway, exit 0). |
+| STACK-13: catalog tool permissions | **PASS** | `catalog-up.sh` step `bindings` bound `uk8s-k8s-reader` in Lookout, Overseer, Sentinel and Warden's namespaces only; `scripts/stack/bindings-check.sh` **45 of 45 PASS** (granted: list pods and events yes; every agent: secrets, create, delete, exec no; cluster-wide and kube-system no). Through the gateway (front door, then the agent's own MCP call, app listener log `tools/call` 200 with the agent's actor subject): Overseer listed its own pod, Sentinel counted 14 events in its namespace, and Overseer's call for Assay's namespace came back as the API server's `pods is forbidden` for the tool identity (the ungranted negative). |
+| STACK-14: GitLab entry, Lookout, per-server hosts | **PASS without GitLab settings; live GitLab call not run** | Entry `gitlab-readonly` (reviewed, read-only, `requiresSettings: gitlab`, Lookout's four read tools, all labelled `read` in `catalog/tool-access.json`). Fresh stack without GitLab settings: `up.sh` printed the skip and `helm test` passed (model, tools, agent hooks); `catalog-up.sh` printed `SKIP gitlab` and `SKIP grant gitlab-readonly for uk8s-lookout-review`; Lookout (probe tool only) passed its self-test 38 s after the request and its own tool call through the gateway (function proof). Assay stays toolless (no grant added). Per-server hosts on the live app listener: listener `https-tools` Programmed with 4 tool routes attached, certificate SANs the app host and `*.` the app host, per-server host on its own tool route without a token **401** (the tool route answered on `listener=https-tools`), an undeclared server host **404**, an agent route on a tool host **404**, TLS verified against the app CA. Not run: an agent holding two entries calling both (needs GitLab deployed: STACK-17). |
+| Rename `*_SECRET` to `*_SECRET_NAME` | **PASS** | `APP_GATEWAY_TLS_SECRET_NAME`, `PUBLIC_AGENT_TLS_SECRET_NAME`, `AGENT_LISTENER_CA_SECRET_NAME`, `GITLAB_TOKEN_SECRET_NAME` in scripts, templates, docs and tests; the old keys are read with a deprecation note for one release (`cluster/lib/helpers.py`, `scripts/real-tools/render.py`, `install.sh`, `prove-gitlab.sh`). The live listener and front door rendered from the new keys. |
+
+### How the chart profile proves what it can
+
+- Valid caller tokens: `kubectl create token` for the caller's own service account and the agent audience. Forged
+  tokens are built from such a token (payload changed after signing, AT-05) or from the API server's public JWKS (alg
+  none AT-08, HS256 keyed with the public key AT-06). AT-02 holds a TokenRequest token minted at preflight and sends it
+  only after its exp plus 75 s (the case runs last). AT-04 (a valid signature over another issuer) needs the issuer's
+  private key: SKIPPED with that reason.
+- Agent (actor) tokens are signed only by Substrate's IdP for a sandbox: AZ-02, MC-01 to MC-07 and the matrix's
+  per-agent tool-token cells are SKIPPED with that reason; the agents' own tool calls are proven instead (function
+  proof, and the gateway-to-tool mTLS counter read after them: `P5-gateway-to-uk8s-k8s-reader-mcp-mtls` PASS).
+- The front door is the HTTPS app listener (CA from `uk8s-stack-checks/uk8s-stack-app-ca`). It has no plain listener:
+  TLS-01 passes only when plaintext to the HTTPS port draws the listener's fatal TLS alert, HTTPS answered before and after,
+  and the Gateway lists HTTPS listeners only (`P5-front-plain-http` likewise, from the Gateway spec).
+- AZ-03 and GM-01 send the catalog graph's form (the probe rendered from `catalog/examples/hello.json`): 422 with
+  `spec.tools: Required value` and `spec.tools[0].tools[0]: Invalid value`, and four `uk8s-grant-matrix` denials.
+
+Remaining INCONCLUSIVE, by cause: BP-05 (a NetworkPolicy drop has no decision event on kindnet), DS-02 (413 logged as
+`DirectResponse`, which does not name the body limit), MS-01 (plaintext to the OTel collector got 403, not the STRICT
+reset: the collector accepts plaintext and its authorization refuses it; observability work); in the matrix, NetworkPolicy
+timeouts, 502/503 from the meshed probe's own sidecar towards off-mesh destinations, the two toolless agents' sandboxes
+that declined the probe command (no egress line), and the tool server image without Python (`TL-*` exec).
+
+### Findings (FAIL, open, not fixed here)
+
+- **STACK-15** `IC-app-mesh-kagent-ui` and `IC-app-plain-kagent-ui`: the kagent UI answers 200 to any pod on the chart
+  path (no ingress NetworkPolicy in `kagent`).
+- **STACK-16** `P5-gateway-to-controller`: the app listener reaches the kagent controller over plain HTTP on 8083 (no
+  sidecar on kagent pods on the chart path). Related: an agent sandbox's A2A call to another agent through the controller
+  is refused by the controller's own authentication (401, `controller-auth-refused`, four PASS), not by Substrate's
+  egress policy, because the F3 path rule exists only on the lab.
+
+### Numbers
+
+| Run | What | Result |
+| --- | --- | --- |
+| `uk8s-suites` (first) | `rebuild.sh` steps stack, catalog, agents, frontdoor | 16:51:54 to 17:05:36 (13 min 42 s); helm test 3/3; seven `Passed`; front door eight probes 0 failed |
+| | suites with the first code | attack PASS 23, FAIL 0, INCONCLUSIVE 4, SKIPPED 20; function 10/10; connectivity 185 cells PASS 147, FAIL 3, INCONCLUSIVE 32, SKIPPED 3 |
+| | bindings, gateway proof, per-server listener | bindings-check 45/45 (defect B1 found first); the three gateway tasks as above; release re-run with the new catalog values: helm test passed without GitLab |
+| `uk8s-suites` (final) | `rebuild.sh --prove-as` from no cluster | 17:32:57 to 18:04:47 (31 min 50 s, suites included); stack and catalog by 17:41:26; seven agents `Passed` 15 to 50 s after the request; front door 8 of 8 probes 0 failed (kill switch disabled 17:44:14 workers 0, re-enabled `Passed` 17:44:45); smoke: helm test passed, seven `ACTIVE/Passed`, admission fixtures **57 of 57**; attack exit 3; connectivity exit 1 (the three findings); `rebuild.sh` exit 1 |
+| | after the run | bindings-check 45/45; gateway proof as above; per-server host checks as above; function proof 11/11 |
+
+### Defects found and fixed (tests in `tests/test_stack_suites.py` unless named)
+
+1. **B1** `catalog-up.sh` step `bindings` removed every binding it had just applied: inside `$keep | contains(...)` the
+   jq dot was `$keep` itself, so every namespace looked stale (live, first cluster). Fixed with `. as $n`.
+2. **B2** `catalog-up.sh` wrote `APP_GATEWAY_TLS_SECRET` after the rename (the key followed a `\n` in a printf format,
+   which the rename's word boundary missed); the template then read it only through the deprecation path.
+3. **B3** The connectivity inventory read `spec.tools[].server`; catalog SecureAgents name an `entry` (KeyError on the
+   chart path). The server now comes from `catalog/tools.json`.
+4. **B4** `up.sh --only release` without `STACK_MODEL_NAMESPACES` narrowed the model route to the readiness agent, so
+   every catalog agent's model call was refused and their self-tests failed (live). Unset now keeps the installed value.
+5. **B5** On the chart path the matrix read the gateway-to-tool mTLS counter before any tool call happened (the suite
+   cannot make one): it is now read after the agents' own calls (`P5-gateway-to-uk8s-k8s-reader-mcp-mtls` PASS).
+6. **B6** An actor's A2A call refused by the kagent controller's authentication (401, no egress error) was unclassified;
+   it is now `controller-auth-refused` (`tests/test_f3_stopgap.py`).
+7. **B7** The public-safety scan read `token = ...` in the new minter and a Secret name followed by a flag as
+   credentials; renamed variables, no allowlist entry.
+
+### Cluster changes
+
+All on the two proof clusters, both destroyed (registry notes). On the proof VM: the clone, the logs without secrets,
+one private settings file (no key), three small probe scripts. Nothing on `kind-kagent-lab` or `lab-b`.
+
+
+## Chart-path hardening: offline checks and incomplete live proof (28 Nov 2026, night)
+
+Builder: direct run `chart-hardening` (branch `direct/chart-hardening`). Proof host: a lab VM (claimed in the lab
+registry; the other builder's cluster on it was never touched; `kind-kagent-lab` not touched). The model key went only
+over ssh stdin into the script's environment; the GitLab token only over ssh stdin into the Secret
+`uk8s-tools-gitlab/<GITLAB_TOKEN_SECRET_NAME>` (never printed, never on the VM's disk outside the cluster).
+
+In one line: **the hardening is built and tested offline and on by default on the chart path; the live proof did not
+finish: the lab host powered off on its schedule (22:30 UTC) while the final fresh cluster was installing the release,
+so STACK-15 and STACK-16 are Engineering-done, not Development-done, and STACK-17 is still open.**
+
+### Results by goal
+
+| Goal | Result | Evidence |
+| --- | --- | --- |
+| STACK-15 kagent fence, chart step on by default | **Engineering PASS; live proof not run** | Release values `hardening.kagentFence: true` (templates `kagent-hardening.tpl`, `controller-network.tpl`), rebuild step `kagent-fence` on by default (`prove.py --profile chart`). Pinned `helm template` with the eight archives renders the fence on by default and nothing with it off (`tests/test_chart_hardening.py`). Live **before** state on a chart-built cluster (base build with the previous code, 22:20 UTC, seven agents `Passed`): from a pod with no token and no mesh identity the kagent UI answered **200** (the STACK-15 finding), the controller (`/health`, `/api/agents`, an agent card) and PostgreSQL were already **dropped** (chart policy `uk8s-stack-controller`, Substrate's `postgres` policy), and the UI's own call to the controller **timed out**: the UI was broken on the chart path (defect C1 below). |
+| STACK-16 app listener to controller mTLS, chart step on by default | **Engineering PASS; live proof not run** | Release values `hardening.controllerMtls: true`, the controller's sidecar from `kagent.controller.podLabels` / `podAnnotations` (revision from the pin, overwritten by `values.py`), AuthorizationPolicy `uk8s-a2a-gateway-only` (DENY `/agents/*` unless the app listener's or the stack gateway's principal), readiness route and catalog agent routes on the controller Service with ReferenceGrants (`CONTROLLER_MTLS=true` in the catalog settings, read from the release). Rendered and checked offline (pinned render, graph render with `check_graph`); live check `scripts/stack/controller_mtls_check.py` written and unit-tested, not run. |
+| F3 path rule, optional chart step, lab only | **Engineering PASS; not run** | Rebuild step `f3-stopgap` (off unless `F3_STOPGAP=1`) records the live Substrate ConfigMap as its own before state (`F3_BEFORE`), applies and verifies the render; rollback with the same `F3_BEFORE`. With controller mTLS on, the controller sidecar policy is designed to refuse F3 with HTTP 403 (`controller-mesh-refused`). The chart mTLS proof, chart GitLab calls and hardened suite rerun were not run because the Proxmox host powered off. |
+| STACK-17 GitLab catalog entry live | **NOT RUN** (open) | Token Secret created over stdin and the locally built server image loaded on the final cluster; the run stopped at the release step when the host powered off. Defect C2 (below) found and fixed first. |
+| Suites with the three STACK gaps gone | **NOT RUN** | Last totals stay those of the chart-path suites section (break-in 26/0/3/18, matrix 155/3/29/4, function 11/11). |
+
+### Defects found and fixed (tests in `tests/test_chart_hardening.py`)
+
+1. **C1** On the chart path the kagent UI could not reach the controller (`uk8s-stack-controller` admitted only the two
+   gateways and Substrate's egress; live: `ui-to-controller` timeout). With the fence on, the controller also admits
+   the UI and itself.
+2. **C2** With GitLab settings, `up.sh` put `gitlab-readonly` into the release's readiness tests before
+   `catalog-up.sh` had deployed the server, so a fresh `rebuild.sh` would fail `helm test`. Now the entry is included
+   only once its server exists, and `rebuild.sh` re-applies the release after the `gitlab` step so `smoke`'s
+   `helm test` covers it.
+3. **C3** (review) `catalog-up.sh` step `bindings` deleted RoleBindings named `uk8s-k8s-reader` cluster-wide. Now it
+   labels what it creates `uk8s.io/catalog-managed=true` and removes only such bindings, with the exact name, role and single service account subject,
+   in namespaces the SecureAgent graph owns (`render.py k8s-stale`).
+4. **C4** (review) `bindings-check.sh` could pass with every per-agent check skipped (inventory in a process
+   substitution). It now requires a readable, nonempty inventory that lists every catalog example agent.
+5. **C5** (review) `prove-gitlab.sh` printed the real merge request IID and sent its write-refusal probes to the real
+   merge request. It now prints only `iid-match` and the write probes name a project and IID that do not exist; the
+   committed copy in [gitlab-tool.md](gitlab-tool.md) is redacted.
+6. The connectivity matrix names the controller sidecar's refusal of an actor's A2A call (403, no egress error)
+   `controller-mesh-refused` instead of an unexpected `http-403`.
+
+### Numbers
+
+| Run | What | Result |
+| --- | --- | --- |
+| base (previous code) | `rebuild.sh --only` stack, catalog, agents from no cluster | 22:06 to 22:20 UTC; helm test 3/3; seven agents `Passed`; fence before-probe as above; destroyed 22:21 |
+| final (this code) | `rebuild.sh --prove-as` from no cluster, GitLab settings | started 22:23:34; release step reached 22:28; the lab host powered off at 22:30 (scheduled); not finished |
+
+Left behind: the final kind cluster's node container on the powered-off VM's disk (it holds the GitLab token Secret);
+delete it when the VM next starts: `kind delete cluster --name <CLUSTER>` (noted in the lab registry).

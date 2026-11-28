@@ -15,6 +15,7 @@
 # suspended and keep serving with their last generated resources until an owner maps or retires them (listed at the end).
 # Exit codes: 0 migrated (mapped agents resolved and their agents Ready), 1 failed, 2 usage.
 set -euo pipefail
+ROLLOUT_TIMEOUT=${ROLLOUT_TIMEOUT:-600s}
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 : "${KRO_SETTINGS:?set KRO_SETTINGS to the private catalog settings file}"
 apply=false
@@ -96,6 +97,16 @@ k get crd secureagents.kro.run -o json | jq -e '.spec.versions[0].schema.openAPI
   || die "the SecureAgent CRD did not gain the catalog fields"
 # The breaking-change opt-in is for this one migration only.
 k annotate resourcegraphdefinition/uk8s-secure-agent kro.run/allow-breaking-changes- >/dev/null
+# kro v0.10 keeps the CRD schema it compiled instances against: after the in-place change every rewritten instance failed
+# "parse patch payload: error getting field schema for path status.selfTest" although the CRD already had the field
+# (one-path proof, 28 Nov 2026). Restarting the kro controller (kro-system only; no agent, worker or route is touched)
+# makes it read the updated CRD once the status schema carries the catalog fields.
+for _ in $(seq 1 60); do
+  k get crd secureagents.kro.run -o json | jq -e '.spec.versions[0].schema.openAPIV3Schema.properties.status.properties | has("selfTest")' >/dev/null && break
+  sleep 3
+done
+k -n kro-system rollout restart deployment/kro >/dev/null || die "cannot restart the kro controller"
+k -n kro-system rollout status deployment/kro --timeout="$ROLLOUT_TIMEOUT" >/dev/null || die "the kro controller did not come back"
 say "catalog graph Ready (CRD updated in place: $(k get crd secureagents.kro.run -o jsonpath='{.metadata.uid}'))"
 fi
 if $resume; then

@@ -24,7 +24,7 @@ ENV=lab
 GATEWAY_DNS_SUFFIX=example.test
 """
 GITLAB = """GITLAB_URL=https://gitlab.example.test
-GITLAB_TOKEN_SECRET=uk8s-gitlab-reader-token
+GITLAB_TOKEN_SECRET_NAME=uk8s-gitlab-reader-token
 GITLAB_EGRESS_CIDR=192.0.2.10/32
 GITLAB_MCP_IMAGE=registry.example.test/gitlab-mcp@sha256:""" + "0" * 64 + "\n"
 WRITE_VERBS = {"delete", "apply", "patch", "create", "exec", "execute", "scale", "label", "annotate", "rollout", "remove",
@@ -147,7 +147,8 @@ class RealTools(unittest.TestCase):
         items = self.run_render("grants", self.kro, self.classic_matrix(), "uk8s-k8s-reader-mcp")
         matrix = json.loads(MATRIX.read_text())
         rows = {g["namespace"]: sorted(g["tools"]) for g in matrix["grants"] if g["server"] == "uk8s-k8s-reader-mcp"}
-        self.assertEqual(sorted(rows), ["uk8s-overseer-health", "uk8s-sentinel-investigator", "uk8s-warden-completion"])
+        self.assertEqual(sorted(rows), ["uk8s-lookout-review", "uk8s-overseer-health", "uk8s-sentinel-investigator",
+                                        "uk8s-warden-completion"])
         policies = self.of(items, "AgentgatewayPolicy")
         for ns, tools in rows.items():
             (rule,) = [p for p in policies if p["metadata"]["namespace"] == ns and p["metadata"]["name"].endswith("-tools")]
@@ -187,8 +188,12 @@ class RealTools(unittest.TestCase):
                 self.assertFalse(verbs & WRITE_VERBS, tool)
                 self.assertFalse(tool.startswith(("merge_", "k8s_merge")), tool)  # get_merge_request reads an MR
             if row["server"] == "uk8s-k8s-reader-mcp":
-                stub = next(g for g in matrix["grants"] if g["namespace"] == row["namespace"] and g["server"] == "uk8s-kubernetes-readonly-mcp")
-                self.assertTrue(set(row["tools"]) <= set(stub["tools"]))
+                stub = next((g for g in matrix["grants"] if g["namespace"] == row["namespace"]
+                             and g["server"] == "uk8s-kubernetes-readonly-mcp"), None)
+                if stub is None:  # STACK-14: Lookout holds only the catalog self-test probe on the real server
+                    self.assertEqual(row["tools"], ["k8s_get_resources"], row["namespace"])
+                else:
+                    self.assertTrue(set(row["tools"]) <= set(stub["tools"]))
         self.assertFalse([g for g in matrix["grants"] if g["namespace"] == "uk8s-assay-evaluator" and g["server"] == "uk8s-k8s-reader-mcp"])
 
     # --- GitLab (offline only)
@@ -216,8 +221,16 @@ class RealTools(unittest.TestCase):
         self.assertNotIn("not-a-real-token-value", json.dumps(items))
         (c,) = self.of(items, "Deployment")[0]["spec"]["template"]["spec"]["containers"]
         env = {e["name"]: e for e in c["env"]}
-        self.assertEqual(env["GITLAB_READ_ONLY_MODE"]["value"], "true")
+        # @zereight/mcp-gitlab 3.x: GITLAB_READ_ONLY_MODE was removed (startup error); readonly permission mode instead.
+        self.assertNotIn("GITLAB_READ_ONLY_MODE", env)
+        self.assertEqual(env["GITLAB_PERMISSION_MODE"]["value"], "readonly")
+        self.assertEqual(env["GITLAB_TOOLSETS"]["value"], "core")
+        self.assertEqual(env["GITLAB_DENIED_TOOLS_REGEX"]["value"], "^(discover_tools|help)$")
+        self.assertEqual(env["GITLAB_DISABLE_VERSION_CHECK"]["value"], "true")
         self.assertEqual(env["GITLAB_PERSONAL_ACCESS_TOKEN"]["valueFrom"]["secretKeyRef"], {"name": "uk8s-gitlab-reader-token", "key": "token"})
+        self.assertEqual(env["STREAMABLE_HTTP_AUTH_TOKEN"]["valueFrom"]["secretKeyRef"], {"name": "uk8s-gitlab-reader-mcp-bearer", "key": "bearer"})
+        self.assertTrue(all("value" not in e for e in env.values() if "valueFrom" in e))
+        self.assertEqual(env["MCP_ALLOWED_HOSTS"]["value"].split(",")[0], "uk8s-lab.example.test")
         self.assertEqual(env["GITLAB_API_URL"]["value"], "https://gitlab.example.test/api/v4")
         self.assertIn("@sha256:", c["image"])
         self.assertTrue(c["securityContext"]["readOnlyRootFilesystem"])
@@ -229,6 +242,67 @@ class RealTools(unittest.TestCase):
         self.assertEqual(self.of(items, "ServiceEntry")[0]["spec"]["hosts"], ["gitlab.example.test"])
         self.assertFalse(self.of(items, "Secret"))
         self.assertFalse(self.of(items, "ClusterRole") + self.of(items, "RoleBinding"))
+        # Its own gateway egress policy: re-applying uk8s-gateway-real-tools with only GitLab would drop the k8s entry.
+        self.assertFalse(self.of(items, "NetworkPolicy", "uk8s-gateway-real-tools"))
+        (egress,) = self.of(items, "NetworkPolicy", "uk8s-gateway-real-tools-gitlab")
+        self.assertEqual(egress["spec"]["egress"][0]["to"], [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "uk8s-tools-gitlab"}}}])
+
+    def test_gitlab_backend_auth_per_granted_agent(self):
+        items = self.run_render("gitlab-backend-auth", MATRIX)
+        matrix = json.loads(MATRIX.read_text())
+        rows = [g for g in matrix["grants"] if g["server"] == "uk8s-gitlab-reader-mcp"]
+        self.assertEqual(sorted(i["metadata"]["namespace"] for i in items), sorted(r["namespace"] for r in rows))
+        for item in items:
+            self.assertEqual(item["spec"]["targetRefs"], [{"group": "agentgateway.dev", "kind": "AgentgatewayBackend", "name": "uk8s-gitlab-reader-mcp"}])
+            self.assertEqual(item["spec"]["backend"], {"auth": {"secretRef": {"name": "uk8s-gitlab-reader-mcp-backend-auth"}}})
+        bad = Path(self.tmp.name) / "matrix.json"
+        bad.write_text(json.dumps({"grants": [dict(rows[0], server_namespace="uk8s-platform-tools")]}))
+        self.assertNotEqual(self.run_render("gitlab-backend-auth", bad, ok=False).returncode, 0)
+
+    def test_gitlab_grants_are_read_tools_only(self):
+        access = json.loads((ROOT / "catalog" / "tool-access.json").read_text())["servers"]["uk8s-gitlab-reader-mcp"]
+        matrix = json.loads(MATRIX.read_text())
+        granted = {t for g in matrix["grants"] if g["server"] == "uk8s-gitlab-reader-mcp" for t in g["tools"]}
+        self.assertTrue(granted)
+        self.assertEqual({access.get(t) for t in granted}, {"read"})
+        self.assertEqual(set(access.values()), {"read"})
+        # STACK-14: a reviewed catalog entry that requires the GitLab settings: exactly Lookout's four read tools, and
+        # left out of helm-values (so out of helm test) unless the stack deploys it (--include gitlab-readonly).
+        entry = json.loads((ROOT / "catalog" / "tools.json").read_text())["gitlab-readonly"]
+        self.assertEqual(entry["server"], "uk8s-gitlab-reader-mcp")
+        self.assertEqual(entry["requiresSettings"], "gitlab")
+        self.assertEqual(set(entry["tools"]), granted)
+        self.assertEqual({access[t] for t in entry["tools"]}, {"read"})
+        lookout = (ROOT / "examples" / "gitops" / "secure-agents" / "lookout.yaml").read_text()
+        self.assertIn("- server: uk8s-gitlab-reader-mcp\n      namespace: uk8s-tools-gitlab", lookout)
+
+    def test_gitlab_token_from_file_never_in_argv(self):
+        text = self.script("install.sh")
+        line = next(l for l in text.splitlines() if "GITLAB_TOKEN=//p" in l and "sed -n -E" in l)
+        pipeline = line.strip().rstrip("\\").strip()
+        env = Path(self.tmp.name) / "secrets.env"
+        for written in ('export GITLAB_TOKEN="glpat-example"\n', "GITLAB_TOKEN='glpat-example'\n", "GITLAB_TOKEN=glpat-example\n"):
+            env.write_text("OTHER=1\n" + written)
+            out = subprocess.run(["bash", "-c", 'source_file="$1"; ' + pipeline, "_", str(env)], capture_output=True, text=True)
+            self.assertEqual(out.stdout, "glpat-example", written)
+        for needle in ('--from-file="$entry=/dev/stdin"', "--from-file=bearer=/dev/stdin", "--from-file=Authorization=/dev/stdin",
+                       'stat -c %a "$source_file")" = 600', "GITLAB_TOKEN_FROM", "render gitlab-backend-auth"):
+            self.assertIn(needle, text)
+
+    def test_gitlab_image_is_built_from_the_pinned_lockfile(self):
+        folder = ROOT / "scripts" / "real-tools" / "gitlab-image"
+        lock = json.loads((folder / "package-lock.json").read_text())
+        server = lock["packages"]["node_modules/@zereight/mcp-gitlab"]
+        self.assertEqual(server["version"], "3.0.0")
+        self.assertIn(server["integrity"], (folder / "build.sh").read_text())
+        self.assertTrue(all(p.get("integrity", "").startswith("sha512-") for k, p in lock["packages"].items() if k))
+        dockerfile = (folder / "Dockerfile").read_text()
+        self.assertIn("npm ci --omit=dev --ignore-scripts", dockerfile)
+        self.assertEqual(len(re.findall(r"^FROM \S+@sha256:[0-9a-f]{64}", dockerfile, re.M)), 2)
+        self.assertIn("USER 65532:65532", dockerfile)
+        build = (folder / "build.sh").read_text()
+        self.assertIn('[[ "$context" == kind-* ]]', build)
+        self.assertNotIn("kind create", build)
 
     # --- scripts
     def script(self, name):
@@ -257,7 +331,7 @@ class RealTools(unittest.TestCase):
             self.assertEqual("APPLIED" in result.stdout, applied, result.stdout)
 
     def test_scripts_guard_context_memory_and_secrets(self):
-        for name in ("install.sh", "prove.sh"):
+        for name in ("install.sh", "prove.sh", "prove-gitlab.sh"):
             text = self.script(name)
             self.assertIn('[[ "$context" == kind-* ]]', text)
             self.assertIn("(( available >= 5 ))", text)
@@ -270,8 +344,14 @@ class RealTools(unittest.TestCase):
         install = self.script("install.sh")
         self.assertIn("GitLab disabled", install)
         self.assertIn('--from-file="$entry=/dev/stdin"', install)
-        self.assertIn('stat -c %a "$REAL")" = 600', install)
+        self.assertIn('stat -c %a "$source_file")" = 600', install)
         self.assertNotRegex(self.script("prove.sh"), r"cat \"\$work/[^\"]*tok")
+        gitlab = self.script("prove-gitlab.sh")
+        self.assertNotRegex(gitlab, r"cat \"\$work/[^\"]*tok")
+        # Counts only: repository content and the project path never reach the output or the evidence.
+        self.assertNotRegex(gitlab, r"mcp call [^\n]*get_(merge_request|merge_request_diffs|repository_tree|file_contents) ")
+        self.assertNotRegex(gitlab, r'echo [^\n]*\$project')
+        self.assertIn("bash scripts/real-tools/prove-gitlab.sh", self.script("prove.sh"))
 
     def test_actor_tool_call_derives_the_audience(self):
         # KRO-003: owner requests no longer carry spec.audience, so the script must derive api://<name>-agent.
@@ -298,7 +378,7 @@ class RealTools(unittest.TestCase):
 
     def test_docs_and_evidence(self):
         doc = (ROOT / "docs" / "REAL-TOOLS.md").read_text()
-        for needle in ("read_api", "GITLAB_URL", "GITLAB_EGRESS_CIDR", "GITLAB_MCP_IMAGE", "GITLAB_TOKEN_SECRET",
+        for needle in ("read_api", "GITLAB_URL", "GITLAB_EGRESS_CIDR", "GITLAB_MCP_IMAGE", "GITLAB_TOKEN_SECRET_NAME",
                        "read -rs GITLAB_TOKEN", "not proven", "work-unverified"):
             self.assertIn(needle, doc)
         self.assertIn("docs/REAL-TOOLS.md", (ROOT / "BUNDLE.md").read_text())

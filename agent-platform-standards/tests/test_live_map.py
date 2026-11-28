@@ -103,7 +103,7 @@ class CommittedExampleTest(Case):
         result = run("--context", CONTEXT, "--gitops", "examples/gitops", "--out", self.out, "--kubectl", STUB,
                      "--collected-at", AT)
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertEqual(result.stdout, "live-map: 12 match, 4 missing, 1 extra, 3 drifted\n")
+        self.assertEqual(result.stdout, "live-map: 13 match, 4 missing, 1 extra, 3 drifted\n")
         for name in ("live-map.json", "live.html"):
             self.assertEqual((self.out / name).read_bytes(), (DOCS / name).read_bytes(), name)
 
@@ -125,7 +125,7 @@ class CommittedExampleTest(Case):
         self.assertEqual(rows[CHANGES]["differences"], ["tool: list_merged_changes declared, not discovered live"])
         self.assertEqual(rows[SENTINEL_TOOLS]["differences"], ["tool: k8s_delete_resource discovered live, not declared"])
         self.assertEqual((rows[WARDEN]["status"], rows[ASSAY]["status"]), ("missing", "match"))
-        self.assertEqual(data["comparison"]["summary"], {"match": 12, "missing": 4, "extra": 1, "drifted": 3})
+        self.assertEqual(data["comparison"]["summary"], {"match": 13, "missing": 4, "extra": 1, "drifted": 3})
         kro = {f'{a["namespace"]}/{a["name"]}': a["kroInstance"] for a in data["agents"]}
         self.assertEqual((kro[ASSAY], kro[SUPPORT]), ("SecureAgent uk8s-assay-evaluator", None))
         self.assertFalse(data["liveModeTested"])
@@ -140,7 +140,7 @@ class CompareTest(Case):
     def test_everything_matching_exits_0(self):
         self.make_everything_match()
         result = self.collect(expect=0)
-        self.assertEqual(result.stdout, "live-map: 19 match, 0 missing, 0 extra, 0 drifted\n")
+        self.assertEqual(result.stdout, "live-map: 20 match, 0 missing, 0 extra, 0 drifted\n")
         self.assertTrue(all(not row["differences"] for row in self.written()["comparison"]["agents"]))
 
     def test_jwt_audience_drift(self):

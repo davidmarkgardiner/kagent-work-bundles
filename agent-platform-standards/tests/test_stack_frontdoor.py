@@ -17,14 +17,14 @@ class StackFrontdoorTest(unittest.TestCase):
             "INGRESS_NAMESPACE": "uk8s-ingress",
             "INGRESS_APP": "uk8s-ingress",
             "PUBLIC_AGENT_HOST": "agents.example.test",
-            "PUBLIC_AGENT_TLS_SECRET": "agent-front-tls",
+            "PUBLIC_AGENT_TLS_SECRET_NAME": "agent-front-tls",
             "APPLICATION_ISSUER": "https://issuer.example.test",
             "APPLICATION_JWKS_URI": "https://issuer.example.test/jwks",
             "AGENT_LISTENER_SERVICE": "agents.uk8s-stack.svc.cluster.local",
             "AGENT_LISTENER_PORT": 8443,
-            "AGENT_LISTENER_CA_SECRET": "agent-listener-ca",
+            "AGENT_LISTENER_CA_SECRET_NAME": "agent-listener-ca",
             "APP_GATEWAY_NAMESPACE": "uk8s-stack-app",
-            "APP_GATEWAY_TLS_SECRET": "agent-listener-tls",
+            "APP_GATEWAY_TLS_SECRET_NAME": "agent-listener-tls",
             "ISTIOD_SERVICE": "istiod-1-31",
         }
         with tempfile.TemporaryDirectory() as work:
@@ -41,12 +41,16 @@ class StackFrontdoorTest(unittest.TestCase):
         parameters, app_gateway = list(yaml.safe_load_all(listener))
         self.assertEqual(parameters["spec"]["service"]["spec"]["type"], "ClusterIP")
         self.assertTrue(parameters["spec"]["istio"]["enabled"])
-        https, = app_gateway["spec"]["listeners"]
+        https, tools = app_gateway["spec"]["listeners"]
         self.assertEqual(https["hostname"], settings["PUBLIC_AGENT_HOST"])
         self.assertEqual(https["port"], settings["AGENT_LISTENER_PORT"])
         self.assertEqual(https["allowedRoutes"]["namespaces"], {
             "from": "Selector", "selector": {"matchLabels": {"uk8s.io/secure-agent": "true"}},
         })
+        # STACK-14: the per-server tool hosts on the same port, certificate and selector; HTTPS only, no plain listener.
+        self.assertEqual((tools["name"], tools["hostname"]), ("https-tools", "*." + settings["PUBLIC_AGENT_HOST"]))
+        self.assertEqual((tools["port"], tools["protocol"], tools["tls"]), (https["port"], "HTTPS", https["tls"]))
+        self.assertEqual(tools["allowedRoutes"], https["allowedRoutes"])
         gateway, jwt, other, deny, route, destination = list(yaml.safe_load_all(rendered))
         self.assertEqual(gateway["spec"]["servers"][0]["port"]["protocol"], "HTTPS")
         self.assertTrue(jwt["spec"]["jwtRules"][0]["forwardOriginalToken"])

@@ -134,6 +134,44 @@
       "drift": null,
       "flow": false,
       "from": "gateway:<GATEWAY_NAMESPACE>/<GATEWAY_NAME>",
+      "id": "gateway:<GATEWAY_NAMESPACE>/<GATEWAY_NAME>->route:uk8s-lookout-review/uk8s-gitlab-reader-mcp-route",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "granted",
+      "label": "the route is attached to this gateway",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "",
+      "to": "route:uk8s-lookout-review/uk8s-gitlab-reader-mcp-route"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "issuer:<AGENT_JWT_ISSUER>",
+      "id": "issuer:<AGENT_JWT_ISSUER>->route:uk8s-lookout-review/uk8s-gitlab-reader-mcp-route",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "unverified",
+      "label": "tokens validated against this issuer's JWKS; the JWKS is not fetched offline",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "",
+      "to": "route:uk8s-lookout-review/uk8s-gitlab-reader-mcp-route"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "gateway:<GATEWAY_NAMESPACE>/<GATEWAY_NAME>",
       "id": "gateway:<GATEWAY_NAMESPACE>/<GATEWAY_NAME>->route:uk8s-lookout-review/uk8s-gitlab-review-mcp-route",
       "inDeclared": true,
       "inLive": true,
@@ -996,6 +1034,222 @@
       "status": "declared, work-unverified",
       "tls": "",
       "to": "skill:skills/uk8s-merge-request-review/SKILL.md"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "agent:uk8s-lookout-review/uk8s-lookout-review-agent",
+      "id": "agent:uk8s-lookout-review/uk8s-lookout-review-agent->server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "granted",
+      "label": "tool server granted",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "SEC-002",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "mesh mTLS (STRICT PeerAuthentication)",
+      "to": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "id": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_file_contents",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "declares",
+      "label": "declared by the server's agent-map/tools annotation",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "MAP-003",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_file_contents"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "agent:uk8s-lookout-review/uk8s-lookout-review-agent",
+      "id": "agent:uk8s-lookout-review/uk8s-lookout-review-agent->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_file_contents",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "granted",
+      "label": "tool granted by name",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "SEC-002",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "mesh mTLS (STRICT PeerAuthentication)",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_file_contents"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "id": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "declares",
+      "label": "declared by the server's agent-map/tools annotation",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "MAP-003",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "agent:uk8s-lookout-review/uk8s-lookout-review-agent",
+      "id": "agent:uk8s-lookout-review/uk8s-lookout-review-agent->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "granted",
+      "label": "tool granted by name",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "SEC-002",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "mesh mTLS (STRICT PeerAuthentication)",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "id": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request_diffs",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "declares",
+      "label": "declared by the server's agent-map/tools annotation",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "MAP-003",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request_diffs"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "agent:uk8s-lookout-review/uk8s-lookout-review-agent",
+      "id": "agent:uk8s-lookout-review/uk8s-lookout-review-agent->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request_diffs",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "granted",
+      "label": "tool granted by name",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "SEC-002",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "mesh mTLS (STRICT PeerAuthentication)",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request_diffs"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "id": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_repository_tree",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "declares",
+      "label": "declared by the server's agent-map/tools annotation",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "MAP-003",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_repository_tree"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "agent:uk8s-lookout-review/uk8s-lookout-review-agent",
+      "id": "agent:uk8s-lookout-review/uk8s-lookout-review-agent->tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_repository_tree",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "granted",
+      "label": "tool granted by name",
+      "liveStatus": "live, untested collector, matches the files",
+      "rules": [
+        {
+          "id": "SEC-002",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "tls": "mesh mTLS (STRICT PeerAuthentication)",
+      "to": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_repository_tree"
     },
     {
       "drift": null,
@@ -3535,6 +3789,22 @@
       "drift": null,
       "flow": false,
       "from": "kro:SecureAgent uk8s-lookout-review",
+      "id": "kro:SecureAgent uk8s-lookout-review->server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "inDeclared": false,
+      "inLive": true,
+      "kind": "lineage",
+      "label": "generated by this KRO instance (kro.run/instance-* labels)",
+      "liveStatus": "live, untested collector",
+      "rules": [],
+      "source": null,
+      "status": "not in the GitOps files",
+      "tls": "",
+      "to": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+    },
+    {
+      "drift": null,
+      "flow": false,
+      "from": "kro:SecureAgent uk8s-lookout-review",
       "id": "kro:SecureAgent uk8s-lookout-review->server:uk8s-lookout-review/uk8s-gitlab-review-mcp",
       "inDeclared": false,
       "inLive": true,
@@ -4016,6 +4286,50 @@
       "details": [
         [
           "JWT policy",
+          "uk8s-lookout-review/uk8s-gitlab-reader-mcp-auth"
+        ],
+        [
+          "JWT mode",
+          "Strict"
+        ],
+        [
+          "JWT audiences",
+          "uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+        ]
+      ],
+      "drift": null,
+      "h": 54,
+      "id": "route:uk8s-lookout-review/uk8s-gitlab-reader-mcp-route",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "route",
+      "label": "uk8s-gitlab-reader-mcp-route",
+      "layer": 2,
+      "liveDetails": [],
+      "liveRules": [],
+      "liveStatus": "live, untested collector, matches the files",
+      "namespace": "uk8s-lookout-review",
+      "rules": [
+        {
+          "id": "SEC-008",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "sub": "JWT Strict",
+      "team": "uk8s-lookout-review",
+      "traffic": null,
+      "x": 284,
+      "y": 676
+    },
+    {
+      "details": [
+        [
+          "JWT policy",
           "uk8s-lookout-review/uk8s-gitlab-review-mcp-auth"
         ],
         [
@@ -4054,7 +4368,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 284,
-      "y": 676
+      "y": 744
     },
     {
       "details": [
@@ -4098,7 +4412,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 284,
-      "y": 744
+      "y": 812
     },
     {
       "details": [
@@ -4142,7 +4456,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 284,
-      "y": 812
+      "y": 880
     },
     {
       "details": [
@@ -4186,7 +4500,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 284,
-      "y": 880
+      "y": 948
     },
     {
       "details": [
@@ -4230,7 +4544,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 284,
-      "y": 948
+      "y": 1016
     },
     {
       "details": [
@@ -4274,7 +4588,7 @@
       "team": "uk8s-platform-hello",
       "traffic": null,
       "x": 284,
-      "y": 1016
+      "y": 1084
     },
     {
       "details": [
@@ -4318,7 +4632,7 @@
       "team": "uk8s-release-notes",
       "traffic": null,
       "x": 284,
-      "y": 1084
+      "y": 1152
     },
     {
       "details": [
@@ -4362,7 +4676,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 284,
-      "y": 1152
+      "y": 1220
     },
     {
       "details": [
@@ -4406,7 +4720,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 284,
-      "y": 1220
+      "y": 1288
     },
     {
       "details": [
@@ -4450,7 +4764,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 284,
-      "y": 1288
+      "y": 1356
     },
     {
       "details": [
@@ -4498,7 +4812,7 @@
         "requests": 134
       },
       "x": 284,
-      "y": 1356
+      "y": 1424
     },
     {
       "details": [
@@ -4542,7 +4856,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 284,
-      "y": 1424
+      "y": 1492
     },
     {
       "details": [
@@ -4586,7 +4900,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 284,
-      "y": 1492
+      "y": 1560
     },
     {
       "details": [
@@ -4630,7 +4944,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 284,
-      "y": 1560
+      "y": 1628
     },
     {
       "details": [
@@ -5010,6 +5324,146 @@
       "details": [
         [
           "JWT audiences",
+          "uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+        ]
+      ],
+      "drift": null,
+      "h": 54,
+      "id": "server:uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "server",
+      "label": "uk8s-gitlab-reader-mcp",
+      "layer": 5,
+      "liveDetails": [],
+      "liveRules": [],
+      "liveStatus": "live, untested collector, matches the files",
+      "namespace": "uk8s-lookout-review",
+      "rules": [
+        {
+          "id": "MAP-003",
+          "outcome": "satisfies"
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "sub": "RemoteMCPServer",
+      "team": "uk8s-lookout-review",
+      "traffic": null,
+      "x": 692,
+      "y": 198
+    },
+    {
+      "details": [],
+      "drift": null,
+      "h": 32,
+      "id": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_file_contents",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "tool",
+      "label": "get_file_contents",
+      "layer": 6,
+      "liveDetails": [],
+      "liveRules": [],
+      "liveStatus": "live, untested collector, matches the files",
+      "namespace": "uk8s-lookout-review",
+      "rules": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "sub": "uk8s-gitlab-reader-mcp",
+      "team": "uk8s-lookout-review",
+      "traffic": null,
+      "x": 828,
+      "y": 198
+    },
+    {
+      "details": [],
+      "drift": null,
+      "h": 32,
+      "id": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "tool",
+      "label": "get_merge_request",
+      "layer": 6,
+      "liveDetails": [],
+      "liveRules": [],
+      "liveStatus": "live, untested collector, matches the files",
+      "namespace": "uk8s-lookout-review",
+      "rules": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "sub": "uk8s-gitlab-reader-mcp",
+      "team": "uk8s-lookout-review",
+      "traffic": null,
+      "x": 828,
+      "y": 238
+    },
+    {
+      "details": [],
+      "drift": null,
+      "h": 32,
+      "id": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_merge_request_diffs",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "tool",
+      "label": "get_merge_request_diffs",
+      "layer": 6,
+      "liveDetails": [],
+      "liveRules": [],
+      "liveStatus": "live, untested collector, matches the files",
+      "namespace": "uk8s-lookout-review",
+      "rules": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "sub": "uk8s-gitlab-reader-mcp",
+      "team": "uk8s-lookout-review",
+      "traffic": null,
+      "x": 828,
+      "y": 278
+    },
+    {
+      "details": [],
+      "drift": null,
+      "h": 32,
+      "id": "tool:uk8s-lookout-review/uk8s-gitlab-reader-mcp/get_repository_tree",
+      "inDeclared": true,
+      "inLive": true,
+      "kind": "tool",
+      "label": "get_repository_tree",
+      "layer": 6,
+      "liveDetails": [],
+      "liveRules": [],
+      "liveStatus": "live, untested collector, matches the files",
+      "namespace": "uk8s-lookout-review",
+      "rules": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "status": "declared, work-unverified",
+      "sub": "uk8s-gitlab-reader-mcp",
+      "team": "uk8s-lookout-review",
+      "traffic": null,
+      "x": 828,
+      "y": 318
+    },
+    {
+      "details": [
+        [
+          "JWT audiences",
           "uk8s-lookout-review/uk8s-gitlab-review-mcp"
         ]
       ],
@@ -5040,7 +5494,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 692,
-      "y": 198
+      "y": 372
     },
     {
       "details": [],
@@ -5066,7 +5520,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 198
+      "y": 372
     },
     {
       "details": [],
@@ -5092,7 +5546,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 238
+      "y": 412
     },
     {
       "details": [],
@@ -5118,7 +5572,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 278
+      "y": 452
     },
     {
       "details": [],
@@ -5144,7 +5598,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 318
+      "y": 492
     },
     {
       "details": [],
@@ -5170,7 +5624,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 358
+      "y": 532
     },
     {
       "details": [],
@@ -5196,7 +5650,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 398
+      "y": 572
     },
     {
       "details": [],
@@ -5222,7 +5676,7 @@
       "team": "uk8s-lookout-review",
       "traffic": null,
       "x": 828,
-      "y": 438
+      "y": 612
     },
     {
       "details": [],
@@ -5337,7 +5791,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 692,
-      "y": 492
+      "y": 666
     },
     {
       "details": [],
@@ -5363,7 +5817,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 492
+      "y": 666
     },
     {
       "details": [],
@@ -5389,7 +5843,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 532
+      "y": 706
     },
     {
       "details": [],
@@ -5415,7 +5869,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 572
+      "y": 746
     },
     {
       "details": [],
@@ -5441,7 +5895,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 612
+      "y": 786
     },
     {
       "details": [
@@ -5477,7 +5931,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 692,
-      "y": 666
+      "y": 840
     },
     {
       "details": [],
@@ -5503,7 +5957,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 666
+      "y": 840
     },
     {
       "details": [],
@@ -5529,7 +5983,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 706
+      "y": 880
     },
     {
       "details": [],
@@ -5555,7 +6009,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 746
+      "y": 920
     },
     {
       "details": [],
@@ -5581,7 +6035,7 @@
       "team": "uk8s-overseer-health",
       "traffic": null,
       "x": 828,
-      "y": 786
+      "y": 960
     },
     {
       "details": [],
@@ -5797,7 +6251,7 @@
       "team": "uk8s-release-notes",
       "traffic": null,
       "x": 692,
-      "y": 840
+      "y": 1014
     },
     {
       "details": [],
@@ -5823,7 +6277,7 @@
       "team": "uk8s-release-notes",
       "traffic": null,
       "x": 828,
-      "y": 840
+      "y": 1014
     },
     {
       "details": [],
@@ -5849,7 +6303,7 @@
       "team": "uk8s-release-notes",
       "traffic": null,
       "x": 828,
-      "y": 880
+      "y": 1054
     },
     {
       "details": [],
@@ -6013,7 +6467,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 692,
-      "y": 934
+      "y": 1108
     },
     {
       "details": [],
@@ -6039,7 +6493,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 934
+      "y": 1108
     },
     {
       "details": [],
@@ -6065,7 +6519,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 974
+      "y": 1148
     },
     {
       "details": [],
@@ -6091,7 +6545,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1014
+      "y": 1188
     },
     {
       "details": [],
@@ -6117,7 +6571,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1054
+      "y": 1228
     },
     {
       "details": [],
@@ -6143,7 +6597,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1094
+      "y": 1268
     },
     {
       "details": [],
@@ -6169,7 +6623,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1134
+      "y": 1308
     },
     {
       "details": [
@@ -6210,7 +6664,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 692,
-      "y": 1188
+      "y": 1362
     },
     {
       "details": [],
@@ -6236,7 +6690,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1228
+      "y": 1402
     },
     {
       "details": [],
@@ -6262,7 +6716,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1268
+      "y": 1442
     },
     {
       "details": [],
@@ -6288,7 +6742,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1308
+      "y": 1482
     },
     {
       "details": [],
@@ -6314,7 +6768,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1348
+      "y": 1522
     },
     {
       "details": [],
@@ -6340,7 +6794,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1388
+      "y": 1562
     },
     {
       "details": [],
@@ -6366,7 +6820,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1428
+      "y": 1602
     },
     {
       "details": [],
@@ -6516,7 +6970,7 @@
       "team": "uk8s-support-triage",
       "traffic": null,
       "x": 692,
-      "y": 1482
+      "y": 1656
     },
     {
       "details": [],
@@ -6542,7 +6996,7 @@
       "team": "uk8s-support-triage",
       "traffic": null,
       "x": 828,
-      "y": 1482
+      "y": 1656
     },
     {
       "details": [],
@@ -6568,7 +7022,7 @@
       "team": "uk8s-support-triage",
       "traffic": null,
       "x": 828,
-      "y": 1522
+      "y": 1696
     },
     {
       "details": [],
@@ -6594,7 +7048,7 @@
       "team": "uk8s-support-triage",
       "traffic": null,
       "x": 828,
-      "y": 1562
+      "y": 1736
     },
     {
       "details": [],
@@ -6704,7 +7158,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 692,
-      "y": 1616
+      "y": 1790
     },
     {
       "details": [],
@@ -6730,7 +7184,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 828,
-      "y": 1616
+      "y": 1790
     },
     {
       "details": [],
@@ -6756,7 +7210,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 828,
-      "y": 1656
+      "y": 1830
     },
     {
       "details": [],
@@ -6782,7 +7236,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 828,
-      "y": 1696
+      "y": 1870
     },
     {
       "details": [
@@ -6818,7 +7272,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 692,
-      "y": 1750
+      "y": 1924
     },
     {
       "details": [],
@@ -6844,7 +7298,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 828,
-      "y": 1750
+      "y": 1924
     },
     {
       "details": [],
@@ -6870,7 +7324,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 828,
-      "y": 1790
+      "y": 1964
     },
     {
       "details": [],
@@ -6896,7 +7350,7 @@
       "team": "uk8s-warden-completion",
       "traffic": null,
       "x": 828,
-      "y": 1830
+      "y": 2004
     },
     {
       "details": [],
@@ -7080,7 +7534,7 @@
       "team": "uk8s-sentinel-investigator",
       "traffic": null,
       "x": 828,
-      "y": 1188
+      "y": 1362
     },
     {
       "details": [

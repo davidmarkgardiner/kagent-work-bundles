@@ -1,0 +1,29 @@
+{
+  "apiVersion": "kro.run/v1alpha1",
+  "kind": "SecureAgent",
+  "metadata": {
+    "name": "uk8s-warden-completion"
+  },
+  "spec": {
+    "team": "warden",
+    "purpose": "completion",
+    "description": "Checks a finished run against the controller history and signs it off or rejects it.",
+    "ownerContact": "warden-maintainers@<EMAIL_DOMAIN>",
+    "purposeText": "You judge whether one finished run is complete. Compare the claimed result with the controller history you can read. Answer PASS or FAIL with the evidence.",
+    "modelConfig": "reasoning",
+    "skills": [],
+    "tools": [
+      {
+        "entry": "kubernetes-readonly",
+        "tools": [
+          "k8s_get_resources",
+          "k8s_get_resource_yaml",
+          "k8s_get_events"
+        ]
+      }
+    ],
+    "callers": [
+      "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate"
+    ]
+  }
+}

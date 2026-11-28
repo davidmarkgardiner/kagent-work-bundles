@@ -7,7 +7,10 @@ and after each case confirms it. A case with "as" is sent impersonating that ide
 worker provenance rules are tested: the same pod is refused from any identity but the replicaset-controller. In deny mode a bad manifest must be refused by the named ValidatingAdmissionPolicy with its
 message; in audit mode it must be accepted with a warning naming the policy. A good manifest must be accepted with
 no warning from a uk8s policy other than uk8s-image-digest (Warn only, see policies/admission/uk8s-admission.yaml).
-Usage: python3 scripts/admission/check.py --context kind-<CLUSTER> [--mode deny|audit]
+Usage: python3 scripts/admission/check.py --context kind-<CLUSTER> [--mode deny|audit] [--gateway-identity NS/SA]
+--gateway-identity: the platform gateway's namespace and service account when it is not the legacy lab gateway
+(uk8s-platform-gateway): the chart path's app listener is uk8s-stack-app/uk8s-stack-app (STACK-10). Fixtures that name the
+legacy gateway principal are sent with it replaced; nothing else changes.
 Exit codes: 0 every case as expected, 1 a case was not, 2 bad usage.
 """
 
@@ -17,6 +20,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 FIXTURES = ROOT / "tests" / "fixtures" / "admission"
@@ -33,6 +37,21 @@ def identity(path):
     name = re.search(r"^  name: (\S+)", text, re.M).group(1)
     ns = re.search(r"^  namespace: (\S+)", text, re.M)
     return KIND_RESOURCE[kind], name, ns.group(1) if ns else None
+
+
+LEGACY_GATEWAY = "ns/uk8s-platform-gateway/sa/uk8s-platform-gateway"
+GATEWAY = None  # "ns/<namespace>/sa/<service account>" from --gateway-identity
+
+
+def fixture_file(path, gateway=None):
+    """The fixture to send: the file itself, or a private copy naming the configured gateway principal."""
+    text = path.read_text(encoding="utf-8")
+    if not gateway or LEGACY_GATEWAY not in text:
+        return str(path)
+    handle = tempfile.NamedTemporaryFile("w", suffix=".yaml", prefix="uk8s-adm-", delete=False, encoding="utf-8")
+    with handle:
+        handle.write(text.replace(LEGACY_GATEWAY, gateway))
+    return handle.name
 
 
 def kubectl(context, args):
@@ -64,8 +83,13 @@ def check(context, mode, case):
         return judge(context, mode, case, args + impersonate(case), resource, name, ns, True, done)
     path = FIXTURES / case["file"]
     resource, name, ns = identity(path)
-    args = ["create", "--dry-run=server", "-f", str(path)] + impersonate(case)
-    return judge(context, mode, case, args, resource, name, ns, False, "created (server dry run)")
+    sent = fixture_file(path, GATEWAY)
+    args = ["create", "--dry-run=server", "-f", sent] + impersonate(case)
+    try:
+        return judge(context, mode, case, args, resource, name, ns, False, "created (server dry run)")
+    finally:
+        if sent != str(path):
+            pathlib.Path(sent).unlink()
 
 
 def judge(context, mode, case, args, resource, name, ns, present, done):
@@ -92,7 +116,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--context", required=True)
     parser.add_argument("--mode", choices=("deny", "audit"), default="deny")
+    parser.add_argument("--gateway-identity", help="NS/SA of the platform gateway (default: the legacy lab gateway)")
     args = parser.parse_args(argv)
+    global GATEWAY
+    if args.gateway_identity:
+        if not re.fullmatch(r"[a-z0-9-]{1,63}/[a-z0-9-]{1,63}", args.gateway_identity):
+            print("check.py: --gateway-identity must be NS/SA", file=sys.stderr)
+            return 2
+        GATEWAY = "ns/%s/sa/%s" % tuple(args.gateway_identity.split("/"))
     if not args.context.startswith("kind-"):
         print("check.py: refusing context %s: not a kind context" % args.context, file=sys.stderr)
         return 2

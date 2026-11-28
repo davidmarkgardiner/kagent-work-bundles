@@ -124,7 +124,11 @@ spec:
     host: kagent-controller.kagent.svc.cluster.local
     port: 8083
 ---
+{{- if .Values.hardening.controllerMtls }}
+{{ include "stack.route" (dict "root" . "name" "uk8s-stack-test-agent" "path" "/agents/kagent/uk8s-stack-test-agent/" "service" (dict "name" "kagent-controller" "namespace" "kagent" "port" 8083)) }}
+{{- else }}
 {{ include "stack.route" (dict "root" . "name" "uk8s-stack-test-agent" "path" "/agents/kagent/uk8s-stack-test-agent/") }}
+{{- end }}
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy

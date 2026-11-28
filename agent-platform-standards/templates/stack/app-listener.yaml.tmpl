@@ -39,7 +39,25 @@ spec:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: <APP_GATEWAY_TLS_SECRET>
+            name: <APP_GATEWAY_TLS_SECRET_NAME>
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              uk8s.io/secure-agent: "true"
+    # Per-server tool hosts (<server>.<PUBLIC_AGENT_HOST>, STACK-14): kagent holds one actor credential per URL host, so
+    # an agent with two catalog tool entries calls each on its own host. Same port, certificate (wildcard SAN) and
+    # namespace selector; only tool routes declare these names.
+    - name: https-tools
+      hostname: "*.<PUBLIC_AGENT_HOST>"
+      port: <AGENT_LISTENER_PORT>
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: <APP_GATEWAY_TLS_SECRET_NAME>
       allowedRoutes:
         namespaces:
           from: Selector

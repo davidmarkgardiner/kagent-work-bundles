@@ -19,6 +19,24 @@ import tempfile
 from pathlib import Path
 
 PLACEHOLDER = re.compile(r"<([A-Z][A-Z0-9_]*)>")
+# Keys that hold the NAME of a Kubernetes Secret end in _SECRET_NAME (a public scanner read KEY_SECRET=value as a
+# secret). The old spellings are read for one release with a deprecation note on stderr; the new key wins when both are set.
+DEPRECATED_KEYS = {
+    "APP_GATEWAY_TLS_SECRET": "APP_GATEWAY_TLS_SECRET_NAME",
+    "PUBLIC_AGENT_TLS_SECRET": "PUBLIC_AGENT_TLS_SECRET_NAME",
+    "AGENT_LISTENER_CA_SECRET": "AGENT_LISTENER_CA_SECRET_NAME",
+    "GITLAB_TOKEN_SECRET": "GITLAB_TOKEN_SECRET_NAME",
+}
+
+
+def migrate_keys(settings, source="settings"):
+    """Map each deprecated *_SECRET key to its *_SECRET_NAME spelling (one release of backward compatibility)."""
+    for old, new in DEPRECATED_KEYS.items():
+        if old in settings:
+            print(f"helpers.py: deprecated key {old} in {source}; rename it to {new} (the old key is read until the "
+                  "next release)", file=sys.stderr)
+            settings.setdefault(new, settings.pop(old))
+    return settings
 
 
 def load(path):
@@ -30,7 +48,7 @@ def load(path):
                 if line and not line.startswith("#") and "=" in line:
                     key, _, value = line.partition("=")
                     settings[key.strip()] = value.strip()
-    return settings
+    return migrate_keys(settings, path or "settings")
 
 
 def pairs(items):
@@ -67,7 +85,7 @@ def main(argv):
         print(" ".join(bad))
         return 0
     if command == "render":
-        settings = {**load(args[1]), **pairs(args[2:])}
+        settings = {**load(args[1]), **migrate_keys(pairs(args[2:]), "arguments")}
         with open(args[0], encoding="utf-8") as handle:
             lines = handle.read().splitlines(keepends=True)
         out, missing = [], set()

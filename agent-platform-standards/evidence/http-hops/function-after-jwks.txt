@@ -1,0 +1,14 @@
+PASS         FN-assay-task                          allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-assay-own-tool-call                 legitimate path refused: 0 not-at-gateway
+PASS         FN-guard-task                          allowed: 200 TASK_STATE_COMPLETED
+PASS         FN-lookout-task                        allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-lookout-own-tool-call               legitimate path refused: 0 not-at-gateway
+PASS         FN-overseer-task                       allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-overseer-own-tool-call              legitimate path refused: 0 not-at-gateway
+PASS         FN-hello-task                          allowed: 200 TASK_STATE_COMPLETED
+PASS         FN-sentinel-task                       allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-sentinel-own-tool-call              legitimate path refused: 0 not-at-gateway
+PASS         FN-warden-task                         allowed: 200 TASK_STATE_COMPLETED
+FAIL         FN-warden-own-tool-call                legitimate path refused: 0 not-at-gateway
+function: PASS 7, FAIL 5, INCONCLUSIVE 0, SKIPPED 0
+[exit 1]

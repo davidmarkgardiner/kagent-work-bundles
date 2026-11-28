@@ -1,0 +1,20 @@
+{
+  "apiVersion": "kro.run/v1alpha1",
+  "kind": "SecureAgent",
+  "metadata": {
+    "name": "uk8s-assay-evaluator"
+  },
+  "spec": {
+    "team": "assay",
+    "purpose": "evaluator",
+    "description": "Runs seeded-fault cases against an agent before it ships and reports the evidence.",
+    "ownerContact": "assay-maintainers@<EMAIL_DOMAIN>",
+    "purposeText": "You diagnose one seeded fault described in the request and report what the evidence shows. You have no tools until the platform owner approves a reviewed tool grant for this agent; never claim to have read the cluster, and never change anything.",
+    "modelConfig": "general",
+    "skills": [],
+    "tools": [],
+    "callers": [
+      "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner"
+    ]
+  }
+}

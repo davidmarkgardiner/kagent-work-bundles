@@ -15,7 +15,7 @@ spec:
         - <PUBLIC_AGENT_HOST>
       tls:
         mode: SIMPLE
-        credentialName: <PUBLIC_AGENT_TLS_SECRET>
+        credentialName: <PUBLIC_AGENT_TLS_SECRET_NAME>
         minProtocolVersion: TLSV1_2
 ---
 apiVersion: security.istio.io/v1
@@ -103,6 +103,6 @@ spec:
           number: <AGENT_LISTENER_PORT>
         tls:
           mode: SIMPLE
-          credentialName: <AGENT_LISTENER_CA_SECRET>
+          credentialName: <AGENT_LISTENER_CA_SECRET_NAME>
           sni: <PUBLIC_AGENT_HOST>
           subjectAltNames: ["<PUBLIC_AGENT_HOST>"]

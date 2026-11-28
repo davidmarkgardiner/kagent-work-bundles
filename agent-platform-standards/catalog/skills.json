@@ -6,5 +6,13 @@
       "oci": "<SKILLS_OCI_REPOSITORY>@sha256:c8c1df3224bb25f50d4a6b5439a66f772aab0f4b2db01b75a7fb8754189cebbb",
       "path": "skills/uk8s-cluster-health-triage"
     }
+  },
+  "uk8s-merge-request-review": {
+    "reviewed": true,
+    "reviewEvidence": "evidence/team-complete.md",
+    "source": {
+      "oci": "<SKILLS_OCI_REPOSITORY>@sha256:c8c1df3224bb25f50d4a6b5439a66f772aab0f4b2db01b75a7fb8754189cebbb",
+      "path": "skills/uk8s-merge-request-review"
+    }
   }
 }

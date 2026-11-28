@@ -36,6 +36,17 @@
     {
       "namespace": "uk8s-lookout-review",
       "agent": "uk8s-lookout-review-agent",
+      "server": "uk8s-k8s-reader-mcp",
+      "backend": "uk8s-k8s-reader-mcp",
+      "server_namespace": "uk8s-tools-k8s",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-lookout-review/uk8s-lookout-review-agent",
+      "tools": [
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-lookout-review",
+      "agent": "uk8s-lookout-review-agent",
       "server": "uk8s-gitlab-reader-mcp",
       "backend": "uk8s-gitlab-reader-mcp",
       "server_namespace": "uk8s-tools-gitlab",

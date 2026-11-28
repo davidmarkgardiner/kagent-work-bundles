@@ -50,6 +50,51 @@ class RefuseTests(unittest.TestCase):
         out = self.run_refuse('positive_control "valid" ok', 'refuse "no tools" "x" ok')
         self.assertIn("FAIL not refused: no tools", out)
 
+    ID = "uk8s-secure-agent-identity: metadata.name must be uk8s-<team>-<purpose>"
+    GM = "uk8s-grant-matrix: uk8s-platform-hello-two is not in the reviewed grant matrix"
+
+    def run_any(self, output, wants=None, control="ok"):
+        wants = wants or [self.ID, self.GM]
+        quoted = " ".join("'" + w + "'" for w in wants)
+        script = (f'source "{CHECKS}"; ok() {{ return 0; }}; bad() {{ printf "%s\\n" "$1"; return 1; }}\n'
+                  f'positive_control "valid" {control}\nrefuse_any "dup" {len(wants)} {quoted} bad "$OUT"\n'
+                  'echo "failures=$failures"')
+        return bash(script, env={"OUT": output}).stdout
+
+    def test_refuse_any_accepts_either_policy_with_its_attribution(self):
+        for policy, text in (("uk8s-secure-agent-identity", self.ID), ("uk8s-grant-matrix", self.GM)):
+            out = self.run_any(f"denied: ValidatingAdmissionPolicy '{policy}' with binding '{policy}' denied request: {text}")
+            self.assertIn(f"PASS refused: dup ({text})", out)
+            self.assertIn("failures=0", out)
+
+    def test_refuse_any_needs_the_text_and_the_attribution_of_the_same_policy(self):
+        # The grant matrix's text attributed to the identity policy (or the reverse) is not a match.
+        out = self.run_any(f"ValidatingAdmissionPolicy 'uk8s-secure-agent-identity' denied request: {self.GM}")
+        self.assertIn("FAIL refused for another reason: dup", out)
+        # A third policy, an unrelated error and an acceptance are all failures.
+        out = self.run_any("ValidatingAdmissionPolicy 'uk8s-pod-baseline' denied request: uk8s-pod-baseline: no")
+        self.assertIn("FAIL refused for another reason: dup", out)
+        out = self.run_any("connection refused")
+        self.assertIn("FAIL refused for another reason: dup", out)
+        out = bash(f'source "{CHECKS}"; ok() {{ return 0; }}; positive_control v ok; refuse_any dup 1 \'{self.ID}\' ok; '
+                   'echo "failures=$failures"').stdout
+        self.assertIn("FAIL not refused: dup", out)
+
+    def test_refuse_any_rejects_texts_that_do_not_name_a_policy(self):
+        out = self.run_any(f"ValidatingAdmissionPolicy 'uk8s-grant-matrix' denied request: {self.GM}",
+                           wants=["is not in the reviewed grant matrix", self.GM])
+        self.assertIn("FAIL refuse_any: expected text does not name its policy", out)
+
+    def test_refuse_any_without_a_control_is_not_attributable(self):
+        out = self.run_any(f"ValidatingAdmissionPolicy 'uk8s-grant-matrix' denied request: {self.GM}", control="bad down")
+        self.assertIn("FAIL refusal not attributable", out)
+
+    def test_prove_duplicate_check_names_both_policies(self):
+        text = (ROOT / "scripts" / "kro" / "prove.sh").read_text(encoding="utf-8")
+        self.assertIn('refuse_any "second agent with the same team and purpose (same derived audience)" 2', text)
+        self.assertIn(self.ID, text)
+        self.assertIn(self.GM, text)
+
     def test_refused_after_needs_its_control(self):
         out = bash(f'source "{CHECKS}"; refused_after "other audience" "000 timeout" "200 TASK_STATE_COMPLETED" '
                    f'"403 authorization-failed" "403 authorization-failed"; refused_after "b" "200 ok" "200 ok" '

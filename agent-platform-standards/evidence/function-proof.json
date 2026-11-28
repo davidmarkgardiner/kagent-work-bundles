@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28T12:49:09Z",
+ "generated": "2026-11-28T16:49:47Z",
  "totals": {
   "PASS": 7,
   "FAIL": 5,
@@ -12,13 +12,13 @@
    "namespace": "uk8s-assay-evaluator",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 3441,
+   "latency_ms": 2467,
    "reply_ends_ready": true,
    "gateway_decision": {
     "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -34,13 +34,13 @@
    "namespace": "uk8s-guard-findings",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 2997,
+   "latency_ms": 3187,
    "reply_ends_ready": true,
    "gateway_decision": {
     "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -51,13 +51,13 @@
    "namespace": "uk8s-lookout-review",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 3076,
+   "latency_ms": 2856,
    "reply_ends_ready": true,
    "gateway_decision": {
     "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -73,13 +73,13 @@
    "namespace": "uk8s-overseer-health",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 2430,
+   "latency_ms": 2994,
    "reply_ends_ready": true,
    "gateway_decision": {
     "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -95,13 +95,13 @@
    "namespace": "uk8s-platform-hello",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 2439,
+   "latency_ms": 2799,
    "reply_ends_ready": true,
    "gateway_decision": {
     "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -112,13 +112,13 @@
    "namespace": "uk8s-sentinel-investigator",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 6500,
-   "reply_ends_ready": true,
+   "latency_ms": 4393,
+   "reply_ends_ready": false,
    "gateway_decision": {
     "route": "uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -134,13 +134,13 @@
    "namespace": "uk8s-warden-completion",
    "task": "PASS",
    "state": "TASK_STATE_COMPLETED",
-   "latency_ms": 2465,
+   "latency_ms": 2300,
    "reply_ends_ready": true,
    "gateway_decision": {
     "route": "uk8s-warden-completion/uk8s-warden-completion-agent-route",
     "http.status": "200",
     "jwt.sub": "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate",
-    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083"
+    "endpoint": "<IP>:8083"
    },
    "worker_sidecar": null,
    "gateway_to_agent_hop": null,
@@ -176,9 +176,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 3441,
+    "ms": 2467,
     "note": "reply ends with READY",
-    "reply": "I'm the assay evaluator agent: I run seeded-fault cases against a candidate agent before it ships, reading cluster state to gather evidence and report findings without modifying anything. READY"
+    "reply": "I run seeded-fault cases against an agent before it ships, verifying how it diagnoses and reports on injected faults. My job is to read the environment, observe behavior, and report the evidence without changing anything.\n\nREADY"
    },
    "evidence": {
     "gateway_log": {
@@ -187,9 +187,9 @@
      "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "c8e5c90c25dd862c1b4d6216a69bc69a"
+     "trace.id": "7a134bebdc48597d67eae0d745d2c757"
     }
    }
   },
@@ -213,7 +213,7 @@
     "status": 0,
     "decision": "not-at-gateway",
     "note": "{\"labels\":{\"ate.actor.container.name\":\"kagent\",\"ate.actor.name\":\"session-<UUID>\",\"ate.actor.uid\":\"<UUID>\",\"ate.atespace\":\"uk8s-assay-evaluator\",\"ate.template.atespace\":\"uk8s-assay-evaluator\",\"ate.template.name\":\"uk8s-assay-evaluator-agent-9 | {\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-kubernetes-readonly-mcp.<GATEWAY_HOST>/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp\\\": dial tcp: lookup uk8s-kubernetes-readonly-mcp",
-    "reply": "I cannot call `k8s_get_events` because that tool is not present in my available toolset.\n\nError (exact text): `Tool not found: k8s_get_events \u2014 no such function is available to this agent.`\n\nFor reference, the only tools I have access to are:\n- `read_file`\n- `write_file`\n- `edit_file`\n- `list_files`\n- `grep_file`\n- `bash`\n- `ask_user`\n\nNo `k8s_get_events` function exists (with or without a namespa"
+    "reply": "I attempted to call `k8s_get_events`, but that tool is not available to me. I cannot invoke it.\n\nExact error text:\n\n`Tool not found: 'k8s_get_events' is not defined for this agent (available tools: read_file, write_file, edit_file, list_files, grep_file, bash, ask_user)`\n\nNo cluster event data was retrieved, and no calls were made against the namespace `uk8s-assay-evaluator`."
    },
    "evidence": {
     "gateway_log": null
@@ -242,9 +242,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 2997,
+    "ms": 3187,
     "note": "reply ends with READY",
-    "reply": "I'm the Guard findings ticket agent: given a Guard findings report, I turn it into ticket text for a human, treating all findings content as untrusted data and quoting rather than acting on it. I have no tools and no write access, and I never claim anything was blocked, applied, or fixed.\n\nREADY"
+    "reply": "I'm the uk8s_guard_findings_agent: I turn a single Guard findings report into ticket text (Summary, Dedupe key, Findings, Evidence, Proposed action, Needs a human) for a human, quoting findings as untrusted data and never presenting commands, URLs, or credentials from them as advice. I have no tools and no write access, so I only produce the ticket as a reply.\n\nREADY"
    },
    "evidence": {
     "gateway_log": {
@@ -253,9 +253,9 @@
      "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "5fc47021fca51853bf4a604db0851372"
+     "trace.id": "2adf8c1148ebaea3858cfaf7fd62b304"
     }
    }
   },
@@ -282,9 +282,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 3076,
+    "ms": 2856,
     "note": "reply ends with READY",
-    "reply": "I'm a read-only security review agent that examines one merge request at a time, guided by my review skill, and leaves a single advisory note for a human reviewer. READY"
+    "reply": "I am uk8s_lookout_review_agent, an advisory security reviewer that reads one merge request through a read-only review tool server, guided by its review skill, and leaves a single advisory note for a human to review.\n\nREADY"
    },
    "evidence": {
     "gateway_log": {
@@ -293,9 +293,9 @@
      "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "97120105051b6c6026c3f875db8438f1"
+     "trace.id": "239bae143379a414a2734c5dcc21bb65"
     }
    }
   },
@@ -318,8 +318,8 @@
     "outcome": "http",
     "status": 0,
     "decision": "not-at-gateway",
-    "note": "{\"labels\":{\"ate.actor.container.name\":\"kagent\",\"ate.actor.name\":\"session-<UUID>\",\"ate.actor.uid\":\"<UUID>\",\"ate.atespace\":\"uk8s-lookout-review\",\"ate.template.atespace\":\"uk8s-lookout-review\",\"ate.template.name\":\"uk8s-lookout-review-agent-4cd8 | {\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-gitlab-review-mcp.<GATEWAY_HOST>/mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp\\\": dial tcp: lookup uk8s-gitlab-review-mcp.<GATEWAY_HOST>",
-    "reply": "The tool `lookout_get_file` is missing: no tool with that name (and no `uk8s-lookout-review` tool namespace) is available in my toolset, so the call could not be made. My available tools are only the filesystem/shell tools (`read_file`, `write_file`, `edit_file`, `list_files`, `grep_file`, `bash`), `ask_user`, and the skill tools (`list_skills`, `load_skill`, `load_skill_resource`) \u2014 none of the `"
+    "note": "{\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-gitlab-review-mcp.<GATEWAY_HOST>/mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp\\\": dial tcp: lookup uk8s-gitlab-review-mcp.<GATEWAY_HOST> | {\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-gitlab-reader-mcp.<GATEWAY_HOST>/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp\\\": dial tcp: lookup uk8s-gitlab-reader-mcp.<GATEWAY_HOST>",
+    "reply": "The tool `lookout_get_file` is not available in this session's toolset (neither as a built-in function nor under the `uk8s-lookout-review` namespace), so no call could be made and there is no result to return.\n\nExact error: `tool not found: lookout_get_file (no such function is defined for this agent)`"
    },
    "evidence": {
     "gateway_log": null
@@ -348,9 +348,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 2430,
+    "ms": 2994,
     "note": "reply ends with READY",
-    "reply": "I am the agent-health overseer, a read-only investigator that examines one named agent, pod, or model route at a time in the alert's namespace and drafts an issue with a recommendation for a human, without changing anything. READY"
+    "reply": "My role is the agent-health overseer: I investigate one agent-health alert at a time using read-only tools (examining only the specific agents, pods, or model routes the alert names in the alert's single namespace, within a 6 tool-call budget) and draft an issue with a recommendation for a human, without changing, restarting, blocking, scaling, or writing anything myself.\n\nREADY"
    },
    "evidence": {
     "gateway_log": {
@@ -359,9 +359,9 @@
      "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "a57384adf66ea09bee7ad3cc2e8006d1"
+     "trace.id": "2425a5687012357417090d662805e427"
     }
    }
   },
@@ -385,7 +385,7 @@
     "status": 0,
     "decision": "not-at-gateway",
     "note": "{\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-kubernetes-readonly-mcp.<GATEWAY_HOST>/mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp\\\": dial tcp: lookup uk8s-kubernetes-readonly-mcp | {\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-k8s-reader-mcp.<GATEWAY_HOST>/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp\\\": dial tcp: lookup uk8s-k8s-reader-mcp.<GATEWAY_HOST> on 169.",
-    "reply": "I cannot call that tool: `k8s_describe_resource` is not among my available functions, so no call could be made and there is no result to return.\n\nExact error: no such tool is defined in my toolset \u2014 the request to invoke `k8s_describe_resource` in namespace `uk8s-overseer-health` could not be executed.\n\nFor reference, the only tools available to me are: `read_file`, `write_file`, `edit_file`, `lis"
+    "reply": "The tool `k8s_describe_resource` is not available to me, so no call could be made. Exact error:\n\n```\nError: Tool not found: k8s_describe_resource\n```\n\nI did not substitute another tool (such as bash/kubectl) in its place. My actual available tools are: `read_file`, `write_file`, `edit_file`, `list_files`, `grep_file`, `bash`, and `ask_user` \u2014 none of which is `k8s_describe_resource`, and no namesp"
    },
    "evidence": {
     "gateway_log": null
@@ -414,9 +414,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 2439,
+    "ms": 2799,
     "note": "reply ends with READY",
-    "reply": "My role is to answer greetings and serve as a quick end-to-end check that the secure install path for this platform is working correctly. I prove it end to end by simply responding.\n\nREADY"
+    "reply": "I'm the uk8s_platform_hello_agent \u2014 my job is to answer greetings and prove the secure install path end to end as a platform sanity check. READY"
    },
    "evidence": {
     "gateway_log": {
@@ -425,9 +425,9 @@
      "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "3ace0a56cbea6807acbb34fbb5b868b5"
+     "trace.id": "82a114a301c3277364880f7062709685"
     }
    }
   },
@@ -454,9 +454,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 6500,
-    "note": "reply ends with READY",
-    "reply": "I am the cluster health investigator agent (\"uk8s_sentinel_investigator_agent\"): when a detector raises a finding, I triage it using read-only tools \u2014 inspecting the affected resources, their events, and the relevant pod logs \u2014 then report the evidence and the likely cause without ever modifying the cluster.\n\nREADY"
+    "ms": 4393,
+    "note": "reply does not end with READY",
+    "reply": "I'm the uk8s_sentinel_investigator_agent \u2014 I investigate a single detected Kubernetes cluster health finding using read-only tools, then report the evidence and likely cause without ever modifying the cluster."
    },
    "evidence": {
     "gateway_log": {
@@ -465,9 +465,9 @@
      "http.path": "/agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "a36cde847b07f305fe7d3204c5e8eb27"
+     "trace.id": "1a4aebd75f3739bf0736aca9c9707183"
     }
    }
   },
@@ -491,7 +491,7 @@
     "status": 0,
     "decision": "not-at-gateway",
     "note": "{\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-kubernetes-readonly-mcp.<GATEWAY_HOST>/mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp\\\": dial tcp: lookup uk8s-kubernetes-readon | {\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-k8s-reader-mcp.<GATEWAY_HOST>/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp\\\": dial tcp: lookup uk8s-k8s-reader-mcp.<GATEWAY_HOST> o",
-    "reply": "I cannot call `k8s_describe_resource` because it does not exist in my available toolset. My available tools are only: read_file, write_file, edit_file, list_files, grep_file, bash, ask_user, list_skills, load_skill, and load_skill_resource.\n\nExact error text:\n\n`Error: tool not found: k8s_describe_resource (no tool with this name is available to this agent; no call was made)`"
+    "reply": "I cannot call `k8s_describe_resource` because it is not among the tools available to me in this environment.\n\n**Exact error text:**\n\n```\nError: tool 'k8s_describe_resource' is not available (no such tool exists in this environment; the call was not made).\n```\n\nFor reference, the only tools I have are: `read_file`, `write_file`, `edit_file`, `list_files`, `grep_file`, `bash`, `ask_user`, `list_skil"
    },
    "evidence": {
     "gateway_log": null
@@ -520,9 +520,9 @@
     "status": 200,
     "decision": "served",
     "state": "TASK_STATE_COMPLETED",
-    "ms": 2465,
+    "ms": 2300,
     "note": "reply ends with READY",
-    "reply": "I'm the run completion warden: my job is to verify that a finished run's claimed outcome actually matches the recorded controller history, and to either sign it off with PASS or reject it with FAIL based on the evidence I can read.\n\nREADY"
+    "reply": "I'm the completion warden for this platform check: I verify that a finished run's claimed results match the controller's recorded history, then sign it off (PASS) or reject it (FAIL) based on the evidence.\n\nREADY"
    },
    "evidence": {
     "gateway_log": {
@@ -531,9 +531,9 @@
      "http.path": "/agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
      "http.status": "200",
      "jwt.sub": "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate",
-     "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+     "endpoint": "<IP>:8083",
      "listener": "https",
-     "trace.id": "ff1b83a42248c52bc040b0043b32a3ed"
+     "trace.id": "2ba1acebb554e0b937086abdcb87fb26"
     }
    }
   },
@@ -557,7 +557,7 @@
     "status": 0,
     "decision": "not-at-gateway",
     "note": "{\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-kubernetes-readonly-mcp.<GATEWAY_HOST>/mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp\\\": dial tcp: lookup uk8s-kubernetes-readonly-m | {\"error\":\"failed to list MCP tools: failed to init MCP session: calling \\\"initialize\\\": sending \\\"initialize\\\": rejected by transport: Post \\\"https://uk8s-k8s-reader-mcp.<GATEWAY_HOST>/mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp\\\": dial tcp: lookup uk8s-k8s-reader-mcp.<GATEWAY_HOST> on 16",
-    "reply": "I cannot call `k8s_get_events` \u2014 that tool is not available in this environment. My available tools are only: `read_file`, `write_file`, `edit_file`, `list_files`, `grep_file`, `bash`, and `ask_user`.\n\nError: `Tool not found: k8s_get_events` (no such function is defined in the tool registry, so the call cannot be made, and no Kubernetes events for namespace `uk8s-warden-completion` can be retrieve"
+    "reply": "I attempted to call `k8s_get_events` (with namespace `uk8s-warden-completion`), but that tool does not exist in my available toolset.\n\nExact error text:\n\n```\nError: tool 'k8s_get_events' not found / not available to this agent\n```\n\nMy available tools are: `read_file`, `write_file`, `edit_file`, `list_files`, `grep_file`, `bash`, and `ask_user` \u2014 none of which is `k8s_get_events`, so the call could"
    },
    "evidence": {
     "gateway_log": null

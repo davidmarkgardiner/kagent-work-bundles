@@ -85,6 +85,9 @@ def validate_entry(kind, name, item, resolved):
         require(item["readOnly"] is True and item["egressClass"] in
                 ("none", "kubernetes-api", "gitlab-https"), f"{name}: active tools must be read-only and declare a supported egress class")
         require(exact(item["image"], r"[a-zA-Z0-9._:/-]+@" + DIGEST), f"{name}: tool image must be digest-pinned")
+        # STACK-14: an entry whose server needs private settings (GitLab: its URL, egress address and a token Secret)
+        # is deployed and readiness-tested only where those settings exist; elsewhere it is skipped cleanly.
+        require(item.get("requiresSettings", "") in ("", "gitlab"), f"{name}: unknown requiresSettings")
     else:
         require(item["provider"] == "OpenAI", f"{name}: expected OpenAI-compatible gateway protocol")
         require(exact(item["model"], r"[\w./:-]+") or (not resolved and item["model"] == "<MODEL_NAME>"),
@@ -173,8 +176,9 @@ def admission(entries, matrix, settings):
          "g.tools.all(t, !t.contains('*') && t in variables.matrix['entry.tools.' + g.entry + '.tools'].split(',') && "
          "t in variables.matrix[variables.agent + '.server.' + variables.matrix['entry.tools.' + g.entry + '.server']].split(',')))",
          "every tool must exist in the reviewed catalog entry and the agent's grant matrix"),
-        (f"variables.catalogTools.exists(g, g.entry == '{PROBE_ENTRY}' && '{PROBE_TOOL}' in g.tools)",
-         "the reviewed read-only self-test tool must be granted"),
+        # A toolless agent takes the model-only self-test; an agent with any tool must take the tool challenge.
+        (f"size(variables.catalogTools) == 0 || variables.catalogTools.exists(g, g.entry == '{PROBE_ENTRY}' && '{PROBE_TOOL}' in g.tools)",
+         "the reviewed read-only self-test tool must be granted to an agent with tools"),
         # A legacy instance (no modelConfig yet) may take its catalog form once, during scripts/catalog/migrate.sh; the
         # self-test then runs under the catalog graph before it is Ready (STACK-08).
         ("oldObject == null || !has(oldObject.spec.modelConfig) || (oldObject.spec.purposeText == object.spec.purposeText && "
@@ -245,7 +249,8 @@ def agent_graph(entries, settings):
         "purposeText": 'string | required=true minLength=1 maxLength=4096',
         "modelConfig": 'CatalogName | required=true',
         "skills": '[]CatalogName | default=[] maxItems=8 listType=set',
-        "tools": '[]ToolGrant | required=true minItems=1 maxItems=8 listType=map listMapKey=entry',
+        # [] is a toolless agent (hello, Guard): it gets the model-only self-test (tools/catalog/self_test.py, STACK-08).
+        "tools": '[]ToolGrant | required=true maxItems=8 listType=map listMapKey=entry',
         "enabled": 'boolean | default=true',
     })
     graph_resources = graph["spec"]["resources"]
@@ -328,9 +333,23 @@ def agent_graph(entries, settings):
     add_self_test(graph, entries["tools"][PROBE_ENTRY], settings)
     single_tool_host(templates, settings, server_map)
     private_ca_jwks(graph, settings)
+    if settings.get("CONTROLLER_MTLS") == "true":
+        controller_mtls_route(graph)
     # Fill structured strings before serialization: settings cannot inject new YAML fields.
     graph = fill(graph, settings)
     return graph
+
+
+def controller_mtls_route(graph):
+    """STACK-16 (CONTROLLER_MTLS=true, from the release's hardening.controllerMtls): the agent route names the kagent
+    controller Service, with one ReferenceGrant per agent namespace in the kagent namespace, so the app listener's
+    Istio integration originates mutual TLS to the controller's sidecar (it does so only to a Service it can see, not
+    to a static host). The same transform as the lab's http-hops a2a step (scripts/http-hops/render.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("http_hops_render", ROOT / "scripts/http-hops/render.py")
+    hops = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hops)
+    hops.secure_agent(graph, False, True)
 
 
 def single_tool_host(templates, settings, server_map):
@@ -351,8 +370,20 @@ def single_tool_host(templates, settings, server_map):
     server = server_map + "[grant.entry]"
     path = '"/mcp/uk8s-" + schema.spec.team + "-" + schema.spec.purpose + "/" + ' + server
     literal = json.dumps(origin_url) + " + " + path
-    per_server = '"https://" + ' + server + ' + ".uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>" + ' + path
+    # STACK-14: several entries (Lookout: the self-test probe and GitLab) each get their own host on the app listener's
+    # port, <server>.uk8s-<ENV>.<suffix>:<port>, so kagent holds one actor credential per host and does not refuse the
+    # agent. The app listener serves these names on its https-tools listener (*.uk8s-<ENV>.<suffix>, same port and CA,
+    # templates/stack/app-listener.yaml.tmpl), its certificate carries the wildcard name and the tool route declares the
+    # per-server host beside the literal one (below).
+    port = urlsplit(origin_url).port
+    per_server = ('"https://" + ' + server + ' + ".uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>' + (":%d" % port if port else "")
+                  + '" + ' + path)
     spec["url"] = expr("size(schema.spec.tools) == 1 ? " + literal + " : " + per_server)
+    route = templates["toolRoutes"]["spec"]
+    require(route["hostnames"] == ["uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"] and len(route["parentRefs"]) == 1,
+            "base tool route changed")
+    route["hostnames"].append(expr(server + ' + ".uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"'))
+    route["parentRefs"].append(dict(route["parentRefs"][0], sectionName="https-tools"))
 
 
 def insert_early(graph, node):
@@ -521,7 +552,9 @@ def add_self_test(graph, tool, settings):
                {"name": "proof-code", "configMap": {"name": expr("proofCode.metadata.name")}}]
     agent_url = origin_url + '/agents/' + namespace + '/' + expr("agent.metadata.name") + '/'
     environment = [{"name": "PROBE_NAMESPACE", "value": namespace},
-                   {"name": "PROBE_AGENT_URL", "value": agent_url}]
+                   {"name": "PROBE_AGENT_URL", "value": agent_url},
+                   # A toolless agent cannot read the challenge ConfigMap: it proves the A2A route and its model call.
+                   {"name": "PROBE_MODE", "value": expr('size(schema.spec.tools) == 0 ? "model" : "tool"')}]
     if ca := settings.get("SELF_TEST_CA_CONFIGMAP"):
         mounts.append({"name": "gateway-ca", "mountPath": "/var/run/gateway", "readOnly": True})
         volumes.append({"name": "gateway-ca", "configMap": {"name": ca}})
@@ -567,7 +600,7 @@ def render_request(instance, entries, matrix, settings):
     spec = instance["spec"]
     require(spec["modelConfig"] in entries["models"], "unknown catalog model")
     require(all(name in entries["skills"] for name in spec.get("skills", [])), "unknown catalog skill")
-    require(any(g["entry"] == PROBE_ENTRY and PROBE_TOOL in g["tools"] for g in spec["tools"]),
+    require(not spec["tools"] or any(g["entry"] == PROBE_ENTRY and PROBE_TOOL in g["tools"] for g in spec["tools"]),
             "missing reviewed self-test tool grant")
     approved = []
     for requested in spec["tools"]:
@@ -589,6 +622,8 @@ def main():
     parser.add_argument("--catalog", type=Path, default=ROOT / "catalog")
     parser.add_argument("--matrix", type=Path, default=grant_matrix.MATRIX)
     parser.add_argument("--settings", type=Path)
+    parser.add_argument("--include", action="append", default=[], metavar="ENTRY",
+                        help="helm-values: also emit this entry that requires private settings (it is deployed)")
     args = parser.parse_args()
     try:
         settings = grant_matrix.settings_file(args.settings) if args.settings else None
@@ -600,9 +635,13 @@ def main():
             print(f"catalog validated ({sum(map(len, entries.values()))} reviewed entries)")
             return 0
         if args.command == "helm-values":
+            # Entries that require private settings are left out unless included (deployed), so a fresh stack
+            # without them still passes helm test (STACK-14).
+            require(all(name in entries["tools"] for name in args.include), "unknown --include entry")
             output = {"catalogTools": [
                 {"name": name, **{key: item[key] for key in ("server", "namespace", "tools", "readOnly", "image")}}
                 for name, item in entries["tools"].items()
+                if not item.get("requiresSettings") or name in args.include
             ]}
         else:
             require(settings is not None, f"{args.command} requires --settings")

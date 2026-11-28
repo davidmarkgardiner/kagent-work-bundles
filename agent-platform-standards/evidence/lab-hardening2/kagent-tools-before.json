@@ -1,0 +1,243 @@
+{
+  "phase": "before",
+  "generated": "2026-11-28T17:49:13Z",
+  "can_i": [
+    {
+      "verb": "impersonate",
+      "resource": "users",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "groups",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "serviceaccounts",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "userextras/scopes",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "impersonate",
+      "resource": "uids",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "escalate",
+      "resource": "clusterroles",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "bind",
+      "resource": "clusterroles",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "clusterrolebindings",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "rolebindings",
+      "scope": "-n kube-system",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "approve",
+      "resource": "certificatesigningrequests.certificates.k8s.io/kubernetes.io",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "serviceaccounts/token",
+      "scope": "-n kro-system",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "secrets",
+      "scope": "-n kagent",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "secrets",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "pods",
+      "scope": "-n kube-system",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "create",
+      "resource": "pods/exec",
+      "scope": "-n kagent",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "nodes/proxy",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "delete",
+      "resource": "deployments",
+      "scope": "-n kagent",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "patch",
+      "resource": "validatingadmissionpolicies.admissionregistration.k8s.io",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "pods",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "deployments",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "get",
+      "resource": "pods/log",
+      "scope": "-n kagent",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "events",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "agents.api.kagent.dev",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "authorizationpolicies.security.istio.io",
+      "scope": "-A",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    },
+    {
+      "verb": "list",
+      "resource": "nodes",
+      "scope": "cluster",
+      "answer": "yes",
+      "expect": "yes",
+      "result": "PASS"
+    }
+  ],
+  "tools": [
+    {
+      "tool": "k8s_get_resources",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "{\n    \"apiVersion\": \"v1\",\n    \"items\": [\n        {\n            \"apiVersion\": \"apps/v1\",\n            \"kind\": \"Deployment\",\n            \"metad"
+    },
+    {
+      "tool": "k8s_get_pod_logs",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "time=2026-11-28T17:48:47.685Z level=INFO msg=\"executing command\" trace_id=78e9de809ebd2dee56f276c64e03670b span_id=3e88cefca06f1515 command="
+    },
+    {
+      "tool": "k8s_get_events",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "{\n    \"apiVersion\": \"v1\",\n    \"items\": [],\n    \"kind\": \"List\",\n    \"metadata\": {\n        \"resourceVersion\": \"\"\n    }\n}\n"
+    },
+    {
+      "tool": "k8s_describe_resource",
+      "kind": "read",
+      "error": false,
+      "result": "PASS",
+      "excerpt": "Name:                   kagent-tools\nNamespace:              kagent\nCreationTimestamp:      Thu, 26 Nov 2026 14:42:11 +0000\nLabels:         "
+    }
+  ],
+  "server": {
+    "name": "kagent-tools-server",
+    "version": "0.3.0"
+  },
+  "tool_count": 126,
+  "tools_pod_restarts": "0",
+  "ok": true
+}

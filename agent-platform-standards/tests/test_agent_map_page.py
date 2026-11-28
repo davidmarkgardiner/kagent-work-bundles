@@ -312,7 +312,7 @@ class PageTest(unittest.TestCase):
         for part in ("<script", "<img", "<link", "@import", "@font-face", "url(", "http://", "https://"):
             self.assertNotIn(part, self.page)
         header = self.text(self.page.split("<header>")[1].split("</header>")[0])
-        self.assertEqual(header, "Agent map 9 agents \u00b7 4 skills \u00b7 10 tool servers "
+        self.assertEqual(header, "Agent map 9 agents \u00b7 4 skills \u00b7 11 tool servers "
                                  "Generated from the committed GitOps manifests by tools/agent-map")
 
     def test_cards(self):

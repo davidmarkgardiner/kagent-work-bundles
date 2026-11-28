@@ -1,0 +1,73 @@
+{
+  "generated": "2026-11-28T17:58:30Z",
+  "free_gib": 12,
+  "cells": [
+    {
+      "case": "plaintext-kagent_owner_user",
+      "result": "PASS",
+      "expect": "no encryption",
+      "outcome": "error",
+      "code": "28000",
+      "message": "no pg_hba.conf entry for host \"<PROBE_POD_IP>\", user \"kagent_owner_user\", database \"kagent\", no encryption"
+    },
+    {
+      "case": "nocert-kagent_owner_user",
+      "result": "PASS",
+      "expect": "requires a valid client certificate",
+      "outcome": "error",
+      "code": "28000",
+      "message": "connection requires a valid client certificate"
+    },
+    {
+      "case": "nocert-kagent_readwrite_user",
+      "result": "PASS",
+      "expect": "requires a valid client certificate",
+      "outcome": "error",
+      "code": "28000",
+      "message": "connection requires a valid client certificate"
+    },
+    {
+      "case": "nocert-substrate_owner_user",
+      "result": "PASS",
+      "expect": "requires a valid client certificate",
+      "outcome": "error",
+      "code": "28000",
+      "message": "connection requires a valid client certificate"
+    },
+    {
+      "case": "nocert-substrate_readwrite_user",
+      "result": "PASS",
+      "expect": "requires a valid client certificate",
+      "outcome": "error",
+      "code": "28000",
+      "message": "connection requires a valid client certificate"
+    },
+    {
+      "case": "postgres-superuser",
+      "result": "PASS",
+      "expect": "pg_hba.conf rejects connection",
+      "outcome": "error",
+      "code": "28000",
+      "message": "pg_hba.conf rejects connection for host \"<PROBE_POD_IP>\", user \"postgres\", database \"kagent\", SSL encryption"
+    },
+    {
+      "case": "forged-cert-kagent_owner_user",
+      "result": "PASS",
+      "expect": "unknown ca",
+      "outcome": "tls-refused",
+      "code": "",
+      "message": "[SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:2723)"
+    }
+  ],
+  "control_without_policy": {
+    "outcome": "error-TimeoutError",
+    "code": "",
+    "message": "timed out"
+  },
+  "control": {
+    "outcome": "answered",
+    "code": "S"
+  },
+  "policy_left": "",
+  "ok": true
+}

@@ -82,9 +82,12 @@ refuse "request for privileged pods" 'spec.podSecurity: Unsupported value: "priv
 refuse "name without the uk8s- prefix" 'metadata.name: Invalid value: "platform-hello"' \
   dry "$(sed 's/^  name: uk8s-platform-hello$/  name: platform-hello/' <<<"$hello")"
 # KRO-003: duplicate audiences. The audience is derived from team and purpose; the identity policy refuses a second
-# instance of the same team and purpose under another name, and any audience other than the derived one.
-refuse "second agent with the same team and purpose (same derived audience)" \
+# instance of the same team and purpose under another name, and any audience other than the derived one. The grant
+# matrix also refuses that name (it is not a reviewed agent); the API server reports whichever of the two policies it
+# evaluates first, so either one's own decision counts, attributed to that policy (refuse_any), and nothing else.
+refuse_any "second agent with the same team and purpose (same derived audience)" 2 \
   "uk8s-secure-agent-identity: metadata.name must be uk8s-<team>-<purpose>" \
+  "uk8s-grant-matrix: uk8s-platform-hello-two is not in the reviewed grant matrix" \
   dry "$(sed 's/^  name: uk8s-platform-hello$/  name: uk8s-platform-hello-two/' <<<"$hello")"
 refuse "request naming another agent's audience" "uk8s-secure-agent-identity: spec.audience is derived" \
   dry "$(printf '%s\n  audience: api://uk8s-assay-evaluator-agent\n' "$hello")"
@@ -200,14 +203,36 @@ for target in $mtls_targets; do
   before=$(grep "^$target " "$work/mtls.before" | cut -d' ' -f2)
   check "gateway to $target over mutual TLS (destination sidecar, gateway identity)" yes "$( [ "${after%.*}" -gt "${before%.*}" ] && echo yes || echo "no ($before -> $after)")"
 done
-# The JWKS is fetched by the agentgateway controller (agentgateway-system, outside the mesh), not by the gateway proxy:
-# that hop is plain HTTP by design of agentgateway v1.7.0, limited by NetworkPolicy and a GET-only authorization rule.
-# Every JWKS replica (two since the scan fixes): "exec deploy/..." reads one pod, and the fetch may have hit the other
-# (VM 202 proof 2026-11-28: 0 on the pod read, so the check failed with JWT validation working).
-jwks_plain=$(for pod in $(k -n "$gateway_ns" get pods -l app.kubernetes.io/name=uk8s-platform-jwks -o jsonpath='{.items[*].metadata.name}'); do
-    k -n "$gateway_ns" exec "$pod" -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null
-  done | awk '/^istio_requests_total\{/ && /reporter="destination"/ && /connection_security_policy="none"/ && /response_code="200"/ {s += $NF} END {print s + 0}')
-check "JWKS fetched by the agentgateway controller (outside the mesh, plain HTTP, recorded as such)" yes "$( [ "${jwks_plain%.*}" -gt 0 ] && echo yes || echo "no ($jwks_plain)")"
+# The JWKS is fetched by the agentgateway controller (agentgateway-system, outside the mesh), not by the gateway proxy.
+jwks_port=$(k -n "$gateway_ns" get svc uk8s-platform-jwks -o jsonpath='{.spec.ports[0].port}')
+if [ "$jwks_port" = 8443 ]; then
+  # Optional lab step http-hops (jwks, evidence/http-hops.md): the JWKS container serves TLS from the lab CA and the
+  # controller fetches through a backend that trusts only that CA. Its last fetch must be https with no error after it.
+  jwks_tls=$(k -n agentgateway-system logs deploy/agentgateway --since=12m 2>/dev/null | python3 -I -c '
+import json, sys
+last, err = None, None
+for line in sys.stdin:
+    try:
+        e = json.loads(line)
+    except ValueError:
+        continue
+    if e.get("msg") == "fetching jwks":
+        last, err = e.get("url", ""), None
+    elif e.get("msg") == "error fetching jwks":
+        err = e.get("error", "")
+print("yes" if last and last.startswith("https://") and err is None else "no (last fetch %s, error %s)" % (last, err))')
+  check "JWKS fetched by the agentgateway controller over verified HTTPS (lab CA; http-hops)" yes "$jwks_tls"
+  jwks_url="https://uk8s-platform-jwks.$gateway_ns.svc.cluster.local:8443/jwks.json"
+else
+  # Without http-hops that hop is plain HTTP, limited by NetworkPolicy and a GET-only authorization rule.
+  # Every JWKS replica (two since the scan fixes): "exec deploy/..." reads one pod, and the fetch may have hit the other
+  # (VM 202 proof 2026-11-28: 0 on the pod read, so the check failed with JWT validation working).
+  jwks_plain=$(for pod in $(k -n "$gateway_ns" get pods -l app.kubernetes.io/name=uk8s-platform-jwks -o jsonpath='{.items[*].metadata.name}'); do
+      k -n "$gateway_ns" exec "$pod" -c istio-proxy -- pilot-agent request GET stats/prometheus 2>/dev/null
+    done | awk '/^istio_requests_total\{/ && /reporter="destination"/ && /connection_security_policy="none"/ && /response_code="200"/ {s += $NF} END {print s + 0}')
+  check "JWKS fetched by the agentgateway controller (outside the mesh, plain HTTP, recorded as such)" yes "$( [ "${jwks_plain%.*}" -gt 0 ] && echo yes || echo "no ($jwks_plain)")"
+  jwks_url="http://uk8s-platform-jwks.$gateway_ns.svc.cluster.local:8080/jwks.json"
+fi
 first_ns=$(head -n 1 "$work/agents" | cut -d' ' -f1)
 worker=$(k -n "$first_ns" get pods -l "ate.dev/worker-pool=$first_ns-workers" -o jsonpath='{.items[0].metadata.name}')
 worker_ip=$(k -n "$first_ns" get pod "$worker" -o jsonpath='{.status.podIP}')
@@ -230,7 +255,7 @@ direct() { k -n uk8s-mesh-probe exec "$1" -c probe -- python -I -c "$(cat script
 refused() { case "$1" in reset) echo refused ;; *) echo "$1" ;; esac; }
 for p in uk8s-probe-plain uk8s-probe-mesh; do
   check "NetworkPolicy: $p to the JWKS endpoint (only the agentgateway controller may connect)" timeout \
-    "$(direct "$p" "http://uk8s-platform-jwks.$gateway_ns.svc.cluster.local:8080/jwks.json")"
+    "$(direct "$p" "$jwks_url")"
 done
 for t in "tool server uk8s-kubernetes-readonly-mcp|http://uk8s-kubernetes-readonly-mcp.uk8s-platform-tools.svc.cluster.local/healthz" \
          "tool server uk8s-gitlab-review-mcp|http://uk8s-gitlab-review-mcp.uk8s-platform-tools.svc.cluster.local/healthz" \

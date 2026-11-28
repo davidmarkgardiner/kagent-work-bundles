@@ -8,8 +8,11 @@
 #      exec, no write verbs), mesh sidecar, STRICT mTLS, allow-only-the-gateway, default-deny NetworkPolicies.
 #   2. Per-agent gateway route, JWT authentication and MCP tool authorization for every grant row of
 #      examples/grant-matrix.json that names a real server.
-#   3. GitLab (uk8s-gitlab-reader-mcp): skipped until GITLAB_URL, GITLAB_TOKEN_SECRET, GITLAB_EGRESS_CIDR and
-#      GITLAB_MCP_IMAGE are set in $REAL_TOOLS_SETTINGS and David has created the token Secret.
+#   3. GitLab (uk8s-gitlab-reader-mcp): skipped until GITLAB_URL, GITLAB_TOKEN_SECRET_NAME, GITLAB_EGRESS_CIDR and
+#      GITLAB_MCP_IMAGE are set in $REAL_TOOLS_SETTINGS and the token Secret exists (created by David, or here over stdin
+#      from GITLAB_TOKEN in that mode-600 file or from the GITLAB_TOKEN line of the mode-600 file GITLAB_TOKEN_FROM
+#      names). Then: the gateway bearer Secrets (generated once, never printed), the server, and per granted agent
+#      namespace the backend credential policy. The grant itself is the SecureAgent's spec.tools (RT-01).
 # Exit codes: 0 installed, 1 a command failed or too little memory, 2 missing settings.
 set -euo pipefail
 # Pod readiness waits include image pulls: a cold cache on a slow disk needs minutes (docs/CLUSTER.md, cold proof).
@@ -46,24 +49,48 @@ k -n uk8s-tools-k8s rollout status deployment/uk8s-k8s-reader-mcp --timeout="$RO
 servers=uk8s-k8s-reader-mcp
 
 if render gitlab-ready "$REAL"; then
-  secret=$(sed -n 's/^GITLAB_TOKEN_SECRET=//p' "$REAL" | tail -n 1)
+  secret=$(sed -n 's/^GITLAB_TOKEN_SECRET_NAME=//p' "$REAL" | tail -n 1)
+  if [ -z "$secret" ]; then  # one release of backward compatibility for the old key (a Secret NAME, not a secret)
+    secret=$(sed -n 's/^GITLAB_TOKEN_SECRET=//p' "$REAL" | tail -n 1)
+    [ -z "$secret" ] || echo "real-tools install: deprecated key GITLAB_TOKEN_SECRET; rename it to GITLAB_TOKEN_SECRET_NAME" >&2
+  fi
   if ! k -n uk8s-tools-gitlab get secret "$secret" >/dev/null 2>&1; then
     # The namespace first, so David can create the Secret in it (docs/REAL-TOOLS.md); nothing else until it exists.
     render gitlab "$SETTINGS" "$REAL" | jq '.items |= map(select(.kind == "Namespace"))' | apply
-    # Optional: David typed the token into the private settings file. Only from a mode-600 file, over stdin, never
-    # printed, never in argv.
-    if grep -q '^GITLAB_TOKEN=.' "$REAL" && [ "$(stat -c %a "$REAL")" = 600 ]; then
+    # Optional: the token from a private file. Only from a mode-600 file, over stdin, never printed, never in argv:
+    # GITLAB_TOKEN in the settings file itself, or the GITLAB_TOKEN line (an optional "export " and quotes allowed) of
+    # the env file GITLAB_TOKEN_FROM names (for example the factory's secrets file).
+    source_file=$REAL
+    from=$(sed -n 's/^GITLAB_TOKEN_FROM=//p' "$REAL" | tail -n 1)
+    [ -n "$from" ] && source_file=${from/#\~/$HOME}
+    if [ -f "$source_file" ] && grep -qE '^(export[[:space:]]+)?GITLAB_TOKEN=.' "$source_file" && [ "$(stat -c %a "$source_file")" = 600 ]; then
       entry=token   # the Secret key the Deployment reads
-      sed -n 's/^GITLAB_TOKEN=//p' "$REAL" | tail -n 1 | tr -d '\n' \
+      sed -n -E 's/^(export[[:space:]]+)?GITLAB_TOKEN=//p' "$source_file" | tail -n 1 | sed -E "s/^['\"]//; s/['\"]$//" | tr -d '\n' \
         | k -n uk8s-tools-gitlab create secret generic "$secret" --from-file="$entry=/dev/stdin" >/dev/null
-      echo "real-tools install: created Secret uk8s-tools-gitlab/$secret from the private settings file"
+      echo "real-tools install: created Secret uk8s-tools-gitlab/$secret from a private mode-600 file (value not shown)"
     fi
   fi
   if ! k -n uk8s-tools-gitlab get secret "$secret" >/dev/null 2>&1; then
     echo "real-tools install: GitLab configured but Secret uk8s-tools-gitlab/$secret is missing: create it (docs/REAL-TOOLS.md), then run again"
   else
+    # The bearer only the gateway holds (the server refuses any request without it): 32 random bytes, generated once
+    # into the server's Secret, copied over stdin into each granted agent namespace for the gateway's backend credential.
+    bearer=uk8s-gitlab-reader-mcp-bearer; backend_auth=uk8s-gitlab-reader-mcp-backend-auth
+    if ! k -n uk8s-tools-gitlab get secret "$bearer" >/dev/null 2>&1; then
+      head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' \
+        | k -n uk8s-tools-gitlab create secret generic "$bearer" --from-file=bearer=/dev/stdin >/dev/null
+      echo "real-tools install: generated Secret uk8s-tools-gitlab/$bearer (value not shown)"
+    fi
+    for gns in $(jq -r '.grants[] | select(.server == "uk8s-gitlab-reader-mcp") | .namespace' examples/grant-matrix.json); do
+      k get namespace "$gns" >/dev/null 2>&1 || { echo "real-tools install: GitLab grant namespace $gns not found, skipped"; continue; }
+      k -n uk8s-tools-gitlab get secret "$bearer" -o jsonpath='{.data.bearer}' | base64 -d \
+        | k -n "$gns" create secret generic "$backend_auth" --from-file=Authorization=/dev/stdin --dry-run=client -o json \
+        | jq '.metadata.labels = {"app.kubernetes.io/name": "uk8s-gitlab-reader-mcp-backend-auth", "app.kubernetes.io/part-of": "uk8s-real-tools"}' \
+        | apply >/dev/null
+    done
     render gitlab "$SETTINGS" "$REAL" | apply
     k -n uk8s-tools-gitlab rollout status deployment/uk8s-gitlab-reader-mcp --timeout="$ROLLOUT_TIMEOUT"
+    render gitlab-backend-auth examples/grant-matrix.json | apply
     servers=$servers,uk8s-gitlab-reader-mcp
   fi
 else

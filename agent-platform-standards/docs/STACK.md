@@ -22,17 +22,27 @@ flowchart TD
     M -->|"Verified TLS"| P["Model provider"]
 ```
 
-## One script
+## One install path
 
 ```bash
 # The model key is read from the MODEL_API_KEY environment variable only (never a file or an argument).
-STACK_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' STACK_MODEL_NAMESPACES=uk8s-overseer-health \
+CLUSTER_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' bash cluster/rebuild.sh --prove-as '<NEW_KIND_CLUSTER>'
+# = preflight, stack (scripts/stack/up.sh), catalog (catalog-up.sh settings listener kro admission skills catalog),
+#   agents (every catalog/examples request with its self-test), kagent-fence (STACK-15 proof), frontdoor (a task per
+#   agent and the kill switch), controller-mtls (STACK-16 proof), [f3-stopgap: optional, lab only], observability,
+#   smoke, attack, connectivity
+```
+
+The same layers by hand:
+
+```bash
+STACK_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' STACK_MODEL_NAMESPACES='<AGENT_NAMESPACES>' \
   bash scripts/stack/up.sh --cluster '<NEW_KIND_CLUSTER>'          # Layer 1: cluster, prerequisites, release, helm test
-# CATALOG_SKILLS=0: the chart path publishes no skills registry yet (STACK-11), so the agent is requested without skills.
-STACK_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' CATALOG_SKILLS=0 bash scripts/stack/catalog-up.sh --cluster '<NEW_KIND_CLUSTER>'
-                                                                   # Layers 2 and 3: catalog, an agent, its self-test
+STACK_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' CATALOG_REQUEST=all bash scripts/stack/catalog-up.sh --cluster '<NEW_KIND_CLUSTER>'
+                                                                   # Layers 2 and 3: skills registry, catalog, agents, self-tests
 bash scripts/stack/frontdoor-probe.sh --cluster '<NEW_KIND_CLUSTER>' --kill-switch           # prints the plan only
 bash scripts/stack/frontdoor-probe.sh --cluster '<NEW_KIND_CLUSTER>' --kill-switch --apply   # runs it
+bash scripts/stack/frontdoor-probe.sh --cluster '<NEW_KIND_CLUSTER>' --agent uk8s-guard-findings --task '<TASK>' --apply
 ```
 
 `up.sh` creates the kind cluster and scripts every chart prerequisite: Gateway API, Istio (istiod trusts the cluster CA
@@ -43,15 +53,51 @@ token from the API server. It then installs the release and runs `helm test`. Th
 API server service-account tokens; the gateway fetches the API server keys through a backend that trusts the cluster
 CA, and the Substrate IdP keys through a backend that trusts its service-DNS CA. Substrate actor tokens name a session
 (`actor/<namespace>/<session>`), so the gateway admits an agent by its namespace. `catalog-up.sh` adds the app listener
-(certificate and private DNS name), kro, worker admission, the catalog and one agent requested by names, and waits for
+(certificate and private DNS name), kro, worker admission, the skills registry (`scripts/kro/skills.sh`: the reviewed
+skills OCI image at a fixed Service IP, digest-pinned; the catalog is refused if its skill references differ), the
+catalog and the agents requested by names (`CATALOG_REQUEST=all` for every example), and waits for each
 `status.selfTest=Passed`; its `frontdoor` step installs the Istio ingress and the front door. Evidence:
 [stack green](../evidence/stack-proof.md#stack-green-the-chart-path-from-one-script-the-catalog-self-test-migration-and-tracing-28-nov-2026-afternoon).
 
-`cluster/rebuild.sh` is still the lab path, with its own smoke, break-in and connectivity proofs against the legacy
-platform; it does not call the chart yet (decision and reasons in the evidence, BACKLOG STACK-10). To move a
-rebuild-path cluster's agents to the catalog graph without deleting the CRD, run `scripts/catalog/migrate.sh` with a
-catalog request per agent: every legacy instance is suspended, the graph changes in place, mapped agents are rewritten
-and resume with their worker pods untouched, unmapped agents stay suspended and keep serving. Without `--apply` it only
+`cluster/rebuild.sh` builds every new cluster through this chart path (STACK-10). Its legacy steps (the kagent CLI
+install, the lab platform gateway and issuer, the legacy graph) remain only for the existing workbench cluster
+`kagent-lab`, which they built and which the chart scripts refuse to touch (`REBUILD_PATH=legacy`, chosen
+automatically for that name). The break-in suite (`tests/attack`), the connectivity matrix (`tests/connectivity`) and the function proof
+(`tests/function`) select a profile from the settings they are given (`tests/suite_profile.py`; `SUITE_PROFILE=lab|chart`
+forces one): on the chart path (`GATEWAY_NAME=uk8s-stack-app`, the catalog settings `catalog-up.sh` writes) caller
+tokens are TokenRequests for the caller's own service account (no private key anywhere), forgeries are built from such a
+token or from the API server's public JWKS, the front door is the HTTPS app listener with its CA from
+`uk8s-stack-checks/uk8s-stack-app-ca`, and cells that need an agent (actor) token, which only Substrate's IdP signs for a
+sandbox, are SKIPPED with that reason; the agents' own tool calls are proven by the function proof. The workbench
+`kagent-lab` keeps the lab profile (lab issuer key, platform gateway). Evidence:
+[chart-path suites](../evidence/stack-proof.md#chart-path-suites-catalog-tool-permissions-and-the-gitlab-entry-28-nov-2026-evening).
+
+**Catalog tool permissions (STACK-13).** The catalog Kubernetes tool server reads a namespace only through a RoleBinding
+there. `catalog-up.sh` step `bindings` (run by `cluster/rebuild.sh` after the agents) binds the read-only ClusterRole
+template `uk8s-k8s-reader` (pods, logs, events, services, configmaps, deployments, replicasets; get, list, watch; no
+secrets) in exactly the namespaces of SecureAgents granted a catalog entry this server serves, and removes it from any
+other agent namespace. Run it again after requesting a new agent. `scripts/stack/bindings-check.sh --cluster NAME` checks
+the result with SubjectAccessReviews only.
+
+**GitLab entry and per-server tool hosts (STACK-14).** `catalog/tools.json` entry `gitlab-readonly` is the reviewed
+read-only GitLab server (`uk8s-gitlab-reader-mcp`, evidence/gitlab-tool.md) with Lookout's four read tools. It declares
+`requiresSettings: gitlab`: `up.sh` readiness-tests it only when `STACK_GITLAB_SETTINGS` configures GitLab, `catalog-up.sh`
+step `gitlab` deploys it only then (token Secret over stdin, never printed), and step `agent` drops a grant on it, with a
+`SKIP` line, when the server is not deployed. So a fresh stack without a GitLab token still passes `helm test` and Lookout
+still passes its self-test. An agent with two tool entries calls each on its own host,
+`<server>.uk8s-<ENV>.<suffix>:<port>` (kagent holds one actor credential per URL host and refuses two servers on one): the
+app listener serves those names on its `https-tools` listener (`*.<app host>`, same port and certificate, which carries
+the wildcard name), the tool route declares the per-server host beside the literal one and CoreDNS resolves each catalog
+server's host on proof clusters. Assay stays toolless: it is the real-tools negative control.
+
+**Secret-name settings.** Keys that hold the name of a Kubernetes Secret end in `_SECRET_NAME`
+(`APP_GATEWAY_TLS_SECRET_NAME`, `PUBLIC_AGENT_TLS_SECRET_NAME`, `AGENT_LISTENER_CA_SECRET_NAME`,
+`GITLAB_TOKEN_SECRET_NAME`). The old `*_SECRET` spellings are still read, with a deprecation note on stderr, until the
+next release. To move a legacy-graph cluster's agents to the catalog graph without deleting the CRD, run
+`scripts/catalog/migrate.sh` with a catalog request per agent (`scripts/catalog/legacy-fixture.sh` builds that starting
+point on a chart cluster for the proof): every legacy instance is suspended, the graph changes in place, mapped agents are rewritten
+and resume with their worker pods untouched, unmapped agents stay suspended and keep serving. kro v0.10 keeps the
+schema it compiled against, so the script restarts the kro controller (kro-system only) after the CRD changes. Without `--apply` it only
 prints that plan. `migrate.sh` and `frontdoor-probe.sh` refuse any target that is not a disposable kind cluster on the
 same machine (`scripts/stack/guard.sh`: kind's own API server and CA, loopback or the node container, nodes of that
 cluster only, never `kind-kagent-lab`). The guard reads the ConfigMap `uk8s-stack-system/uk8s-stack-owner`
@@ -80,7 +126,7 @@ need an explicit migration before any existing installation adopts this path.
 | `replica` | Install the pinned Istio control plane and a dedicated ingress before applying the front door. The legacy sample app and replica gateway are separate fixtures. |
 | `observability` | Apply the existing observability bundle after the gateways exist. |
 | `admission`, `kro`, `platform` | Keep worker admission protections and install kro. Install the catalog-based SecureAgent graph and policies. Supply the platform JWT and mesh settings. |
-| `skills` | Publish and make the reviewed pinned source reachable before selecting it. |
+| `skills` | `catalog-up.sh` step `skills` publishes the reviewed digest-pinned skills artifact (`scripts/kro/skills.sh`) and checks every catalog skill entry resolves to it (STACK-11). |
 | `agents`, `tools` | Apply owner requests and deploy catalog tool backends. The fresh-stack MCP server reuses the read-only Kubernetes tool manifests. |
 | `smoke`, `attack` | Run the Helm tests, the SecureAgent self-test and the positive and negative live proof controls. The legacy rebuild retains its own smoke and regression suites. |
 
@@ -109,6 +155,19 @@ untouched; on that rebuild-path cluster the migrated agent stayed `IN_PROGRESS` 
 HTTPS model route and app listener), so the migration is proven for the resources, not for a passing self-test. The
 platform gateway now sends per-agent traces to Tempo.
 
+## Live proof of the one path (28 Nov 2026, late afternoon)
+
+`cluster/rebuild.sh --prove-as` built a new cluster from nothing through the chart path: `helm test` passed, the skills
+registry published the catalog's digest, all seven example agents were requested by catalog names and passed their
+self-tests 25 to 94 s later (Lookout, Overseer and Sentinel with their skills), each completed a task through the front
+door and the kill switch went 403 and back. The smoke passed (`helm test`, seven `ACTIVE/Passed`, admission 57/57). On
+another chart-built cluster the seven legacy agents migrated to the catalog graph with the CRD and every worker pod
+untouched and passed their self-tests within 17 s. At the time of that run the break-in suite and the connectivity matrix
+refused on the chart path (no lab issuer key); historical: since STACK-12 they run there, see
+[chart-path suites](../evidence/stack-proof.md#chart-path-suites-catalog-tool-permissions-and-the-gitlab-entry-28-nov-2026-evening)
+and [chart-path hardening](../evidence/stack-proof.md#chart-path-hardening-offline-checks-and-incomplete-live-proof-28-nov-2026-night).
+[One path](../evidence/stack-proof.md#one-path-skills-on-the-chart-path-every-example-agent-from-the-catalog-28-nov-2026-late-afternoon)
+
 ## Catalog changes and agent requests
 
 Edit the three JSON files in [catalog](../catalog). A skill entry identifies its source and content path. An OCI
@@ -132,7 +191,7 @@ kubectl --context '<PROOF_CONTEXT>' wait --for=condition=Ready secureagent/uk8s-
 
 The starter catalog selects a digest-pinned OCI skill. Add GitLab provenance once a reviewer supplies the
 repository, full commit and published digest. Additional model profiles need their own reviewed gateway routes.
-The readiness challenge currently requires one explicitly granted read-only Kubernetes tool.
+The self-test of an agent with tools requires the explicitly granted read-only Kubernetes probe tool; a toolless agent takes the model-only self-test. On the chart path the catalog tool server can read only the challenge ConfigMaps in each agent namespace (the chart grants nothing else): an agent that needs other Kubernetes data needs the [role-binding procedure](REAL-TOOLS.md), which the chart path does not script yet.
 
 ## Front door and per-agent operations
 
@@ -142,9 +201,29 @@ a verified JWT from the application issuer and forwards the original token. The 
 agent-specific audience and subject. The VirtualService exposes only `/agents/`. The app listener's Service is
 ClusterIP. The Istio DestinationRule checks its certificate chain and application-host SAN. Agents use the internal
 gateway directly for tool traffic and present their actor identity. Supply a validated TLS trust chain and narrowly
-scoped network access for Substrate's egress. The mesh protects the gateway-to-tool hop. The kagent controller hop currently uses
-the internal 8083 HTTP service with trusted-proxy authentication and caller-scoped NetworkPolicy.
-Strict controller mTLS and a separate Substrate bootstrap path remain [production-readiness work](PRODUCTION-READINESS.md).
+scoped network access for Substrate's egress. The mesh protects the gateway-to-tool hop. The kagent controller hop is
+mutual TLS by default ([Hardening](#hardening)): the controller's sidecar admits /agents/* only from the two gateways'
+mesh identities. It stays PERMISSIVE on 8083 for Substrate's runtime callbacks and the UI, so STRICT controller mTLS and
+a separate Substrate bootstrap path remain [production-readiness work](PRODUCTION-READINESS.md).
+
+## Hardening
+
+The chart path enables the kagent fence and controller mTLS by default (STACK-15, STACK-16). The F3 path rule is an optional lab step. The chart mTLS proof, chart GitLab calls and hardened suite rerun were not run because the Proxmox host powered off.
+
+| Control | Default | Where | Turn off |
+| --- | --- | --- | --- |
+| kagent fence (STACK-15): every kagent pod of the release isolated; the controller admitted only from the stack gateway, the app listener, Substrate's egress and kagent's own pods (UI, controller); the UI from nothing in the cluster (`kubectl port-forward` still works); kagent-tools only from the controller. PostgreSQL is Substrate's, in `ate-system`, admitted only from `ate-api-server` (Substrate's policy) and the kagent controller (`uk8s-stack-kagent-postgres`) | on | release values `hardening.kagentFence` (`templates/kagent-hardening.tpl`, `controller-network.tpl`) | `KAGENT_FENCE=0` (rebuild) or `STACK_KAGENT_FENCE=0` (up.sh) |
+| App listener to controller mutual TLS (STACK-16): an Istio sidecar on the controller only (pod label `istio.io/rev`, inbound 8083, no outbound capture), every agent route and the readiness route on the controller Service with a ReferenceGrant, AuthorizationPolicy `kagent/uk8s-a2a-gateway-only` refusing /agents/* to every caller but the app listener's and the stack gateway's identities. The controller sidecar policy is designed to return HTTP 403 for plaintext /agents/* requests, including an agent sandbox's A2A call through Substrate's egress (F3) | on | release values `hardening.controllerMtls` and `kagent.controller.podLabels`/`podAnnotations` (`scripts/stack/values.py`), catalog graph `CONTROLLER_MTLS=true` (`catalog-up.sh` reads it from the release) | `CONTROLLER_MTLS=0` / `STACK_CONTROLLER_MTLS=0` |
+| F3 egress path rule: Substrate's egress admits only `POST /kagent.runtime.v1.*` on the controller port | **off, lab only** | `cluster/rebuild.sh` step `f3-stopgap` (records the live ConfigMap as its before state, then `scripts/f3-stopgap/apply.sh`) | undo: `F3_BEFORE=<state>/f3-before-configmap.json scripts/f3-stopgap/rollback.sh <context>`; a helm upgrade of the release also restores it |
+
+`cluster/rebuild.sh` steps `kagent-fence` (after the agents) and `controller-mtls` (after the front door, whose
+tasks are the traffic it counts) prove them live: `scripts/kagent-fence/prove.py --profile chart` (drops from a pod
+with no token and no mesh identity, a matched positive control, the UI through port-forward and the UI's own call to
+the controller) and `scripts/stack/controller_mtls_check.py` (sidecar, policy, routes on the Service, plaintext
+/agents/* 403 with /health answered, mutual TLS from the app listener counted). The fence is ingress only and changes
+the kagent namespace, which the platform stack owns at work: that owner's approval is needed before it is used there.
+The F3 rule edits a Substrate-owned object and is never part of a work install. Evidence:
+[chart-path hardening](../evidence/stack-proof.md#chart-path-hardening-offline-checks-and-incomplete-live-proof-28-nov-2026-night).
 
 Disable one agent by setting `spec.enabled: false` on its SecureAgent. Observe both the route's enforced denial and
 the Substrate WorkerPool reaching zero. Include an in-flight task in the live test to establish what the runtime

@@ -3,7 +3,9 @@
 
   run.py --list | --dry [--context C]           catalogue and plan; runs nothing
   run.py --context kind-kagent-lab              execute against the lab cluster (tests/attack/execute.py)
-  run.py --context C --proof-context C          execute against a proof cluster named on the command line
+  run.py --context C --proof-context C          execute against a proof cluster named on the command line; KRO_SETTINGS
+                                                picks the profile (tests/suite_profile.py): the chart path's catalog
+                                                settings need no issuer key (TokenRequest tokens, STACK-12)
   run.py --context C --evidence FILE            classify supplied normalized evidence offline
 
 Exit codes, executing or classifying: 0 every case PASS (complete proof), 1 a FAIL (an attack worked), 2 refused or

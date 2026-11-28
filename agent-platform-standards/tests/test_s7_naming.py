@@ -196,7 +196,7 @@ spec:
                     ("NAM-010", f"{field}.namespace", "certs")])
         for extra in ("\nkind: ConfigMap", "\ngroup: example.com\nkind: Secret"):
             self.assertEqual(self.found(self.gateway("name: Vendor_Name" + extra)), [])
-        self.assertEqual(self.found(self.gateway("name: <CERTIFICATE_SECRET>")), [])
+        self.assertEqual(self.found(self.gateway("name: <CERTIFICATE_SECRET_NAME>")), [])
         # Gateway is not required to set a namespace.
         self.assertEqual(self.found(document("Gateway", "uk8s-agent-gateway", api=GATEWAY, namespace=None)), [])
 

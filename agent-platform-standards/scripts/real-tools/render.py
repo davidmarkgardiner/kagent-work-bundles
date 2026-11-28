@@ -2,13 +2,18 @@
 
   python3 -I render.py k8s <KRO_SETTINGS> <NAMESPACES_CSV> <API_SERVER_CIDRS_CSV>   -> the read-only Kubernetes MCP server
   python3 -I render.py k8s-stack <STACK_GATEWAY_SETTINGS> <APP_GATEWAY_SETTINGS> <NAMESPACES_CSV> <API_SERVER_CIDRS_CSV>
+  python3 -I render.py k8s-bindings <AGENT_NAMESPACES_CSV>                           -> only the Kubernetes tool's
+                                                                                       per-namespace RoleBindings (STACK-13)
   python3 -I render.py grants <KRO_SETTINGS> <MATRIX> <SERVERS_CSV>                  -> per-agent gateway route and grants
   python3 -I render.py gitlab <KRO_SETTINGS> <REAL_TOOLS_SETTINGS>                   -> the GitLab MCP server (disabled
                                                                                        until its settings exist)
   python3 -I render.py gitlab-ready <REAL_TOOLS_SETTINGS>                             -> exit 0 when GitLab is configured
+  python3 -I render.py gitlab-backend-auth <MATRIX>                                   -> per granted agent: the gateway's
+                                                                                       backend credential policy
 
-Output is one JSON "List" for kubectl apply. Nothing here reads or prints a token: the GitLab token is only ever a
-Kubernetes Secret David creates himself (docs/REAL-TOOLS.md); the manifests reference it by name.
+Output is one JSON "List" for kubectl apply. Nothing here reads or prints a token: the GitLab token and the gateway's
+bearer for the GitLab server are only ever Kubernetes Secrets created over stdin by install.sh (docs/REAL-TOOLS.md);
+the manifests reference them by name.
 Grants come only from examples/grant-matrix.json rows whose server is one of SERVERS (no wildcard tool, exact
 subject and audience per agent), the same shape the SecureAgent RGD generates for the stub servers.
 """
@@ -28,6 +33,16 @@ K8S_IMAGE = "ghcr.io/kagent-dev/kagent/tools@sha256:cb89eb76216195a90cac73846b44
 GITLAB_SERVER = "uk8s-gitlab-reader-mcp"
 GITLAB_NAMESPACE = "uk8s-tools-gitlab"
 GITLAB_PORT = 3002
+# The server answers only requests carrying this bearer (STREAMABLE_HTTP_AUTH_TOKEN, required by @zereight/mcp-gitlab 3.x
+# whenever it holds server-side GitLab credentials). install.sh generates it into two Secrets: this one for the server
+# and GITLAB_BACKEND_AUTH in each granted agent namespace, which the gateway sends as the backend credential. So only
+# the gateway can call the server, on top of STRICT mTLS and allow-only-the-gateway (docs/REAL-TOOLS.md).
+GITLAB_BEARER_SECRET_NAME = "uk8s-gitlab-reader-mcp-bearer"
+GITLAB_BACKEND_AUTH = "uk8s-gitlab-reader-mcp-backend-auth"
+# Server-side tool limits: the core toolset only, read-only permission mode (write tools are not registered at all),
+# and no runtime toolset discovery (discover_tools could enable more read toolsets). The gateway grant is the allowlist.
+GITLAB_TOOLSETS = "core"
+GITLAB_DENIED_TOOLS = "^(discover_tools|help)$"
 REAL_SERVERS = {K8S_SERVER: K8S_NAMESPACE, GITLAB_SERVER: GITLAB_NAMESPACE}
 SERVER_PORTS = {K8S_SERVER: K8S_PORT, GITLAB_SERVER: GITLAB_PORT}
 # Read-only verbs and resources only: no secrets, no exec/attach/portforward, no write verbs (docs/REAL-TOOLS.md).
@@ -51,6 +66,11 @@ def settings(path):
         if "=" in line and not line.lstrip().startswith("#"):
             key, _, value = line.rstrip("\n").partition("=")
             values[key.strip()] = value.strip()
+    # One release of backward compatibility: GITLAB_TOKEN_SECRET (a Secret NAME) is now GITLAB_TOKEN_SECRET_NAME.
+    if "GITLAB_TOKEN_SECRET" in values:
+        print("render.py: deprecated key GITLAB_TOKEN_SECRET in %s; rename it to GITLAB_TOKEN_SECRET_NAME" % path,
+              file=sys.stderr)
+        values.setdefault("GITLAB_TOKEN_SECRET_NAME", values.pop("GITLAB_TOKEN_SECRET"))
     return values
 
 
@@ -190,6 +210,56 @@ def k8s(kro, namespaces, api_cidrs):
     return items
 
 
+CATALOG_MANAGED = "uk8s.io/catalog-managed"
+CATALOG_READER_ROLE = {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": K8S_ACCOUNT}
+CATALOG_READER_SUBJECT = {"kind": "ServiceAccount", "name": K8S_ACCOUNT, "namespace": K8S_NAMESPACE}
+
+
+def k8s_bindings(namespaces):
+    """STACK-13, chart path: only the per-namespace RoleBindings of the catalog Kubernetes tool (the read-only
+    ClusterRole template and the server come from scripts/stack/up.sh step tools), for the agent namespaces the catalog
+    grants the tool. Read verbs on pods, logs, events, services, configmaps, deployments and replicasets: no secrets,
+    no exec, no writes, nothing cluster-wide."""
+    targets = sorted({n for n in namespaces if n})
+    for n in targets:
+        if not NAME.match(n) or n in ("uk8s-pki", K8S_NAMESPACE):
+            sys.exit(f"render.py: not an agent uk8s-* namespace: {n}")
+    return [{"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "RoleBinding",
+             "metadata": {"name": K8S_ACCOUNT, "namespace": target,
+                          "labels": {**labels(K8S_ACCOUNT), CATALOG_MANAGED: "true"}},
+             "roleRef": dict(CATALOG_READER_ROLE),
+             "subjects": [dict(CATALOG_READER_SUBJECT)]}
+            for target in targets]
+
+
+def owned_agent_namespace(ns):
+    """A namespace the SecureAgent graph created (rgd/uk8s-secure-agent.yaml agentNamespace): a uk8s-* name, its own
+    name as app.kubernetes.io/part-of, and the graph's recorded worker pod-security exception."""
+    meta = ns.get("metadata", {})
+    name = meta.get("name", "")
+    return (bool(NAME.match(name)) and name not in ("uk8s-pki", K8S_NAMESPACE, "uk8s-stack-proof")
+            and (meta.get("labels") or {}).get("app.kubernetes.io/part-of") == name
+            and (meta.get("annotations") or {}).get("uk8s.io/pod-security-exception") == "substrate-worker")
+
+
+def stale_bindings(bindings, namespaces, granted):
+    """Find catalog-created RoleBindings in owned agent namespaces with no current grant."""
+    owned = {n["metadata"]["name"] for n in namespaces if owned_agent_namespace(n)}
+    keep = set(granted)
+    stale = []
+    for binding in bindings:
+        meta = binding["metadata"]
+        ns, name = meta["namespace"], meta["name"]
+        if (meta.get("labels") or {}).get(CATALOG_MANAGED) != "true":
+            continue
+        if (name != K8S_ACCOUNT or binding.get("roleRef") != CATALOG_READER_ROLE
+                or binding.get("subjects") != [CATALOG_READER_SUBJECT] or ns not in owned):
+            print(f"leaving catalog-labeled RoleBinding {ns}/{name}: ownership checks did not match", file=sys.stderr)
+        elif ns not in keep:
+            stale.append(meta)
+    return sorted(stale, key=lambda meta: meta["namespace"])
+
+
 def k8s_stack(stack_gateway, app_gateway, namespaces, api_cidrs):
     """Deploy the same backend for both dedicated gateways on a fresh stack."""
     items = k8s(stack_gateway, namespaces, api_cidrs)
@@ -262,19 +332,19 @@ def grants(kro, matrix, servers):
 
 
 def gitlab_settings(path):
-    """None until GITLAB_URL, GITLAB_TOKEN_SECRET, GITLAB_EGRESS_CIDR and GITLAB_MCP_IMAGE are all set."""
+    """None until GITLAB_URL, GITLAB_TOKEN_SECRET_NAME, GITLAB_EGRESS_CIDR and GITLAB_MCP_IMAGE are all set."""
     try:
         values = settings(path)
     except OSError:
         return None
-    keys = ("GITLAB_URL", "GITLAB_TOKEN_SECRET", "GITLAB_EGRESS_CIDR", "GITLAB_MCP_IMAGE")
+    keys = ("GITLAB_URL", "GITLAB_TOKEN_SECRET_NAME", "GITLAB_EGRESS_CIDR", "GITLAB_MCP_IMAGE")
     if not all(values.get(k) for k in keys):
         return None
     url = urlparse(values["GITLAB_URL"])
     if url.scheme != "https" or not url.hostname or url.path not in ("", "/") or url.username or url.password:
         sys.exit("render.py: GITLAB_URL must be https://<host> with no path or credentials")
-    if not re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", values["GITLAB_TOKEN_SECRET"]):
-        sys.exit("render.py: GITLAB_TOKEN_SECRET must be a Secret name")
+    if not re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", values["GITLAB_TOKEN_SECRET_NAME"]):
+        sys.exit("render.py: GITLAB_TOKEN_SECRET_NAME must be a Secret name")
     if "@sha256:" not in values["GITLAB_MCP_IMAGE"]:
         sys.exit("render.py: GITLAB_MCP_IMAGE must be pinned by digest (@sha256:)")
     cidrs = [str(ipaddress.ip_network(c.strip())) for c in values["GITLAB_EGRESS_CIDR"].split(",") if c.strip()]
@@ -293,23 +363,33 @@ def gitlab(kro, values):
     items = [namespace(ns, revision),
              {"apiVersion": "v1", "kind": "ServiceAccount", "automountServiceAccountToken": False,
               "metadata": {"name": GITLAB_SERVER, "namespace": ns, "labels": labels(GITLAB_SERVER)}}]
-    # Open-source GitLab MCP server (@zereight/mcp-gitlab), read-only mode, streamable HTTP. The token is a
-    # read_api-scope personal or project access token, only in the Secret David creates (docs/REAL-TOOLS.md).
+    # Open-source GitLab MCP server (@zereight/mcp-gitlab 3.0.0, built from the pinned lockfile in
+    # scripts/real-tools/gitlab-image), GITLAB_PERMISSION_MODE=readonly (3.x removed GITLAB_READ_ONLY_MODE and refuses
+    # to start with it), streamable HTTP behind a bearer only the gateway holds. The token should be read_api only
+    # (docs/REAL-TOOLS.md, BACKLOG RT-04); it is only in the Secret, never in a manifest.
+    # The server's DNS-rebinding guard answers 403 to an unknown Host header. agentgateway forwards the client's Host
+    # (the gateway's public name, lab finding 2026-11-28), so that name and the Service names are allowed.
+    svc = f"{GITLAB_SERVER}.{ns}.svc"
+    env, suffix = need(kro, "ENV", "GATEWAY_DNS_SUFFIX")
+    allowed_hosts = ",".join([f"uk8s-{env}.{suffix}", GITLAB_SERVER, f"{GITLAB_SERVER}.{ns}", svc, svc + ".cluster.local"])
     pod = {"metadata": {"labels": labels(GITLAB_SERVER)},
            "spec": {"serviceAccountName": GITLAB_SERVER, "automountServiceAccountToken": False,
                     "securityContext": pod_security(),
                     "containers": [{"name": "mcp", "image": values["GITLAB_MCP_IMAGE"], "imagePullPolicy": "IfNotPresent",
                                     "env": [{"name": "GITLAB_API_URL", "value": f"https://{host}/api/v4"},
-                                            {"name": "GITLAB_READ_ONLY_MODE", "value": "true"},
-                                            {"name": "USE_GITLAB_WIKI", "value": "false"},
-                                            {"name": "USE_PIPELINE", "value": "false"},
-                                            {"name": "USE_MILESTONE", "value": "false"},
+                                            {"name": "GITLAB_PERMISSION_MODE", "value": "readonly"},
+                                            {"name": "GITLAB_TOOLSETS", "value": GITLAB_TOOLSETS},
+                                            {"name": "GITLAB_DENIED_TOOLS_REGEX", "value": GITLAB_DENIED_TOOLS},
+                                            {"name": "GITLAB_DISABLE_VERSION_CHECK", "value": "true"},
                                             {"name": "STREAMABLE_HTTP", "value": "true"},
+                                            {"name": "MCP_ALLOWED_HOSTS", "value": allowed_hosts},
                                             {"name": "HOST", "value": "0.0.0.0"},
                                             {"name": "PORT", "value": str(GITLAB_PORT)},
                                             {"name": "HOME", "value": "/tmp"},
                                             {"name": "GITLAB_PERSONAL_ACCESS_TOKEN", "valueFrom": {"secretKeyRef": {
-                                                "name": values["GITLAB_TOKEN_SECRET"], "key": "token"}}}],
+                                                "name": values["GITLAB_TOKEN_SECRET_NAME"], "key": "token"}}},
+                                            {"name": "STREAMABLE_HTTP_AUTH_TOKEN", "valueFrom": {"secretKeyRef": {
+                                                "name": GITLAB_BEARER_SECRET_NAME, "key": "bearer"}}}],
                                     "ports": [{"containerPort": GITLAB_PORT, "name": "http-mcp"}],
                                     "readinessProbe": {"tcpSocket": {"port": GITLAB_PORT}, "periodSeconds": 10},
                                     "securityContext": container_security(),
@@ -335,7 +415,31 @@ def gitlab(kro, values):
          "spec": {"outboundTrafficPolicy": {"mode": "REGISTRY_ONLY"},
                   "egress": [{"hosts": ["./" + host, "istio-system/*"]}]}},
     ]
-    items.append(gateway_egress(gateway_ns, label, [GITLAB_SERVER]))
+    # Its own name: the Kubernetes server's uk8s-gateway-real-tools stays as it is (NetworkPolicies are a union, and
+    # re-applying that name with only this server would drop the Kubernetes server's entry).
+    egress_policy = gateway_egress(gateway_ns, label, [GITLAB_SERVER])
+    egress_policy["metadata"]["name"] = "uk8s-gateway-real-tools-gitlab"
+    egress_policy["metadata"]["labels"] = labels("uk8s-gateway-real-tools-gitlab")
+    items.append(egress_policy)
+    return items
+
+
+def gitlab_backend_auth(matrix):
+    """The gateway's credential for the GitLab server, one policy per granted agent namespace: it targets the
+    AgentgatewayBackend the SecureAgent RGD generates for the grant and sends the bearer from the Secret install.sh
+    created there (key Authorization). Its other policies on that backend (MCP tool authorization) stay the RGD's."""
+    items = []
+    for row in matrix["grants"]:
+        if row["server"] != GITLAB_SERVER:
+            continue
+        ns = row["namespace"]
+        if not NAME.match(ns) or row.get("server_namespace") != GITLAB_NAMESPACE:
+            sys.exit(f"render.py: GitLab grant row for {ns} must name server_namespace {GITLAB_NAMESPACE}")
+        items.append({"apiVersion": "agentgateway.dev/v1alpha1", "kind": "AgentgatewayPolicy",
+                      "metadata": {"name": GITLAB_BACKEND_AUTH, "namespace": ns,
+                                   "labels": labels(GITLAB_BACKEND_AUTH, {"uk8s.io/real-tool": GITLAB_SERVER})},
+                      "spec": {"targetRefs": [{"group": "agentgateway.dev", "kind": "AgentgatewayBackend", "name": GITLAB_SERVER}],
+                               "backend": {"auth": {"secretRef": {"name": GITLAB_BACKEND_AUTH}}}}})
     return items
 
 
@@ -350,8 +454,17 @@ def main(argv):
         emit(k8s(settings(argv[1]), argv[2].split(","), argv[3].split(",")))
     elif len(argv) == 5 and argv[0] == "k8s-stack":
         emit(k8s_stack(settings(argv[1]), settings(argv[2]), argv[3].split(","), argv[4].split(",")))
+    elif len(argv) == 2 and argv[0] == "k8s-bindings":
+        emit(k8s_bindings(argv[1].split(",")))
+    elif len(argv) == 2 and argv[0] == "k8s-stale":
+        # Print the exact binding identity and version for each conditional delete.
+        doc = json.load(sys.stdin)
+        for meta in stale_bindings(doc["bindings"], doc["namespaces"], argv[1].split(",")):
+            print(meta["namespace"], meta["name"], meta["uid"], meta["resourceVersion"], sep="\t")
     elif len(argv) == 4 and argv[0] == "grants":
         emit(grants(settings(argv[1]), json.load(open(argv[2], encoding="utf-8")), set(argv[3].split(","))))
+    elif len(argv) == 2 and argv[0] == "gitlab-backend-auth":
+        emit(gitlab_backend_auth(json.load(open(argv[1], encoding="utf-8"))))
     elif len(argv) == 3 and argv[0] == "gitlab":
         values = gitlab_settings(argv[2])
         if not values:

@@ -202,6 +202,62 @@
       "apiVersion": "api.kagent.dev/v1alpha3",
       "kind": "RemoteMCPServer",
       "metadata": {
+        "name": "uk8s-gitlab-reader-mcp",
+        "namespace": "uk8s-lookout-review",
+        "annotations": {
+          "agent-map/tools": "get_file_contents,get_merge_request,get_merge_request_diffs,get_repository_tree"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-gitlab-reader-mcp",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-gitlab-reader-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "get_file_contents",
+            "description": "Reads."
+          },
+          {
+            "name": "get_merge_request",
+            "description": "Reads."
+          },
+          {
+            "name": "get_merge_request_diffs",
+            "description": "Reads."
+          },
+          {
+            "name": "get_repository_tree",
+            "description": "Reads."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
         "name": "uk8s-kubernetes-readonly-mcp",
         "namespace": "uk8s-sentinel-investigator",
         "annotations": {

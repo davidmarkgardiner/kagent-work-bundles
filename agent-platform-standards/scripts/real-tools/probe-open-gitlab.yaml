@@ -1,0 +1,47 @@
+# Lab only, applied and removed by scripts/real-tools/prove-gitlab.sh for the second layer of its proof:
+#  1. opens the network path from the GitLab probe namespace to the GitLab tool server, so a refusal there comes from
+#     Istio (STRICT mTLS, allow-only-the-gateway), not the NetworkPolicy;
+#  2. opens the GitLab tool pod's egress to any address on 443, so a refusal of a host other than the GitLab host comes
+#     from the sidecar's REGISTRY_ONLY outbound policy, not the NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-gitlab-probe-open
+  namespace: uk8s-tools-gitlab
+  labels:
+    app.kubernetes.io/part-of: uk8s-real-tools
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-gitlab-reader-mcp
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-gitlab-tool-probe
+      ports:
+        - protocol: TCP
+          port: 3002
+        - protocol: TCP
+          port: 15008
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-gitlab-probe-egress-open
+  namespace: uk8s-tools-gitlab
+  labels:
+    app.kubernetes.io/part-of: uk8s-real-tools
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-gitlab-reader-mcp
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443

@@ -1,0 +1,5 @@
+roles granting impersonate: ClusterRole admin, cluster-admin, edit, kro-cluster-role, system:aggregate-to-edit; Role none
+ClusterRoleBinding cluster-admin (cluster-wide, role cluster-admin): Group system:masters
+ClusterRoleBinding kro-cluster-role-binding (cluster-wide, role kro-cluster-role): ServiceAccount kro-system/kro
+ClusterRoleBinding kubeadm:cluster-admins (cluster-wide, role cluster-admin): Group kubeadm:cluster-admins
+who-can-impersonate: 3 binding(s) grant impersonate; read only, nothing changed

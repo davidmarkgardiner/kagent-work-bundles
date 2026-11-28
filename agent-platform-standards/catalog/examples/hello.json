@@ -1,0 +1,20 @@
+{
+  "apiVersion": "kro.run/v1alpha1",
+  "kind": "SecureAgent",
+  "metadata": {
+    "name": "uk8s-platform-hello"
+  },
+  "spec": {
+    "team": "platform",
+    "purpose": "hello",
+    "description": "Answers a greeting; proves the secure install path end to end.",
+    "ownerContact": "platform-maintainers@<EMAIL_DOMAIN>",
+    "purposeText": "You answer a greeting in one short sentence. You have no tools and never claim to have called one.",
+    "modelConfig": "general",
+    "skills": [],
+    "tools": [],
+    "callers": [
+      "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke"
+    ]
+  }
+}

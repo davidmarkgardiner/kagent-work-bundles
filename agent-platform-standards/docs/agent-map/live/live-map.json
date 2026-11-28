@@ -52,6 +52,20 @@
       "grants": [
         {
           "audiences": [
+            "uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-lookout-review",
+          "server": "uk8s-gitlab-reader-mcp",
+          "tools": [
+            "get_file_contents",
+            "get_merge_request",
+            "get_merge_request_diffs",
+            "get_repository_tree"
+          ]
+        },
+        {
+          "audiences": [
             "uk8s-lookout-review/uk8s-gitlab-review-mcp"
           ],
           "found": true,
@@ -322,13 +336,18 @@
     "summary": {
       "drifted": 3,
       "extra": 1,
-      "match": 12,
+      "match": 13,
       "missing": 4
     },
     "toolServers": [
       {
         "differences": [],
         "key": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-lookout-review/uk8s-gitlab-reader-mcp",
         "status": "match"
       },
       {
@@ -679,7 +698,7 @@
       "served": false
     },
     "toolServers": {
-      "count": 8,
+      "count": 9,
       "resource": "remotemcpservers.api.kagent.dev",
       "served": true
     }
@@ -820,6 +839,21 @@
       "kroInstance": "SecureAgent uk8s-assay-evaluator",
       "name": "uk8s-kubernetes-readonly-mcp",
       "namespace": "uk8s-assay-evaluator",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "uk8s-lookout-review/uk8s-gitlab-reader-mcp"
+      ],
+      "discoveredTools": [
+        "get_file_contents",
+        "get_merge_request",
+        "get_merge_request_diffs",
+        "get_repository_tree"
+      ],
+      "kroInstance": "SecureAgent uk8s-lookout-review",
+      "name": "uk8s-gitlab-reader-mcp",
+      "namespace": "uk8s-lookout-review",
       "ready": "True"
     },
     {

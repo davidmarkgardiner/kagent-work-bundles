@@ -1,0 +1,59 @@
+# Optional lab step http-hops: JWKS TLS negative for the agentgateway controller (evidence/http-hops.md).
+# A backend to the real JWKS endpoint that trusts a throwaway CA (wrong CA), referenced by a policy whose target route
+# does not exist (no traffic is affected). The controller still fetches the keys and must refuse them
+# (x509: certificate signed by unknown authority). Applied and removed by scripts/http-hops/jwks-negative.sh, which puts
+# the throwaway CA's public certificate in place of the marker below.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uk8s-http-hops-wrong-ca
+  namespace: uk8s-platform-gateway
+  labels:
+    app.kubernetes.io/part-of: uk8s-http-hops
+data:
+  ca.crt: |
+    <THROWAWAY_CA_CERT>
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: uk8s-http-hops-neg-wrong-ca
+  namespace: uk8s-platform-gateway
+  labels:
+    app.kubernetes.io/part-of: uk8s-http-hops
+spec:
+  static:
+    host: uk8s-platform-jwks.uk8s-platform-gateway.svc.cluster.local
+    port: 8443
+  policies:
+    tls:
+      sni: uk8s-platform-jwks.uk8s-platform-gateway.svc.cluster.local
+      caCertificateRefs:
+        - kind: ConfigMap
+          name: uk8s-http-hops-wrong-ca
+          key: ca.crt
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: uk8s-http-hops-negative
+  namespace: uk8s-platform-gateway
+  labels:
+    app.kubernetes.io/part-of: uk8s-http-hops
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: uk8s-http-hops-no-such-route
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: https://uk8s-http-hops-negative.invalid
+          jwks:
+            remote:
+              backendRef:
+                group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: uk8s-http-hops-neg-wrong-ca
+              jwksPath: /jwks.json

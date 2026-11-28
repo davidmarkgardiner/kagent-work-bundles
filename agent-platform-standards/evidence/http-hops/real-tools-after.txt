@@ -1,0 +1,51 @@
+rite tool create_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool update_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool merge_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool approve_merge_request refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool push_files refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool create_or_update_file refused by the gateway: 400 refused
+PASS uk8s-lookout-review write tool delete_merge_request_note refused by the gateway: 400 refused
+PASS uk8s-lookout-review uk8s-gitlab-reader-mcp without a token: 401 authentication-failed
+PASS uk8s-lookout-review token for another audience (its stub server) on uk8s-gitlab-reader-mcp: 401 authentication-failed
+PASS uk8s-sentinel-investigator subject with uk8s-lookout-review audience lists no tools: 200 
+PASS uk8s-sentinel-investigator subject with uk8s-lookout-review audience calling get_merge_request: 400 refused
+PASS uk8s-sentinel-investigator own token (its Kubernetes tool audience) on uk8s-lookout-review's uk8s-gitlab-reader-mcp route: 401 authentication-failed
+PASS uk8s-sentinel-investigator has no route to uk8s-gitlab-reader-mcp (no grant): 404
+PASS uk8s-assay-evaluator has no route to uk8s-gitlab-reader-mcp (no grant): 404
+--- gateway decision log for /mcp/*/uk8s-gitlab-reader-mcp since 2026-11-28T16:51:13Z (status, reason, subject, method, tool)
+         16 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=202 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=notifications/initialized
+         16 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=initialize
+         12 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=400 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=tools/call reason=Authorization
+          3 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=401 reason=JwtAuth
+          3 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=tools/call
+          2 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=202 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=notifications/initialized
+          2 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=initialize
+          1 http.path=/mcp/uk8s-sentinel-investigator/uk8s-gitlab-reader-mcp http.status=404 reason=NotFound
+          1 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=400 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=tools/call reason=Authorization
+          1 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent mcp.method.name=tools/list
+          1 http.path=/mcp/uk8s-lookout-review/uk8s-gitlab-reader-mcp http.status=200 jwt.sub=agent:uk8s-lookout-review/uk8s-lookout-review-agent mcp.method.name=tools/list
+          1 http.path=/mcp/uk8s-assay-evaluator/uk8s-gitlab-reader-mcp http.status=404 reason=NotFound
+PASS gateway to uk8s-gitlab-reader-mcp over mutual TLS (destination sidecar counted the gateway identity): yes
+Warning: would violate PodSecurity "restricted:latest": unrestricted capabilities (container "istio-init" must not include "NET_ADMIN", "NET_RAW" in securityContext.capabilities.add), runAsNonRoot != true (container "istio-init" must not set securityContext.runAsNonRoot=false), runAsUser=0 (container "istio-init" must not set runAsUser=0)
+Warning: Validation failed for ValidatingAdmissionPolicy 'uk8s-image-digest' with binding 'uk8s-image-digest': uk8s-image-digest: every image should be pinned by digest (@sha256:) in a uk8s namespace (MAN rules, air-gap)
+PASS NetworkPolicy: uk8s-rt-probe-plain (not an agent) to the platform gateway: timeout
+PASS NetworkPolicy: uk8s-rt-probe-plain to uk8s-gitlab-reader-mcp directly: timeout
+PASS NetworkPolicy: uk8s-rt-probe-mesh (not an agent) to the platform gateway: timeout
+PASS NetworkPolicy: uk8s-rt-probe-mesh to uk8s-gitlab-reader-mcp directly: timeout
+PASS NetworkPolicy egress: gitlab.com:443 reachable (an unauthenticated API call answers 401): 401
+PASS NetworkPolicy egress: https://registry.npmjs.org/ refused: 000 timeout
+PASS NetworkPolicy egress: https://github.com/ refused: 000 timeout
+PASS NetworkPolicy egress: https://<a github.com address>/ refused: 000 timeout
+PASS NetworkPolicy egress: http://<PRIVATE_SETTING>/ refused: 000 timeout
+PASS Istio STRICT mTLS: plaintext from uk8s-rt-probe-plain to uk8s-gitlab-reader-mcp (network path open): reset
+PASS Istio authorization: uk8s-rt-probe-mesh (mesh identity, not the gateway) to uk8s-gitlab-reader-mcp (network path open): http-403
+PASS egress opened at the NetworkPolicy: the sidecar's own account now reaches github.com (control): yes
+PASS REGISTRY_ONLY: the server container reaches gitlab.com (control): http-401
+PASS REGISTRY_ONLY: the server container to https://github.com/ refused by the sidecar (network path open): reset
+PASS REGISTRY_ONLY: the server container to https://registry.npmjs.org/ refused by the sidecar (network path open): reset
+PASS REGISTRY_ONLY: the server container to https://<a github.com address>/ refused by the sidecar (network path open): reset
+PASS the sidecar sent those connections to its BlackHoleCluster: yes
+PASS egress closed again after the probe: github.com from the sidecar's own account: 000 timeout
+gitlab prove: end 2026-11-28T16:52:31Z failures=0
+PASS GitLab proof (prove-gitlab.sh exit 0)
+real-tools prove: end 2026-11-28T16:53:13Z failures=0

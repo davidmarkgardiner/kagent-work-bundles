@@ -23,7 +23,7 @@ egress. Staging packages the same A2A challenge probe used for catalog agent sel
 ## Prerequisites
 
 `scripts/stack/up.sh` scripts every prerequisite below on a fresh kind cluster and then runs the hooks (see
-[docs/STACK.md](../../docs/STACK.md#one-script)). JWKS served with a private CA (the API server, the Substrate IdP) are
+[docs/STACK.md](../../docs/STACK.md#one-install-path)). JWKS served with a private CA (the API server, the Substrate IdP) are
 fetched through `gateway.probeJwksBackend` and `gateway.actorJwksBackend` (host, port, path and a CA ConfigMap).
 Substrate actor tokens name a session (`actor/<namespace>/<session>`): `gateway.readinessActorNamespace` and
 `gateway.modelActorNamespaces` admit agents by namespace. MCP routes use `gateway.toolsHost`, a second listener,
