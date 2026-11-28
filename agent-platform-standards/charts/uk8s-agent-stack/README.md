@@ -22,6 +22,13 @@ egress. Staging packages the same A2A challenge probe used for catalog agent sel
 
 ## Prerequisites
 
+`scripts/stack/up.sh` scripts every prerequisite below on a fresh kind cluster and then runs the hooks (see
+[docs/STACK.md](../../docs/STACK.md#one-script)). JWKS served with a private CA (the API server, the Substrate IdP) are
+fetched through `gateway.probeJwksBackend` and `gateway.actorJwksBackend` (host, port, path and a CA ConfigMap).
+Substrate actor tokens name a session (`actor/<namespace>/<session>`): `gateway.readinessActorNamespace` and
+`gateway.modelActorNamespaces` admit agents by namespace. MCP routes use `gateway.toolsHost`, a second listener,
+because kagent injects one actor credential per destination host.
+
 Use release name `substrate` and namespace `ate-system` for upstream DNS conventions. Prepare
 `kagent`, `uk8s-stack-proof`, and every catalog tool namespace before installation. Label `kagent`
 with `ate.dev/api-access=true`. Kubernetes must serve Gateway API and the Substrate certificate APIs
@@ -53,10 +60,10 @@ Provide the private runtime values with `helm ... -f '<PRIVATE_STACK_VALUES>'`. 
 `model.provider` to `OpenAI` and provide the OpenAI-compatible `model.name`, `model.upstreamHost`,
 upstream port/prefix if needed, `model.gatewayHost`, and a Secret reference. The gateway host must
 resolve to the stack Gateway and match its certificate SAN. Set `gateway.istioCaAddress`,
-`gateway.actorIssuer`, `gateway.actorJwksUrl`, `gateway.readinessActorSubject`,
-`gateway.probeIssuer`, `gateway.probeJwksUrl`, and `gateway.probeSubject`. The probe token uses
-`gateway.probeAudience`. Additional model actors must be explicitly listed in
-`gateway.modelActorSubjects` and use `gateway.modelAudience`. Pass the digest-pinned
+`gateway.actorIssuer`, `gateway.actorJwksUrl` or `gateway.actorJwksBackend`, `gateway.readinessActorNamespace`,
+`gateway.probeIssuer`, `gateway.probeJwksUrl` or `gateway.probeJwksBackend`, and `gateway.probeSubject`. The probe
+token uses `gateway.probeAudience`. Additional model callers are listed by namespace in
+`gateway.modelActorNamespaces` and use `gateway.modelAudience`. Pass the digest-pinned
 `readiness.image` and the readiness credentials Secret name. Use the generated catalog tool values on
 every install or upgrade.
 

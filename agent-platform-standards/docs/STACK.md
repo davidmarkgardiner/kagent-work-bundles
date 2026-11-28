@@ -22,6 +22,47 @@ flowchart TD
     M -->|"Verified TLS"| P["Model provider"]
 ```
 
+## One script
+
+```bash
+# The model key is read from the MODEL_API_KEY environment variable only (never a file or an argument).
+STACK_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' STACK_MODEL_NAMESPACES=uk8s-overseer-health \
+  bash scripts/stack/up.sh --cluster '<NEW_KIND_CLUSTER>'          # Layer 1: cluster, prerequisites, release, helm test
+# CATALOG_SKILLS=0: the chart path publishes no skills registry yet (STACK-11), so the agent is requested without skills.
+STACK_SETTINGS='<PRIVATE_CLUSTER_SETTINGS>' CATALOG_SKILLS=0 bash scripts/stack/catalog-up.sh --cluster '<NEW_KIND_CLUSTER>'
+                                                                   # Layers 2 and 3: catalog, an agent, its self-test
+bash scripts/stack/frontdoor-probe.sh --cluster '<NEW_KIND_CLUSTER>' --kill-switch           # prints the plan only
+bash scripts/stack/frontdoor-probe.sh --cluster '<NEW_KIND_CLUSTER>' --kill-switch --apply   # runs it
+```
+
+`up.sh` creates the kind cluster and scripts every chart prerequisite: Gateway API, Istio (istiod trusts the cluster CA
+for in-cluster `jwksUri` through `jwksResolverExtraRootCA`), the Substrate signer pools and CAs, the JWT authority pool,
+PostgreSQL with certificate logins and its roles, RustFS credentials, the gateway certificate for the model host and
+the tools host, the model key Secret (from `MODEL_API_KEY` on a pipe), ate-api authentication and a short-lived readiness
+token from the API server. It then installs the release and runs `helm test`. The readiness and self-test tokens are
+API server service-account tokens; the gateway fetches the API server keys through a backend that trusts the cluster
+CA, and the Substrate IdP keys through a backend that trusts its service-DNS CA. Substrate actor tokens name a session
+(`actor/<namespace>/<session>`), so the gateway admits an agent by its namespace. `catalog-up.sh` adds the app listener
+(certificate and private DNS name), kro, worker admission, the catalog and one agent requested by names, and waits for
+`status.selfTest=Passed`; its `frontdoor` step installs the Istio ingress and the front door. Evidence:
+[stack green](../evidence/stack-proof.md#stack-green-the-chart-path-from-one-script-the-catalog-self-test-migration-and-tracing-28-nov-2026-afternoon).
+
+`cluster/rebuild.sh` is still the lab path, with its own smoke, break-in and connectivity proofs against the legacy
+platform; it does not call the chart yet (decision and reasons in the evidence, BACKLOG STACK-10). To move a
+rebuild-path cluster's agents to the catalog graph without deleting the CRD, run `scripts/catalog/migrate.sh` with a
+catalog request per agent: every legacy instance is suspended, the graph changes in place, mapped agents are rewritten
+and resume with their worker pods untouched, unmapped agents stay suspended and keep serving. Without `--apply` it only
+prints that plan. `migrate.sh` and `frontdoor-probe.sh` refuse any target that is not a disposable kind cluster on the
+same machine (`scripts/stack/guard.sh`: kind's own API server and CA, loopback or the node container, nodes of that
+cluster only, never `kind-kagent-lab`). The guard reads the ConfigMap `uk8s-stack-system/uk8s-stack-owner`
+using the target context and requires `data.createdBy` to equal `scripts/stack/up.sh`. The creation script writes
+this marker immediately after creating the kind cluster.
+
+Create a readable private file at `${XDG_CONFIG_HOME:-$HOME/.config}/agent-platform-standards/protected-contexts.txt`
+with one protected context per line. If there are no contexts to list, create an empty file. Set
+`KIND_TARGET_PROTECTED` to use a different file. The guard refuses a missing or unreadable file and any
+context listed in it.
+
 [Proof cluster procedure](STACK-PROOF.md) has the commands and acceptance criteria. This is a fresh-cluster
 delivery path. Use the existing [rebuild procedure](CLUSTER.md) for the current lab installation and its
 previous proofs. The two paths share the same upstream versions. Helm ownership and the catalog-based RGD
@@ -53,12 +94,20 @@ the request, the front door refused a missing token and a bad signature at Istio
 and admitted the right token. Disabling the agent scaled its workers to zero and the tested ingress returned
 403. Re-enabling restored its worker and the same ingress request returned HTTP 200.
 
-Not yet green: the umbrella release itself was staged and dry-run against the live CRDs but not installed or tested
-(its Postgres, signer and certificate prerequisites are not scripted), and the catalog self-test was refused at the
-gateway because the rebuilt stack has no HTTPS model route and the gateway cannot fetch the API server JWKS. Today the
-one script is `cluster/rebuild.sh`; the umbrella path in [STACK-PROOF](STACK-PROOF.md) still needs its
-prerequisites scripted before it can replace the rebuild steps. A cluster built by `rebuild.sh` needs the legacy
-SecureAgent graph removed before the catalog graph installs (see the evidence, D7).
+That morning the umbrella release was only staged and the catalog self-test was refused at the gateway. Both are green
+since the afternoon run (next section).
+
+## Live proof of the chart path (28 Nov 2026, afternoon)
+
+`scripts/stack/up.sh` built Layer 1 from no cluster in 7 min 45 s and `helm test` passed all three hooks. An agent
+requested from the catalog by name passed its own self-test 25 to 31 seconds after the request: it called the model over
+HTTPS through the stack gateway and its granted tool through the app listener with its Substrate actor token. The front
+door refused a missing token and a changed signature at Istio (keys fetched by istiod, not inline) and another agent's
+audience at agentgateway, and served the right token; the kill switch took the workers to zero and the route to 403
+and back. `scripts/catalog/migrate.sh` moved a legacy agent to the catalog graph with the CRD and its worker pod
+untouched; on that rebuild-path cluster the migrated agent stayed `IN_PROGRESS` (its self-test needs the chart path's
+HTTPS model route and app listener), so the migration is proven for the resources, not for a passing self-test. The
+platform gateway now sends per-agent traces to Tempo.
 
 ## Catalog changes and agent requests
 

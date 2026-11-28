@@ -98,7 +98,7 @@ only the scope described in the rule's Check field. Reviewer-only entries have n
 | SEC-016 | Tool and model calls are logged | upstream-recommended, work-unverified | no | Not proven in full. Gateway metrics and traced decisions present. Completeness, retention, every field and native tool/model correlation unproven [Observability, route counts](../evidence/observability.md#real-traffic-and-the-real-counts-per-route) [Attack results](../evidence/attack-results.md). | Reviewer only |
 | SEC-017 | The kagent controller authenticates callers | upstream-recommended, work-unverified | no | Not proven; disproven live on the lab: the controller answered unauthenticated A2A and API calls from any pod (connectivity F1) [Connectivity matrix](../evidence/connectivity-matrix.md#findings-first). kagent-fence narrows who can reach it (a network control, not caller authentication); an agent's sandbox still tasks other agents through it (F3) [kagent-fence](../evidence/kagent-fence.md#f3-why-a-networkpolicy-cannot-close-it). Current controller backend was reached via HTTP and the proof did not close or test direct access or trusted-proxy auth [Mesh receipt, Hop by hop](../evidence/mesh-tls.md#hop-by-hop-after-this-change) [Attack results](../evidence/attack-results.md). | Reviewer only |
 | SEC-018 | Agents cannot change agent configuration | upstream-recommended, work-unverified | no | Not proven. SC-02 covers selected escalation operations. A configuration-write denial matrix for all three identity classes is absent [Attack results](../evidence/attack-results.md). | `tools/check_manifests.py` (the `manifests` check in `tools/check_bundle.py`). Partial coverage, review required |
-| STK-001 | Stack Helm readiness | work-unverified | no | Proof cluster pending. | Offline Helm render and protocol tests |
+| STK-001 | Stack Helm readiness | work-unverified | no | Observed on fresh kind proof clusters on 28 November (stack-green), citation pending; the status stays work-unverified. `scripts/stack/up.sh` installed the release from no cluster and `helm test` passed all three hooks (model through the gateway, every catalog tool in tools/list through the gateway, the test agent's A2A task with a real tool call) [Stack green](../evidence/stack-proof.md#results-by-goal). | Offline Helm render and protocol tests, `tests/test_stack_green.py` |
 | STK-002 | Reviewed catalog grants | work-unverified | no | Proof cluster pending. | Catalog renderer and admission manifest tests |
 | STK-003 | SecureAgent self-test | work-unverified | no | Proof cluster pending. | Offline graph and challenge verification tests |
 | STK-004 | Application JWT and HTTPS front door | work-unverified | no | Proof cluster pending. | Front-door render test |
@@ -266,6 +266,13 @@ suites PASS after six defects were fixed with tests; break-in PASS 36, FAIL 0, I
 lab cluster); connectivity 341 PASS, 39 FAIL, 15 INCONCLUSIVE, 2 SKIPPED of 397. Front door (Istio JWT first,
 agentgateway audience second), catalog admission, worker scale-down and kill-switch ingress refusal were observed live. The umbrella `helm test`, the
 catalog self-test and the agent's own tool call are not proven. [Stack proof](../evidence/stack-proof.md)
+
+The afternoon run (stack-green) closed those three on the chart path: `scripts/stack/up.sh` from no cluster in 7 min
+45 s with `helm test` 3/3; a catalog agent's self-test Passed 25 to 31 s after the request, with the agent's own model
+call (HTTPS, stack gateway) and tool call (app listener, Substrate actor token) through the gateways; the front door with
+keys istiod fetches itself; a legacy agent migrated to the catalog graph with the CRD and its worker pod untouched; and
+per-agent platform gateway traces in Tempo. The rebuild path stayed green (smoke 0 FAIL, break-in 36/0/3/8,
+connectivity 341/39/15/2 of 397). [Stack green](../evidence/stack-proof.md#results-by-goal)
 
 ## Admission and the Pod Security exception
 

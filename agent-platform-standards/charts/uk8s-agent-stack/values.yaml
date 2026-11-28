@@ -35,6 +35,17 @@ substrate:
     existingCredentialsSecret: rustfs-credentials
   atenetRouter:
     ingressAllowedSPIFFEIDs: [spiffe://cluster.local/ns/kagent/sa/kagent-controller]
+  # As the kagent 1.0.1 CLI install sets them: kagent's controller owns its actors; preview gates kagent relies on.
+  ateApi:
+    authorization:
+      bootstrapOwners:
+        - spiffe://cluster.local/ns/kagent/sa/kagent-controller
+        - system:serviceaccount:ate-system:ate-client
+  preview: [PerTemplateSnapshotLocation, GoldenEgressPolicy]
+  credentialProvider:
+    namespacePolicies:
+      - atespace: kagent
+        allowedNamespaces: [kagent]
   atenetEgress:
     # CA bundle (key ca.crt) for destination TLS verified by the Substrate egress proxy.
     upstreamCaSecret: ""
@@ -63,16 +74,23 @@ model:
   maxTokens: 1200
 gateway:
   existingTlsSecret: ""
+  # Actor-facing MCP routes (a second listener on the same gateway; its certificate carries both names).
+  toolsHost: uk8s-stack-tools.ate-system.svc.cluster.local
   actorIssuer: https://idp.ate-system.svc
   actorJwksUrl: ""
+  # Or fetch the actor keys through a backend that trusts a private CA: {host, port, path, caConfigMap, caKey, sni}.
+  actorJwksBackend: {}
   istioCaAddress: ""
-  modelActorSubjects: []
+  # Namespaces (Substrate atespaces) whose agents may call the model route: actor tokens carry "actor/<ns>/<session>".
+  modelActorNamespaces: []
   appNamespace: uk8s-stack-app
   appGatewayName: uk8s-stack-app
-  # Full actor subject including any issuer-specific ID prefix.
-  readinessActorSubject: ""
+  # The readiness test agent's namespace (its actor tokens are "actor/<ns>/<session>").
+  readinessActorNamespace: kagent
   probeIssuer: ""
   probeJwksUrl: ""
+  # Or fetch the probe issuer's keys through a backend that trusts a private CA (the API server: kube-root-ca.crt).
+  probeJwksBackend: {}
   probeSubject: ""
   probeAudience: uk8s-stack-readiness
   modelAudience: uk8s-stack-model

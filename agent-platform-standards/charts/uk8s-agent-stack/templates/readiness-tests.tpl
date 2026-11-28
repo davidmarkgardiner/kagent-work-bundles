@@ -118,7 +118,7 @@ spec:
             - name: PROBE_MODEL
               value: {{ $root.Values.model.name | quote }}
             - name: PROBE_GATEWAY
-              value: {{ include "stack.gatewayUrl" $root | quote }}
+              value: {{ include "stack.toolsUrl" $root | quote }}
             - name: PROBE_TOOLS
               value: {{ $root.Values.catalogTools | toJson | quote }}
             - name: PROBE_NAMESPACE

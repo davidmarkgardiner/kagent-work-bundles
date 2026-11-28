@@ -458,6 +458,15 @@ step_kro() {
   mark kro "$inputs"
 }
 
+# The observability step runs before the platform gateway exists, so its tracing policy never covered it (no traces
+# for any KRO agent route: STACK-09, lab proof 2026-11-28). Re-run only the gateway tracing part once the platform
+# gateway is up, when the collector is installed.
+platform_tracing() {
+  if "${K[@]}" -n uk8s-observability get deployment/uk8s-otel-collector >/dev/null 2>&1; then
+    OBS_CONTEXT="$CTX" bash "$ROOT/scripts/observability/gateway-tracing.sh" || die "scripts/observability/gateway-tracing.sh failed"
+  fi
+}
+
 step_platform() {
   local lab="$ROOT/scripts/kro/lab.sh" settings inputs key
   [[ -f "$lab" ]] || die "scripts/kro/lab.sh is missing"
@@ -470,9 +479,10 @@ step_platform() {
   } | sha)
   if [[ "$(marker platform)" == "$inputs" && -f "$issuer_key" ]] \
      && "${K[@]}" get labplatform/uk8s-platform-lab >/dev/null 2>&1; then
-    say "platform already applied"; return 0
+    say "platform already applied"; platform_tracing; return 0
   fi
   KRO_LAB_KEY="$issuer_key" KRO_SETTINGS="$settings" bash "$lab" || die "scripts/kro/lab.sh failed"
+  platform_tracing
   mark platform "$inputs"
 }
 

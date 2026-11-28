@@ -11,12 +11,15 @@
 {{- fail "bundled RustFS and atelet must use the same credential Secret" }}
 {{- end }}
 {{- $model := .Values.model }}
-{{- $readinessActor := required "gateway.readinessActorSubject is required" .Values.gateway.readinessActorSubject }}
-{{- $actors := prepend .Values.gateway.modelActorSubjects $readinessActor | uniq }}
-{{- range $actors }}
-{{- if not (regexMatch "^[A-Za-z0-9:/._-]+$" .) }}
-{{- fail "gateway model actor subjects must be explicit identities" }}
+{{- /* Substrate actor tokens name a session (sub "actor/<atespace>/<session>"); the atespace is the agent's namespace,
+so a model caller is admitted by its namespace prefix (28 Nov live proof: sub actor/kagent/session-<uuid>). */}}
+{{- $actorNamespaces := prepend .Values.gateway.modelActorNamespaces (required "gateway.readinessActorNamespace is required" .Values.gateway.readinessActorNamespace) | uniq }}
+{{- $actorRules := list }}
+{{- range $actorNamespaces }}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" .) }}
+{{- fail "gateway model actor namespaces must be explicit namespace names" }}
 {{- end }}
+{{- $actorRules = append $actorRules (printf "jwt.sub.startsWith(%s)" (printf "actor/%s/" . | toJson)) }}
 {{- end }}
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayParameters
@@ -63,6 +66,33 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+    - name: https-tools
+      hostname: {{ required "gateway.toolsHost is required" .Values.gateway.toolsHost | quote }}
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: {{ .Values.gateway.existingTlsSecret | quote }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+# The tools host resolves to the same gateway pods (the certificate carries both names).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.gateway.toolsHost | splitList "." | first | quote }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector:
+    gateway.networking.k8s.io/gateway-name: uk8s-stack-gateway
+  ports:
+    - name: https
+      port: 443
+      targetPort: 443
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayBackend
@@ -107,7 +137,7 @@ spec:
       action: Allow
       policy:
         matchExpressions:
-          - {{ printf "(jwt.iss == %s && jwt.sub == %s) || (jwt.iss == %s && jwt.sub in %s)" (.Values.gateway.probeIssuer | toJson) (required "gateway.probeSubject is required" .Values.gateway.probeSubject | toJson) (.Values.gateway.actorIssuer | toJson) ($actors | toJson) | quote }}
+          - {{ printf "(jwt.iss == %s && jwt.sub == %s) || (jwt.iss == %s && (%s))" (.Values.gateway.probeIssuer | toJson) (required "gateway.probeSubject is required" .Values.gateway.probeSubject | toJson) (.Values.gateway.actorIssuer | toJson) (join " || " $actorRules) | quote }}
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: ModelConfig

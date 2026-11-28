@@ -1,5 +1,9 @@
 # Proof on a second cluster
 
+The steps below are scripted end to end by `scripts/stack/up.sh`, `scripts/stack/catalog-up.sh` and
+`scripts/stack/frontdoor-probe.sh` ([docs/STACK.md](STACK.md#one-script)); this page keeps the manual procedure and
+the acceptance criteria they implement.
+
 Run this on the proof host from the repository root. Use a new cluster name and a private working directory.
 Make every kubeconfig and Helm operation target the named proof context. Record the commit, selected artifact
 digests, tool and model profiles, and elapsed time. Save command output without credentials or bearer tokens.

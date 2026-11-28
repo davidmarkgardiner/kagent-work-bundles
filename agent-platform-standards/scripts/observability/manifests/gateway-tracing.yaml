@@ -23,3 +23,10 @@ spec:
       resources:
         - name: service.name
           expression: '"<GATEWAY>"'
+      # Per-agent attribute (STACK-09): the namespaced route path names the agent (/agents/<ns>/<agent>/ for A2A,
+      # /mcp/<ns>/<server> for its tools). Never the token or the body. (A jwt.sub attribute produced nothing in
+      # Tempo on the proof cluster; the gateway's decision log carries the verified subject.)
+      attributes:
+        add:
+          - name: uk8s.request.path
+            expression: request.path

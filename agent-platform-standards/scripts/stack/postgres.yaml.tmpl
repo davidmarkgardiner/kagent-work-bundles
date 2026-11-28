@@ -1,0 +1,183 @@
+# Bundled development PostgreSQL for the uk8s-agent-stack chart (STACK-06). Upstream names (postgres in ate-system,
+# fixed by the Substrate chart's connection conventions), so it is kept as .tmpl like the other upstream-named
+# manifests; it has no placeholders and is applied as is. Shape from upstream Substrate v1.0.1
+# manifests/ate-install/postgres/postgres.yaml (kind-sized), extended with kagent's two logins: one database, one
+# schema per product, certificate logins only (CN = user), the superuser local-socket only. The podcert controller
+# that issues its serving certificate is part of the umbrella release, so this pod starts once the release is up.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/part-of: uk8s-agent-stack
+data:
+  postgresql.conf: |
+    listen_addresses = '*'
+    ssl = on
+    ssl_cert_file = '/run/servicedns.podcert.ate.dev/credential-bundle.pem'
+    ssl_key_file = '/run/servicedns.podcert.ate.dev/credential-bundle.pem'
+    ssl_ca_file = '/run/postgres.podcert.ate.dev/trust-bundle.pem'
+    hba_file = '/etc/postgresql/pg_hba.conf'
+  pg_hba.conf: |
+    local all all trust
+    hostssl all postgres all reject
+    hostssl atepg substrate_owner_user,substrate_readwrite_user,kagent_owner_user,kagent_readwrite_user all cert
+  reload-tls.sh: |
+    set -eu
+    trap 'exit 0' TERM INT
+    CERT=/run/servicedns.podcert.ate.dev/credential-bundle.pem
+    CA=/run/postgres.podcert.ate.dev/trust-bundle.pem
+    reloaded=""
+    while true; do
+      current="$(sha256sum "${CERT}" "${CA}" /etc/postgresql/pg_hba.conf)"
+      if [ "${current}" != "${reloaded}" ] \
+        && psql -U "${POSTGRES_USER}" -d postgres -Atc 'SELECT pg_reload_conf()' >/dev/null 2>&1; then
+        reloaded="${current}"
+      fi
+      sleep 60 &
+      wait $!
+    done
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/part-of: uk8s-agent-stack
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/part-of: uk8s-agent-stack
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      securityContext:
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: tls-reloader
+          restartPolicy: Always
+          image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+          securityContext:
+            runAsUser: 70
+            allowPrivilegeEscalation: false
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+          command: [/bin/sh, /etc/postgresql/reload-tls.sh]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/postgresql
+            - name: servicedns
+              mountPath: /run/servicedns.podcert.ate.dev
+              readOnly: true
+            - name: postgres-ca
+              mountPath: /run/postgres.podcert.ate.dev
+              readOnly: true
+            - name: socket
+              mountPath: /var/run/postgresql
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+      containers:
+        - name: postgres
+          image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+          env:
+            - name: POSTGRES_DB
+              value: atepg
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_HOST_AUTH_METHOD
+              value: trust
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: [/bin/sh, -ec, nc -z 127.0.0.1 5432]
+            initialDelaySeconds: 2
+            periodSeconds: 2
+          livenessProbe:
+            exec:
+              command: [/bin/sh, -ec, 'pg_isready -U "${POSTGRES_USER}" -d postgres']
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          args: [-c, config_file=/etc/postgresql/postgresql.conf]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/postgresql
+            - name: servicedns
+              mountPath: /run/servicedns.podcert.ate.dev
+              readOnly: true
+            - name: postgres-ca
+              mountPath: /run/postgres.podcert.ate.dev
+              readOnly: true
+            - name: socket
+              mountPath: /var/run/postgresql
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+      volumes:
+        - name: config
+          configMap:
+            name: postgres-config
+        - name: servicedns
+          projected:
+            defaultMode: 0600
+            sources:
+              - podCertificate:
+                  signerName: servicedns.podcert.ate.dev/identity
+                  keyType: ECDSAP256
+                  credentialBundlePath: credential-bundle.pem
+        - name: socket
+          emptyDir: {}
+        - name: postgres-ca
+          projected:
+            sources:
+              - clusterTrustBundle:
+                  signerName: postgres.podcert.ate.dev/identity
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 2Gi

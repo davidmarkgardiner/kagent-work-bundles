@@ -1,7 +1,7 @@
 # Live stack proof on a fresh cluster (28 Nov 2026)
 
 Builder: direct run `stack-live` (branch `direct/stack-live`). Cluster: kind `uk8s-stack-proof`, created for this
-proof beside the mac-side builder's `agent-tls` on Proxmox lab VM 202 (that cluster and its containers were never
+proof beside another builder's cluster (alias `lab-b`) on a lab VM (that cluster and its containers were never
 touched), claimed in the lab registry, **destroyed at 12:27 UTC** with `cluster/destroy.sh`. Versions from
 `versions.lock.json`: kind node v1.37.0, Gateway API, agentgateway v1.7.0, kagent 1.0.1, Substrate v1.0.1, Istio
 1.31.4 (revision 1-31), kro v0.10.0. The model key went only over ssh stdin into the rebuild process environment; no
@@ -28,7 +28,7 @@ still need a successful run.
 | 5. Front door | **PASS** | Istio ingress (pinned chart, dedicated `uk8s-ingress`), `templates/stack/frontdoor.yaml.tmpl` after fix D9, to the platform gateway's HTTPS listener. Through `port-forward` with SNI and Host pinned: no token **403 at Istio** (`rbac_access_denied_matched_policy ... uk8s-stack-frontdoor-deny-unauthenticated`), token signed by an unknown key **401 at Istio** (`Jwks doesn't have key to match kid`), valid token for another audience **403 at agentgateway** (Istio log `via_upstream`, gateway log `authorization failed`), correct token **200 TASK_STATE_COMPLETED in 2 s** (hello), a valid token on a non-`/agents/` path **403 at Istio**, untrusted CA **curl exit 60**. Lab adaptation: the RequestAuthentication carried the issuer's JWKS inline, because istiod cannot reach the lab JWKS endpoint (D10). |
 | 6. Kill switch | **PASS for worker scale-down and ingress refusal** | `spec.enabled=false` at 12:25:22: WorkerPool 0/0 and `status.selfTest=Disabled` within 1 s, self-test Job removed, agent and MCP route policies `matchExpressions == ["false"]`, the front-door request with the valid app token **403 authorization failed** at agentgateway (12:25:28). `enabled=true` at 12:25:28: worker Ready at 12:25:32, the same request **200** again (12:25:42; task `FAILED` for the model reason in step 4). Outbound refusal and in-flight tasks were untested. |
 | 7. Per-agent observability | **PARTIAL** | Metrics: after D11, Prometheus `agentgateway_requests_total` by route showed every agent's A2A and MCP route (for example `uk8s-overseer-health/uk8s-overseer-health-agent-route` 200, 401, 403; `.../uk8s-k8s-reader-mcp-route` 200, 202, 400, 401) and `agentgateway_mcp_requests_total` by method. Logs: gateway lines carry route, `jwt.sub`, status and reason for each decision, Istio lines carry the request id. Traces: **none for the platform gateway** (only the replica gateway has a tracing policy; Tempo held `uk8s-replica-gateway` traces only). |
-| 8. Break-in suite and connectivity matrix | **Break-in incomplete; connectivity has failures** | Break-in (`tests/attack/run.sh` via rebuild): **PASS 36, FAIL 0, INCONCLUSIVE 3 (BP-01, BP-05, DS-02), SKIPPED 8 (AT-07, AZ-04, BP-04, MS-04, MS-05, SC-01, EG-01, DS-01)**, identical to the lab cluster. Connectivity (`tests/connectivity/run.py`, after D12): **341 PASS, 39 FAIL, 15 INCONCLUSIVE, 2 SKIPPED of 397** (lab cluster earlier today: 336/37/22/2). The FAILs are the known findings that need David (kagent controller reachable directly F1, plaintext egress to the model route and JWKS, the agents' own tool calls not at the gateway). |
+| 8. Break-in suite and connectivity matrix | **Break-in incomplete; connectivity has failures** | Break-in (`tests/attack/run.sh` via rebuild): **PASS 36, FAIL 0, INCONCLUSIVE 3 (BP-01, BP-05, DS-02), SKIPPED 8 (AT-07, AZ-04, BP-04, MS-04, MS-05, SC-01, EG-01, DS-01)**, identical to the lab cluster. Connectivity (`tests/connectivity/run.py`, after D12): **341 PASS, 39 FAIL, 15 INCONCLUSIVE, 2 SKIPPED of 397** (lab cluster earlier today: 336/37/22/2). The FAILs are the known findings that need the platform owner (kagent controller reachable directly F1, plaintext egress to the model route and JWKS, the agents' own tool calls not at the gateway). |
 
 ## Durations
 
@@ -44,7 +44,7 @@ still need a successful run.
 
 1. **D1** `rebuild.sh` preflight: a second kind cluster's control plane never answered at the Ubuntu default
    `fs.inotify.max_user_instances=128`; `kind create` failed. Preflight now refuses below 512 before creating
-   anything (raised at runtime on VM 202). `tests/test_cluster_rebuild.py`.
+   anything (raised at runtime on the proof VM). `tests/test_cluster_rebuild.py`.
 2. **D2** The real tool servers were optional (`REAL_TOOLS=1`), but since RT-01 the example agents are granted
    `uk8s-k8s-reader-mcp`, so a default build failed the KRO proof with 503. The tools step now runs by default
    (`REAL_TOOLS=0` opts out). `tests/test_cluster_rebuild.py`, `tests/test_real_tools.py`.
@@ -89,4 +89,125 @@ Created and destroyed with the cluster. Additionally, on the VM: the runtime sys
 logs under the VM user's home (no secrets). On the proof cluster beyond the scripts: namespace `uk8s-ingress` and its
 Istio gateway release, front-door objects and three NetworkPolicies in `uk8s-platform-gateway` (front door, checks
 namespace, Prometheus scrape), a CoreDNS hosts entry, the legacy agents, RGD, CRD and two VAPs deleted for the catalog.
-Nothing on `kind-kagent-lab` or `agent-tls` was touched.
+Nothing on `kind-kagent-lab` or `lab-b` was touched.
+
+## Stack green: the chart path from one script, the catalog self-test, migration and tracing (28 Nov 2026, afternoon)
+
+Builder: direct run `stack-green` (branch `direct/stack-green`). Proof host: a lab VM, beside another builder's
+cluster, alias `lab-b` (never touched). Clusters, each claimed in the lab registry and destroyed after:
+`uk8s-stack-green` (rebuild path, legacy graph, then the migration), `uk8s-stack-chart` (chart path while fixing),
+`uk8s-stack-fresh` and `uk8s-stack-final` (chart path from nothing with the finished scripts). The model key went only
+over ssh stdin into the script's environment and into one Secret through a pipe; readiness and front-door tokens were
+minted by the API server's TokenRequest for 10 to 60 minutes and kept in private temporary files; no key, token or
+private key is in this report, the logs or the repo. `kind-kagent-lab` was not touched.
+
+In one line: **Layer 1 now installs from nothing with one script through the Helm chart and its `helm test` passes all
+three hooks (model through the gateway, every catalog tool's tools/list through the gateway, the test agent's A2A task
+with a real tool call); an agent requested from the catalog by name passes its own self-test 25 to 31 seconds after the
+request, calling the model over HTTPS and its tool through the gateway with its Substrate actor token; Istio verifies the
+application token with keys it fetches itself; a legacy agent moved to the catalog graph with the CRD and its worker
+pod untouched; and the platform gateway sends per-agent traces to Tempo.**
+
+### Results by goal
+
+| Goal | Result | Evidence |
+| --- | --- | --- |
+| STACK-06: one script, chart, `helm test` | **PASS** | `scripts/stack/up.sh --cluster uk8s-stack-fresh` from no cluster: 13:34:36 to 13:42:21 UTC (**7 min 45 s**), exit 0: kind, Gateway API, Istio (rev 1-31), every prerequisite (Substrate signer pools and CAs, the JWT authority pool, PostgreSQL with client-certificate logins, RustFS credentials, gateway TLS for both gateway names, the model key Secret, ate-api authentication, the readiness token), the release `substrate` (chart `uk8s-agent-stack-0.1.0`), the catalog tool server, then `helm test`: `uk8s-stack-test-model` Succeeded (`model completion through gateway: passed`), `uk8s-stack-test-tools` Succeeded (`kubernetes-readonly: passed`: Deployment at the reviewed image digest and every reviewed tool in tools/list through the gateway), `uk8s-stack-test-agent` Succeeded (`A2A task completed with the fresh tool challenge`). Repeated on `uk8s-stack-final` with the finished scripts: 13:44:16 to 13:55:29 (11 min 13 s, VM under load from two other clusters), exit 0, all three hooks Succeeded (the agent hook rode out a kagent-controller leader-election restart); after the last lint-only edits `up.sh --from prereqs` on the same cluster passed `helm test` again. |
+| STACK-07: catalog self-test | **PASS** | `scripts/stack/catalog-up.sh` (app listener with its certificate and private DNS name, kro 0.10.0, worker admission in Deny mode, the catalog and its graph, the request). `uk8s-overseer-health` requested by names only (model `general`, tool entry `kubernetes-readonly` with `k8s_get_resources`, purpose text; skills empty because no skills registry is published on the chart path, see open items) at 13:29:17, worker Ready 13:29:22, self-test Job created 13:29:25 and Complete 13:29:42, `status.selfTest=Passed`, instance `ACTIVE` and Ready (**25 s** from request). On `uk8s-stack-fresh`: request 13:42:51, Passed 13:43:22 (**31 s**). On `uk8s-stack-final`: request 13:58:35, Passed 13:59:02 (**27 s**), after the first attempt stopped at the worker gate (G16) and was resumed with `--from admission`. Gateway decision logs for that task: the agent's model calls `route=ate-system/uk8s-stack-model ... endpoint=api.z.ai:443 http.status=200 jwt.sub=actor/uk8s-overseer-health/session-...` and its own tool calls `route=uk8s-overseer-health/uk8s-k8s-reader-mcp-route ... protocol=mcp http.status=200 jwt.sub=actor/uk8s-overseer-health/session-...`, then the proof Job's A2A `route=uk8s-overseer-health/uk8s-overseer-health-agent-route ... 200`. The agent's own outbound tool call through the gateway (P1-03 on the rebuild path) is therefore proven on the chart path. |
+| STACK-08: migration without deleting the CRD | **PASS for a mapped agent, with a recorded kro limit** | `scripts/catalog/migrate.sh uk8s-overseer-health=catalog/examples/overseer-health.json` on the rebuild-path cluster (seven legacy agents): all seven suspended (`kro.run/reconcile=suspended`), catalog objects and graph applied with `kro.run/allow-breaking-changes` (removed again after), the instance rewritten to its catalog request and resumed. CRD `secureagents.kro.run` UID **65f46510-... unchanged**; the agent's worker pod `uk8s-overseer-health-workers-79f68b6bcd-7p967` **UID unchanged (no restart)**; its agent route UID unchanged; the legacy-only tool route was pruned; a self-test Job started under the catalog graph. On that cluster the self-test cannot pass (no HTTPS model route or app listener on the rebuild path: STACK-07 is the chart path), so the instance stays `IN_PROGRESS`. The six unmapped agents stay suspended and keep serving with their last generated resources. kro 0.10 keeps the previous schema's fields in the updated CRD (the required list became the union of both graphs), so an unmapped legacy instance can no longer be written until it is mapped (the script reports, never forces). |
+| STACK-09: front door keys and gateway traces | **PASS** | Istio: `RequestAuthentication.jwksUri` is the API server's service-account JWKS (the application issuer stand-in), fetched by istiod itself, which now trusts the cluster CA through the istiod chart's supported `jwksResolverExtraRootCA` (before: `x509: certificate signed by unknown authority`, every valid token 401). `scripts/stack/frontdoor-probe.sh --kill-switch` (0 failed on `uk8s-stack-chart` and on `uk8s-stack-final`): no token **403 at Istio**, changed signature **401 at Istio**, valid token for another agent **403 at agentgateway**, valid token on a non-agent path **403 at Istio**, valid token **200 `TASK_STATE_COMPLETED`**, untrusted CA curl **exit 60**; the original probe also accepted a refused connection or timeout (`000`) as a refusal, so the PASS rests on the review-fix rerun below, where only curl exit 60 between two listener controls passes; kill switch `enabled=false` workers 0 and the valid token **403**, re-enabled **200** and `selfTest=Passed` again. Traces: `scripts/observability/gateway-tracing.sh` (now called by `cluster/rebuild.sh` after the platform step) put a tracing policy with per-agent attributes and an OTLP egress allow on the platform gateway; Tempo trace `4cb8b71b77681bfd860ae0c2f4c8614e`, root service `uk8s-platform-gateway`, span `POST /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/*` with attribute `uk8s.request.path=/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/`. Before the fix the gateway logged `BatchSpanProcessor.ExportError ... upstream call timeout` and Tempo held no platform gateway trace. |
+| Rebuild path kept green | **PASS** (same known open cells) | `cluster/rebuild.sh --prove-as uk8s-stack-green` from nothing 12:53 to 13:11 UTC (18 min 40 s): every step, smoke 321 PASS lines and 0 FAIL, `scripts/kro/prove.sh` 0 failed checks; break-in **PASS 36, FAIL 0, INCONCLUSIVE 3, SKIPPED 8** (exit 3, unchanged); connectivity matrix **341 PASS, 39 FAIL, 15 INCONCLUSIVE, 2 SKIPPED of 397** (identical to the morning proof; the FAILs are the known findings that need the platform owner). |
+
+### Review fixes rerun (28 Nov 2026, 14:21 to 14:32 UTC)
+
+The delta review found that the untrusted-CA check accepted any `000` result (refused or timed out) and that the
+migration and the kill switch trusted a `kind-*` context name alone. `scripts/stack/guard.sh` now verifies the target
+(kind's own API server and CA, loopback published by the node container or the container's address, the node's own
+cluster CA, only that cluster's nodes, never `kind-kagent-lab` or a privately listed protected context);
+`frontdoor-probe.sh` and `migrate.sh` write nothing without `--apply`, and the untrusted-CA check passes only on curl
+exit 60 with the listener answering with the private CA before and after (`tests/test_stack_guard.py`).
+
+Fresh cluster `uk8s-sg-fix` on the proof VM, claimed in the lab registry and destroyed at 14:32 UTC:
+`scripts/stack/up.sh` from no cluster 14:21:16 to 14:30:10 (exit 0, `helm test` model, tools and agent hooks passed);
+`CATALOG_SKILLS=0 scripts/stack/catalog-up.sh` exit 0, `uk8s-overseer-health` requested 14:30:44, self-test Passed
+14:31:13 (**29 s**). `frontdoor-probe.sh --kill-switch` without `--apply` printed the plan and changed nothing;
+the protected neighbour cluster (`lab-b`, listed in the private protected-contexts file) and an unknown cluster were
+refused before any cluster call; the
+CA check against a port with no listener failed on its control. `frontdoor-probe.sh --kill-switch --apply` 14:31:37 to
+14:32:15, **0 failed**: no token 403, changed signature 401, other audience 403, non-agent path 403, valid token 200
+`TASK_STATE_COMPLETED`, **untrusted CA: curl exit 60 with the listener answering before and after**, kill switch
+workers 0 and 403, re-enabled 200 and `selfTest=Passed`. STACK-09 stays PASS on this rerun. The migration guard was
+proven offline only (no legacy graph on a chart-path cluster); the migrated agent on the rebuild path stayed
+`IN_PROGRESS`, as recorded under STACK-08.
+
+### Decision: two paths, for now
+
+`cluster/rebuild.sh` does not call the chart yet. The chart path (`scripts/stack/up.sh`, then `catalog-up.sh`) is the
+target delivery and the path that passes the readiness hooks and the catalog self-test. `rebuild.sh` stays the lab
+path because its later steps, its smoke, the break-in suite and the connectivity matrix are written against the legacy
+platform (the lab JWT issuer, the platform gateway and the legacy SecureAgent graph), and moving those agents to the
+catalog graph needs every one of them mapped to catalog entries (STACK-08). Making the chart the one path is STACK-10.
+
+### Defects found and fixed (each with a test in `tests/test_stack_green.py` unless named)
+
+1. **G1** The chart's prerequisites were not scripted. `scripts/stack/prereqs.py` generates the signer pools in the
+   upstream wire format (localca JSON, `tls.crt`/`tls.key`), the actor CA bundle, the ES256 JWT authority pool and its
+   JWKS, the gateway certificate and CA, RustFS credentials and the four certificate-login connection strings;
+   `scripts/stack/postgres.yaml.tmpl` and `postgres-setup.sql` are the bundled database and its roles (the same roles and
+   grants the kagent CLI install creates, read from a CLI-installed cluster).
+2. **G2** `ate-api-authentication` (the API server's token issuer for Substrate) was missing: `ate-api-server` could
+   not mount it. `up.sh` writes it from the cluster's discovery document.
+3. **G3** The stack namespaces lacked `uk8s.io/mesh=enabled`, istiod's discovery selector, so the gateway proxy waited
+   for `istio-ca-root-cert` forever.
+4. **G4** The chart's JWKS providers took only a remote URL; the API server and the Substrate IdP serve their keys with
+   private CAs (`x509: certificate signed by unknown authority`). New `gateway.probeJwksBackend`/`actorJwksBackend`
+   fetch through an AgentgatewayBackend whose TLS policy names the CA ConfigMap (`templates/jwks-backends.tpl`). The
+   Substrate IdP's keys are at `/openid/v1/jwks` (not `/.well-known/jwks.json`, 404 live).
+5. **G5** The model and MCP readiness routes shared one host with different actor audiences: kagent injects one actor
+   credential per host, so the test agent was `Compatible=False` ("conflicting credentials"). MCP routes now use a
+   second listener and Service (`gateway.toolsHost`).
+6. **G6** The gateway certificate lacked key identifiers; Python 3.13+ verifies strictly and the hooks failed
+   `CertificateUnknown`. Certificates now carry subject and authority key identifiers (re-issued when missing).
+7. **G7** Substrate actor tokens name a session (`actor/<atespace>/<session>`), not the agent; the atespace is the
+   agent's namespace. The chart admits model and readiness actors by namespace prefix
+   (`gateway.readinessActorNamespace`, `gateway.modelActorNamespaces`); the catalog graph has
+   `AGENT_SUBJECT_FORM=atespace` for its tool policies.
+8. **G8** `helm test --logs` failed a passing run (it looks for pods named after the hooks). `up.sh` prints each hook
+   Job's own pass/fail lines instead.
+9. **G9** The catalog graph fetched the self-test and application issuers' keys by plain URL. `JWKS_CA_CONFIGMAP`
+   (normally `kube-root-ca.crt`) adds a per-agent backend that trusts it; `AGENT_JWKS_BACKEND` reuses the chart's IdP
+   backend through a per-agent ReferenceGrant (nodes are inserted before the policies that read them).
+10. **G10** A catalog agent with one tool entry was given a per-server host the literal-host route does not serve (RT-01
+    needs the platform owner's approval for per-server hosts). One entry now uses the approved literal host and listener port.
+11. **G11** Substrate egress trusted only the stack gateway CA; the agent's own tool call goes to the app listener.
+    `catalog-up.sh` writes both CAs into the egress trust bundle.
+12. **G12** The catalog graph could not replace the legacy graph without deleting the CRD (D7). `scripts/catalog/migrate.sh`
+    suspends, changes the graph in place and rewrites mapped instances; the grant-matrix policy lets a legacy instance
+    (no `modelConfig` yet) take its catalog form once, after which selections are immutable again.
+13. **G13** No platform gateway traces (D11 follow-up): `rebuild.sh` ran observability before the platform gateway
+    existed. `scripts/observability/gateway-tracing.sh` re-applies the tracing policy (now with a `uk8s.request.path`
+    attribute; a `jwt.sub` attribute produced nothing in Tempo and was dropped) and the OTLP egress allow after the
+    platform step.
+14. **G14** istiod could not fetch an in-cluster jwksUri served with the cluster CA (D10): `up.sh` passes the cluster
+    CA to istiod's `jwksResolverExtraRootCA`. No inline keys.
+15. **G15** A public-safety finding in `tools/site/README.md` (a private repository name, from the agent-catalog merge)
+    failed `tests/test_site.py`; replaced with a generic description.
+16. **G16** The catalog installer's worker gate ran seconds after the admission policies were applied and failed once
+    (the namespace guard was not yet loaded). `catalog-up.sh` now waits until `scripts/admission/gate.py` passes.
+17. **G17** `scripts/stack/postgres.yaml` used flow mappings the naming parser refuses and upstream names NAM-010
+    flags; it is now block YAML kept as `postgres.yaml.tmpl` like the other upstream-named manifests.
+
+### Open (BACKLOG)
+
+- STACK-10: make the chart path the one path (`rebuild.sh` steps, smoke, break-in and connectivity on the chart stack).
+- STACK-08 remainder: the six legacy agents without a catalog mapping (stub tools, no tools, a GitLab tool) stay suspended
+  until mapped or retired; kro 0.10 keeps the union schema.
+- Skills on the chart path: no skills registry is published there, so the proof agent was requested without its skill
+  (`CATALOG_SKILLS=0`); STACK-05 (reviewed skills from GitLab) still applies.
+- The front-door issuer in this proof is the API server (TokenRequest stands in for the application handshake); a real
+  application IdP needs its own CA in `jwksResolverExtraRootCA` or a public certificate.
+
+### Cluster changes
+
+All on the four proof clusters, each destroyed after the run (registry notes). On the proof VM: the clone under the VM user's
+home, logs without secrets, one private settings file (no key). Nothing on `kind-kagent-lab` or `lab-b`.

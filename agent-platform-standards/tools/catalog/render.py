@@ -27,6 +27,7 @@ POLICY = "uk8s-grant-matrix"
 INDEX = "uk8s-catalog-grants"
 NS = "uk8s-platform-policy"
 PROOF_NAMESPACE = "uk8s-stack-checks"
+NAME_OR_DOTTED = r"[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?"
 
 
 def parse(path):
@@ -174,7 +175,9 @@ def admission(entries, matrix, settings):
          "every tool must exist in the reviewed catalog entry and the agent's grant matrix"),
         (f"variables.catalogTools.exists(g, g.entry == '{PROBE_ENTRY}' && '{PROBE_TOOL}' in g.tools)",
          "the reviewed read-only self-test tool must be granted"),
-        ("oldObject == null || (oldObject.spec.purposeText == object.spec.purposeText && "
+        # A legacy instance (no modelConfig yet) may take its catalog form once, during scripts/catalog/migrate.sh; the
+        # self-test then runs under the catalog graph before it is Ready (STACK-08).
+        ("oldObject == null || !has(oldObject.spec.modelConfig) || (oldObject.spec.purposeText == object.spec.purposeText && "
          "oldObject.spec.modelConfig == object.spec.modelConfig && oldObject.spec.skills == object.spec.skills && "
          "oldObject.spec.tools == object.spec.tools && oldObject.spec.callers == object.spec.callers)",
          "changing the agent prompt or selections requires a newly tested instance"),
@@ -306,15 +309,138 @@ def agent_graph(entries, settings):
     ]
     tool_rule = templates["toolAuth"]["spec"]["traffic"]["authorization"]["policy"]["matchExpressions"]
     actor = '"<AGENT_SUBJECT_PREFIX>" + schema.metadata.name + "/" + schema.metadata.name + "-agent"'
-    tool_rule[:] = [expr('schema.spec.enabled ? "jwt.sub == " + json.marshal(' + actor + ') + " && " + '
+    subject_check = '"jwt.sub == " + json.marshal(' + actor + ')'
+    if settings.get("AGENT_SUBJECT_FORM") == "atespace":
+        # Substrate actor tokens name a session, "actor/<atespace>/<session>", and the atespace is the agent's own
+        # namespace (stack-green live proof, 28 Nov 2026): the agent is identified by that namespace prefix.
+        subject_check = '"jwt.sub.startsWith(" + json.marshal("<AGENT_SUBJECT_PREFIX>" + schema.metadata.name + "/") + ")"'
+        access = templates["toolAccess"]["spec"]["backend"]["mcp"]["authorization"]["policy"]["matchExpressions"]
+        legacy = ('jwt.sub == "<AGENT_SUBJECT_PREFIX>uk8s-${schema.spec.team}-${schema.spec.purpose}/'
+                  'uk8s-${schema.spec.team}-${schema.spec.purpose}-agent"')
+        require(legacy in access[0], "legacy tool access expression changed")
+        access[0] = access[0].replace(
+            legacy, 'jwt.sub.startsWith("<AGENT_SUBJECT_PREFIX>uk8s-${schema.spec.team}-${schema.spec.purpose}/")')
+    tool_rule[:] = [expr('schema.spec.enabled ? ' + subject_check + ' + " && " + '
                          + json.dumps(tool_rule[0]) + ' : "false"')]
     nodes["agent"]["includeWhen"] = [expr("schema.spec.enabled")]
     graph["spec"]["schema"]["status"]["agent"] = expr('schema.metadata.name + "-agent"')
     graph["spec"]["schema"]["status"]["enabled"] = expr("schema.spec.enabled")
     add_self_test(graph, entries["tools"][PROBE_ENTRY], settings)
+    single_tool_host(templates, settings, server_map)
+    private_ca_jwks(graph, settings)
     # Fill structured strings before serialization: settings cannot inject new YAML fields.
     graph = fill(graph, settings)
     return graph
+
+
+def single_tool_host(templates, settings, server_map):
+    """An agent with one tool entry calls it on the approved literal gateway host and port (NAM-011).
+
+    kagent injects one actor credential per URL host, so the base graph gives every tool server its own host
+    (<server>.uk8s-<ENV>.<suffix>), which the literal-host tool route does not serve until the platform owner approves per-server
+    hosts (RT-01). With one tool entry there is nothing to conflict with: the model is on the stack gateway's host, so
+    the agent's own MCP call can use the self-test origin (host and listener port) the route already serves
+    (stack-green live proof, 28 Nov 2026). Several entries keep the per-server form.
+    """
+    origin_url = settings.get("SELF_TEST_AGENT_ORIGIN", "")
+    if not origin_url:
+        return
+    spec = templates["toolServers"]["spec"]
+    require(spec["url"].endswith("/mcp/uk8s-${schema.spec.team}-${schema.spec.purpose}/" + expr(server_map + "[grant.entry]")),
+            "base tool server URL changed")
+    server = server_map + "[grant.entry]"
+    path = '"/mcp/uk8s-" + schema.spec.team + "-" + schema.spec.purpose + "/" + ' + server
+    literal = json.dumps(origin_url) + " + " + path
+    per_server = '"https://" + ' + server + ' + ".uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>" + ' + path
+    spec["url"] = expr("size(schema.spec.tools) == 1 ? " + literal + " : " + per_server)
+
+
+def insert_early(graph, node):
+    """Add a node right after the agent namespace and earlier JWKS nodes: the graph check requires a node to be defined
+    before any template that references it (the JWT policies come early in the base graph)."""
+    resources = graph["spec"]["resources"]
+    index = next(i for i, item in enumerate(resources) if item["id"] == "agentNamespace") + 1
+    while index < len(resources) and resources[index].get("uk8s-jwks"):
+        index += 1
+    node["uk8s-jwks"] = True
+    resources.insert(index, node)
+
+
+def jwks_backend(graph, node_id, name, url_text, ca_name):
+    """A per-agent AgentgatewayBackend for one JWKS host whose TLS policy trusts ca_name (a ConfigMap with ca.crt in the
+    agent namespace), and the provider's jwks block that fetches through it: agentgateway's supported backendRef form."""
+    url = urlsplit(url_text)
+    require(url.scheme == "https" and url.hostname and url.path.startswith("/") and not url.query,
+            f"{url_text or 'a JWKS URL'} must be an https URL with a path to use a private CA")
+    insert_early(graph, {"id": node_id, "template": {
+        "apiVersion": "agentgateway.dev/v1alpha1", "kind": "AgentgatewayBackend",
+        "metadata": {"name": name, "namespace": expr("agentNamespace.metadata.name")},
+        "spec": {"static": {"host": url.hostname, "port": url.port or 443},
+                 "policies": {"tls": {"sni": url.hostname,
+                                      "caCertificateRefs": [{"kind": "ConfigMap", "name": ca_name, "key": "ca.crt"}]}}}}})
+    return {"remote": {"backendRef": {"group": "agentgateway.dev", "kind": "AgentgatewayBackend",
+                                      "name": expr(node_id + ".metadata.name")},
+                       "jwksPath": url.path}}
+
+
+def private_ca_jwks(graph, settings):
+    """Fetch JWKS served with a private CA through backends that trust it (STACK-07). No inline keys.
+
+    The API server serves its service-account keys with the cluster CA and the Substrate IdP serves actor keys with
+    its service-DNS CA; agentgateway trusts neither for a plain remote URL (28 Nov proof: every self-test call 401,
+    "x509: certificate signed by unknown authority"). JWKS_CA_CONFIGMAP names a CA ConfigMap present in every agent
+    namespace (normally kube-root-ca.crt) for JWKS_URL and SELF_TEST_JWKS_URL. AGENT_JWKS_CA_SOURCE ("<namespace>/
+    <backend>") names a shared AgentgatewayBackend (the stack chart's IdP backend) for AGENT_JWKS_URL.
+    """
+    swaps = {}
+    ca = settings.get("JWKS_CA_CONFIGMAP")
+    if ca:
+        require(exact(ca, NAME_OR_DOTTED), "JWKS_CA_CONFIGMAP must be a ConfigMap name")
+        app = None
+        if settings.get("JWKS_URL", "").startswith("https://"):
+            app = jwks_backend(graph, "appJwks", "uk8s-app-jwks", settings["JWKS_URL"], ca)
+            swaps["<JWKS_URL>"] = app
+        if app and settings.get("SELF_TEST_JWKS_URL") == settings.get("JWKS_URL"):
+            swaps["<SELF_TEST_JWKS_URL>"] = app
+        else:
+            swaps["<SELF_TEST_JWKS_URL>"] = jwks_backend(graph, "selfTestJwks", "uk8s-self-test-jwks",
+                                                         settings.get("SELF_TEST_JWKS_URL", ""), ca)
+    shared = settings.get("AGENT_JWKS_BACKEND")
+    if shared:
+        # The stack chart's shared backend for the Substrate IdP (it trusts the service-DNS CA), referenced across
+        # namespaces through a per-agent ReferenceGrant: no CA copy and no key material in the agent namespace.
+        namespace, _, backend = shared.partition("/")
+        require(exact(namespace, NAME_OR_DOTTED) and exact(backend, NAME_OR_DOTTED),
+                "AGENT_JWKS_BACKEND must be <namespace>/<agentgateway backend>")
+        url = urlsplit(settings.get("AGENT_JWKS_URL", ""))
+        require(url.scheme == "https" and url.path.startswith("/"), "AGENT_JWKS_URL must be an https URL with a path")
+        insert_early(graph, {"id": "actorJwksGrant", "template": {
+            "apiVersion": "gateway.networking.k8s.io/v1beta1", "kind": "ReferenceGrant",
+            "metadata": {"name": expr('"uk8s-actor-jwks-" + agentNamespace.metadata.name'), "namespace": namespace},
+            "spec": {"from": [{"group": "agentgateway.dev", "kind": "AgentgatewayPolicy",
+                               "namespace": expr("agentNamespace.metadata.name")}],
+                     "to": [{"group": "agentgateway.dev", "kind": "AgentgatewayBackend", "name": backend}]}}})
+        swaps["<AGENT_JWKS_URL>"] = {"remote": {
+            "backendRef": {"group": "agentgateway.dev", "kind": "AgentgatewayBackend", "name": backend,
+                           "namespace": namespace},
+            "jwksPath": url.path,
+            # Read the grant so kro orders it before the policy that needs it.
+            "cacheDuration": expr('actorJwksGrant.metadata.name != "" ? "5m" : "5m"')}}
+
+    def walk(value):
+        if isinstance(value, dict):
+            remote = value.get("remote")
+            if set(value) == {"remote"} and isinstance(remote, dict) and set(remote) == {"url"} and remote["url"] in swaps:
+                return swaps[remote["url"]]
+            return {key: walk(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        return value
+
+    for node in graph["spec"]["resources"]:
+        node.pop("uk8s-jwks", None)
+        if swaps and "template" in node:
+            node["template"] = walk(node["template"])
 
 
 def add_self_test(graph, tool, settings):

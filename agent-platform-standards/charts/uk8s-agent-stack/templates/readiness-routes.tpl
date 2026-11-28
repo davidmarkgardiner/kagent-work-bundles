@@ -12,7 +12,7 @@
 {{- fail "readiness challenge requires its catalog tool to be present" }}
 {{- end }}
 {{- $probeAuth := printf "jwt.iss == %s && jwt.sub == %s" (.Values.gateway.probeIssuer | toJson) (.Values.gateway.probeSubject | toJson) }}
-{{- $actorAuth := printf "jwt.iss == %s && jwt.sub == %s" (.Values.gateway.actorIssuer | toJson) (.Values.gateway.readinessActorSubject | toJson) }}
+{{- $actorAuth := printf "jwt.iss == %s && jwt.sub.startsWith(%s)" (.Values.gateway.actorIssuer | toJson) (printf "actor/%s/" .Values.gateway.readinessActorNamespace | toJson) }}
 {{- range .Values.catalogTools }}
 {{- $name := printf "uk8s-stack-%s" .name }}
 {{- $isChallenge := eq .name $root.Values.readiness.challengeEntry }}
@@ -35,7 +35,7 @@ spec:
             matchLabels:
               app.kubernetes.io/name: {{ .server | quote }}
 ---
-{{ include "stack.route" (dict "root" $root "name" $name "path" (printf "/readiness/mcp/%s" .name)) }}
+{{ include "stack.route" (dict "root" $root "name" $name "path" (printf "/readiness/mcp/%s" .name) "host" $root.Values.gateway.toolsHost "section" "https-tools") }}
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy
@@ -88,7 +88,7 @@ metadata:
 spec:
   description: Read the current readiness challenge through the gateway.
   protocol: STREAMABLE_HTTP
-  url: {{ printf "%s/readiness/mcp/%s" (include "stack.gatewayUrl" .) $challenge.name | quote }}
+  url: {{ printf "%s/readiness/mcp/%s" (include "stack.toolsUrl" .) $challenge.name | quote }}
   actorJwt:
     audiences: [{{ printf "uk8s-stack-%s" $challenge.name | quote }}]
     expirationSeconds: 300

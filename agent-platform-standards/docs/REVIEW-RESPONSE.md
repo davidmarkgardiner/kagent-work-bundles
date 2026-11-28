@@ -1,5 +1,12 @@
 # Response to the second review (2026-11-28)
 
+## Stack guard follow-up (2026-11-28)
+
+- The disposable-target guard now requires a readable protected-contexts file and checks the stack owner ConfigMap
+  using the target context. The marker must identify `scripts/stack/up.sh` as the creator. [Stack guide](STACK.md)
+- Checked the reported `STUBS` denylist false positive. The export public-safety scan reported OK with the private
+  denylist. Word terms use whole-word matching, so the fixture and scanner needed no change.
+
 ## Response to the fourth review delta check (28 Nov, 14:05 UTC)
 
 - Real-tools rollups: fixed (80/80 stricter event check at 13:40Z now quoted everywhere). Event cleanup now registers a probe Event only after this run created it.

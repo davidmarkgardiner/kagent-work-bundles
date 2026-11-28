@@ -76,8 +76,7 @@ class Chart(unittest.TestCase):
                 "gateway": {
                     "existingTlsSecret": "tls", "istioCaAddress": "https://istio.example.invalid:15012",
                     "actorJwksUrl": "https://actor.example.invalid/jwks.json",
-                    "readinessActorSubject": "prefix/kagent/uk8s-stack-test-agent",
-                    "modelActorSubjects": ["prefix/other/other-agent"],
+                    "modelActorNamespaces": ["uk8s-other-agent"],
                     "probeIssuer": "https://probe.example.invalid", "probeJwksUrl": "https://probe.example.invalid/jwks.json",
                     "probeSubject": "fixture-subject",
                 },
@@ -94,7 +93,8 @@ class Chart(unittest.TestCase):
         self.assertIn(("CustomResourceDefinition", None, "agents.api.kagent.dev"), objects)
         for test in ("agent", "model", "tools"):
             self.assertEqual("test", objects[("Job", "kagent", f"uk8s-stack-test-{test}")]["metadata"]["annotations"]["helm.sh/hook"])
-        self.assertIn("prefix/other/other-agent", rendered)
+        self.assertIn('jwt.sub.startsWith(\\"actor/uk8s-other-agent/\\")', rendered)
+        self.assertIn('jwt.sub.startsWith(\\"actor/kagent/\\")', rendered)
         self.assertIn("root: /run/upstream-ca/ca.crt", rendered)
         self.assertNotIn("rustfsadmin", rendered)
         self.assertNotIn(("Secret", "ate-system", "model"), objects)
