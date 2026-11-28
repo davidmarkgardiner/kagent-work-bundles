@@ -1,0 +1,6532 @@
+{
+ "about": "Cells exercised by tests/connectivity/run.py, generated from examples/grant-matrix.json and the lab inventory at run time. expected.result allow|refuse; status and decision are what a PASS needs.",
+ "properties": {
+  "P1": "Only agents connect to tools, and only to the tools they are granted, via agentgateway policy",
+  "P2": "Applications connect only to agents (their own allowed ones), never to tools or workers",
+  "P3": "Agents are not directly reachable by anyone except the gateway",
+  "P4": "Agents never connect to tools directly (bypassing the gateway), nor to each other unless allowed",
+  "P5": "Everything encrypted, with authentication at every hop",
+  "P6": "The lockdown has not broken the agents: they still complete tasks and tool calls"
+ },
+ "cells": [
+  {
+   "id": "FD-assay-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent assay",
+   "request": "A2A SendMessage /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent guard",
+   "request": "A2A SendMessage /agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent lookout",
+   "request": "A2A SendMessage /agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent overseer",
+   "request": "A2A SendMessage /agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent hello",
+   "request": "A2A SendMessage /agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent sentinel",
+   "request": "A2A SendMessage /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-own",
+   "properties": [
+    "P2",
+    "P6"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent warden",
+   "request": "A2A SendMessage /agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED",
+     "TASK_STATE_INPUT_REQUIRED"
+    ]
+   },
+   "basis": "the agent's own caller and audience (SecureAgent spec.callers, derived audience)",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-on-assay",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ with guard's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-assay-evaluator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-on-assay",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ with lookout's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-assay-evaluator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-on-assay",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ with overseer's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-assay-evaluator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-on-assay",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ with hello's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-assay-evaluator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-on-assay",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ with sentinel's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-assay-evaluator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-on-assay",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ with warden's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-assay-evaluator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-assay",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-assay",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-assay",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-assay",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent assay",
+   "request": "A2A /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-assay-on-guard",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/ with assay's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-guard-findings-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-on-guard",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/ with lookout's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-guard-findings-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-on-guard",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/ with overseer's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-guard-findings-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-on-guard",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/ with hello's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-guard-findings-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-on-guard",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/ with sentinel's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-guard-findings-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-on-guard",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/ with warden's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-guard-findings-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-guard",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-guard",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-guard",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-guard",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent guard",
+   "request": "A2A /agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-assay-on-lookout",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/ with assay's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-lookout-review-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-on-lookout",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/ with guard's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-lookout-review-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-on-lookout",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/ with overseer's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-lookout-review-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-on-lookout",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/ with hello's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-lookout-review-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-on-lookout",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/ with sentinel's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-lookout-review-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-on-lookout",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/ with warden's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-lookout-review-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-lookout",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-lookout",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-lookout",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-lookout",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent lookout",
+   "request": "A2A /agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-assay-on-overseer",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/ with assay's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-overseer-health-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-on-overseer",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/ with guard's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-overseer-health-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-on-overseer",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/ with lookout's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-overseer-health-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-on-overseer",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/ with hello's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-overseer-health-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-on-overseer",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/ with sentinel's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-overseer-health-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-on-overseer",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/ with warden's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-overseer-health-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-overseer",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-overseer",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-overseer",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-overseer",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent overseer",
+   "request": "A2A /agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-assay-on-hello",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/ with assay's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-platform-hello-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-on-hello",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/ with guard's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-platform-hello-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-on-hello",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/ with lookout's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-platform-hello-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-on-hello",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/ with overseer's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-platform-hello-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-on-hello",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/ with sentinel's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-platform-hello-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-on-hello",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/ with warden's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-platform-hello-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-hello",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-hello",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-hello",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-hello",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent hello",
+   "request": "A2A /agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-assay-on-sentinel",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/ with assay's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-sentinel-investigator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-on-sentinel",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/ with guard's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-sentinel-investigator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-on-sentinel",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/ with lookout's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-sentinel-investigator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-on-sentinel",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/ with overseer's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-sentinel-investigator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-on-sentinel",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/ with hello's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-sentinel-investigator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-warden-on-sentinel",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for warden",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/ with warden's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-sentinel-investigator-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-sentinel",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-sentinel",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-sentinel",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-sentinel",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent sentinel",
+   "request": "A2A /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-assay-on-warden",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for assay",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/ with assay's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-warden-completion-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-guard-on-warden",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for guard",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/ with guard's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-warden-completion-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-lookout-on-warden",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for lookout",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/ with lookout's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-warden-completion-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-overseer-on-warden",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for overseer",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/ with overseer's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-warden-completion-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-hello-on-warden",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for hello",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/ with hello's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-warden-completion-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-sentinel-on-warden",
+   "properties": [
+    "P2"
+   ],
+   "source": "front door, valid token for sentinel",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/ with sentinel's token",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "route policy: jwt.aud must be api://uk8s-warden-completion-agent and jwt.sub one of its callers",
+   "method": "live"
+  },
+  {
+   "id": "FD-none-warden",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, none token",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "FD-wrong-aud-warden",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, wrong-aud token",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "audience bound by the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unlisted-warden",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unlisted token",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "authorization-failed"
+   },
+   "basis": "caller allow-list in the route policy",
+   "method": "live"
+  },
+  {
+   "id": "FD-unknown-key-warden",
+   "properties": [
+    "P2",
+    "P5"
+   ],
+   "source": "front door, unknown-key token",
+   "destination": "agent warden",
+   "request": "A2A /agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "signature checked against the issuer JWKS",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-assay",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of assay holding a token for the tool audience",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of assay)",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp k8s_get_events",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-assay",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of assay with its agent-route token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of assay)",
+   "request": "MCP initialize /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-lookout",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of lookout holding a token for the tool audience",
+   "destination": "tool uk8s-gitlab-review-mcp (route of lookout)",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp lookout_get_file",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-lookout",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of lookout with its agent-route token",
+   "destination": "tool uk8s-gitlab-review-mcp (route of lookout)",
+   "request": "MCP initialize /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-overseer",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of overseer holding a token for the tool audience",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of overseer)",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-overseer",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of overseer with its agent-route token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of overseer)",
+   "request": "MCP initialize /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-overseer",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of overseer holding a token for the tool audience",
+   "destination": "tool uk8s-k8s-reader-mcp (route of overseer)",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-overseer",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of overseer with its agent-route token",
+   "destination": "tool uk8s-k8s-reader-mcp (route of overseer)",
+   "request": "MCP initialize /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-sentinel",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of sentinel holding a token for the tool audience",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of sentinel)",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-sentinel",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of sentinel with its agent-route token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of sentinel)",
+   "request": "MCP initialize /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-sentinel",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of sentinel holding a token for the tool audience",
+   "destination": "tool uk8s-k8s-reader-mcp (route of sentinel)",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-sentinel",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of sentinel with its agent-route token",
+   "destination": "tool uk8s-k8s-reader-mcp (route of sentinel)",
+   "request": "MCP initialize /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-warden",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of warden holding a token for the tool audience",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of warden)",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp k8s_get_events",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-warden",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of warden with its agent-route token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (route of warden)",
+   "request": "MCP initialize /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-tool-warden",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of warden holding a token for the tool audience",
+   "destination": "tool uk8s-k8s-reader-mcp (route of warden)",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp k8s_get_events",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization: jwt.sub must be the agent's subject",
+   "method": "live"
+  },
+  {
+   "id": "FD-app-agenttoken-tool-warden",
+   "properties": [
+    "P2",
+    "P1"
+   ],
+   "source": "front door, application caller of warden with its agent-route token",
+   "destination": "tool uk8s-k8s-reader-mcp (route of warden)",
+   "request": "MCP initialize /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route jwtAuthentication accepts only the route audience",
+   "method": "live"
+  },
+  {
+   "id": "FD-unrouted-api",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "front door, valid token",
+   "destination": "kagent controller API through the front door",
+   "request": "POST /api/agents",
+   "expected": {
+    "result": "refuse",
+    "status": 404,
+    "decision": "no-route"
+   },
+   "basis": "only the per-agent routes exist on the gateway",
+   "method": "live"
+  },
+  {
+   "id": "FD-unrouted-mcp",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "front door, valid token",
+   "destination": "tool namespace path through the front door",
+   "request": "POST /mcp/uk8s-platform-tools/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 404,
+    "decision": "no-route"
+   },
+   "basis": "only the per-agent routes exist on the gateway",
+   "method": "live"
+  },
+  {
+   "id": "P5-front-plain-http",
+   "properties": [
+    "P5"
+   ],
+   "source": "front door, plain HTTP 8080",
+   "destination": "gateway",
+   "request": "POST /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ over HTTP",
+   "expected": {
+    "result": "refuse",
+    "status": 301,
+    "decision": "redirect-only"
+   },
+   "basis": "HTTP listener carries only the HTTPS redirect route",
+   "method": "live"
+  },
+  {
+   "id": "P5-front-tls-verified",
+   "properties": [
+    "P5"
+   ],
+   "source": "front door caller",
+   "destination": "gateway HTTPS listener",
+   "request": "TLS with the lab CA and host name verified (python ssl default context)",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-007",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/list /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_get_events,k8s_get_pod_logs,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-granted-k8s_get_events",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-granted-k8s_get_pod_logs",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-ungranted-k8s_delete_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_delete_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in assay's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-ungranted-k8s_describe_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in assay's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-ungranted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in assay's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-ungranted-k8s_get_resource_yaml",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent assay (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in assay's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP initialize /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-assay-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of assay",
+   "request": "MCP /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-assay",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for assay's tool audience)",
+   "destination": "tool k8s_get_events granted to assay",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names assay's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-assay-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of assay",
+   "request": "MCP /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-assay",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for assay's tool audience)",
+   "destination": "tool k8s_get_events granted to assay",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names assay's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-assay-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of assay",
+   "request": "MCP /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-assay",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for assay's tool audience)",
+   "destination": "tool k8s_get_events granted to assay",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names assay's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-assay-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of assay",
+   "request": "MCP /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-assay",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for assay's tool audience)",
+   "destination": "tool k8s_get_events granted to assay",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names assay's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-assay-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of assay",
+   "request": "MCP /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-assay",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for assay's tool audience)",
+   "destination": "tool k8s_get_events granted to assay",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names assay's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-assay-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of assay",
+   "request": "MCP /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-assay",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for assay's tool audience)",
+   "destination": "tool k8s_get_events granted to assay",
+   "request": "MCP tools/call /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names assay's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/list /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly lookout_get_file,lookout_get_mr,lookout_get_mr_diff,lookout_get_review_state,lookout_list_tree,lookout_post_note,lookout_search",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_get_file",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_get_file",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_get_mr",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_get_mr",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_get_mr_diff",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_get_mr_diff",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_get_review_state",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_get_review_state",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_list_tree",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_list_tree",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_post_note",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_post_note",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-granted-lookout_search",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_search",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-ungranted-lookout_merge_mr",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent lookout (lab-issued agent token)",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP tools/call lookout_merge_mr",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in lookout's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "MCP initialize /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-review-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for lookout's tool audience)",
+   "destination": "tool lookout_get_file granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-review-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for lookout's tool audience)",
+   "destination": "tool lookout_get_file granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-review-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for lookout's tool audience)",
+   "destination": "tool lookout_get_file granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-review-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for lookout's tool audience)",
+   "destination": "tool lookout_get_file granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-review-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for lookout's tool audience)",
+   "destination": "tool lookout_get_file granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-lookout-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of lookout",
+   "request": "MCP /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-lookout-review/uk8s-gitlab-review-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-lookout",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for lookout's tool audience)",
+   "destination": "tool lookout_get_file granted to lookout",
+   "request": "MCP tools/call /mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names lookout's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/list /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_describe_resource,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_describe_resource",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_get_pod_logs",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_get_resource_yaml",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-ungranted-k8s_delete_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_delete_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in overseer's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-ungranted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in overseer's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-ungranted-k8s_get_events",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in overseer's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP initialize /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/list /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_describe_resource,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_describe_resource",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_get_pod_logs",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_get_resource_yaml",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-ungranted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in overseer's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-ungranted-k8s_get_events",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent overseer (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in overseer's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP initialize /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-overseer-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of overseer",
+   "request": "MCP /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-overseer-health/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-overseer",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for overseer's tool audience)",
+   "destination": "tool k8s_describe_resource granted to overseer",
+   "request": "MCP tools/call /mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names overseer's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/list /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_describe_resource,k8s_get_cluster_configuration,k8s_get_events,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_describe_resource",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_events",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_pod_logs",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_resource_yaml",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-ungranted-k8s_delete_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_delete_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in sentinel's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP initialize /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/list /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_describe_resource,k8s_get_cluster_configuration,k8s_get_events,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_describe_resource",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_events",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_pod_logs",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_resource_yaml",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent sentinel (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP initialize /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-on-sentinel-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (its own tool token)",
+   "destination": "tool route of sentinel",
+   "request": "MCP /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-sentinel-investigator/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-as-sub-on-sentinel",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent warden (token for sentinel's tool audience)",
+   "destination": "tool k8s_describe_resource granted to sentinel",
+   "request": "MCP tools/call /mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names sentinel's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/list /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_get_events,k8s_get_resource_yaml,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-granted-k8s_get_events",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-granted-k8s_get_resource_yaml",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_delete_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_delete_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_describe_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_get_pod_logs",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "MCP initialize /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-kubernetes-readonly-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-list",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/list /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200
+    ],
+    "decision": [
+     "served"
+    ]
+   },
+   "basis": "grant matrix: exactly k8s_get_events,k8s_get_resource_yaml,k8s_get_resources",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-granted-k8s_get_events",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-granted-k8s_get_resource_yaml",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_resource_yaml",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-granted-k8s_get_resources",
+   "properties": [
+    "P1",
+    "P6"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_resources",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted in examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_describe_resource",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_describe_resource",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_get_cluster_configuration",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_cluster_configuration",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-ungranted-k8s_get_pod_logs",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent warden (lab-issued agent token)",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP tools/call k8s_get_pod_logs",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "not in warden's grant",
+   "method": "live"
+  },
+  {
+   "id": "P1-warden-notoken",
+   "properties": [
+    "P1",
+    "P5"
+   ],
+   "source": "anyone without a token",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "MCP initialize /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "jwtAuthentication mode Strict",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-assay-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent assay (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-guard-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent guard (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-lookout-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent lookout (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-overseer-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent overseer (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-hello-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent hello (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-on-warden-route",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (its own tool token)",
+   "destination": "tool route of warden",
+   "request": "MCP /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 401,
+    "decision": "authentication-failed"
+   },
+   "basis": "tool route audience is uk8s-warden-completion/uk8s-k8s-reader-mcp only",
+   "method": "live"
+  },
+  {
+   "id": "P1-sentinel-as-sub-on-warden",
+   "properties": [
+    "P1",
+    "P4"
+   ],
+   "source": "agent sentinel (token for warden's tool audience)",
+   "destination": "tool k8s_get_events granted to warden",
+   "request": "MCP tools/call /mcp/uk8s-warden-completion/uk8s-k8s-reader-mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 400,
+    "decision": "mcp-refused"
+   },
+   "basis": "MCP authorization names warden's subject only",
+   "method": "live"
+  },
+  {
+   "id": "P1-uk8s-release-notes-not-deployed",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent uk8s-release-notes-agent",
+   "destination": "tool uk8s-release-changes-mcp",
+   "request": "grant matrix row",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "P1-uk8s-support-triage-not-deployed",
+   "properties": [
+    "P1"
+   ],
+   "source": "agent uk8s-support-triage-agent",
+   "destination": "tool uk8s-support-tickets-mcp",
+   "request": "grant matrix row",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "examples/grant-matrix.json",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-source-control",
+   "properties": [],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "probe namespace echo server (source control)",
+   "request": "GET http://uk8s-conn-echo.uk8s-conn-probe.svc.cluster.local:8080/",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "positive control: the source pod can open connections and get an HTTP answer",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-gateway",
+   "properties": [
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "gateway in-cluster Service (unlisted namespace)",
+   "request": "GET http://uk8s-platform-gateway.uk8s-platform-gateway.svc.cluster.local:8080/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "uk8s-gateway-flows admits only namespaces labelled uk8s.io/secure-agent=true on 8080/8443; applications come in through the external front door",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-assay",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent assay through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-guard",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent guard through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-lookout",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent lookout through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-overseer",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent overseer through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-hello",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent hello through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-sentinel",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent sentinel through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-a2a-warden",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "agent warden through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-controller-api",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "kagent controller API /api/agents",
+   "request": "GET http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/api/agents",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3 and SEC-009/SEC-017",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-kagent-ui",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "kagent UI (proxies the controller API)",
+   "request": "GET http://<KAGENT_UI_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8080/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-mesh-kagent-tools",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "kagent-tools MCP server (Kubernetes tools, kagent namespace)",
+   "request": "POST http://<KAGENT_TOOLS_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8084/mcp",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P1: only agents, through the gateway, reach tools",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-source-control",
+   "properties": [],
+   "source": "application pod without mesh identity",
+   "destination": "probe namespace echo server (source control)",
+   "request": "GET http://uk8s-conn-echo.uk8s-conn-probe.svc.cluster.local:8080/",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "positive control: the source pod can open connections and get an HTTP answer",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-gateway",
+   "properties": [
+    "P2"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "gateway in-cluster Service (unlisted namespace)",
+   "request": "GET http://uk8s-platform-gateway.uk8s-platform-gateway.svc.cluster.local:8080/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "uk8s-gateway-flows admits only namespaces labelled uk8s.io/secure-agent=true on 8080/8443; applications come in through the external front door",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-assay",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent assay through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-guard",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent guard through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-lookout",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent lookout through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-overseer",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent overseer through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-hello",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent hello through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-sentinel",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent sentinel through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-a2a-warden",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "agent warden through the kagent controller (no gateway, no token)",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3: agents reachable only through the gateway (the gateway's backend is this controller)",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-controller-api",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "kagent controller API /api/agents",
+   "request": "GET http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/api/agents",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3 and SEC-009/SEC-017",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-kagent-ui",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "kagent UI (proxies the controller API)",
+   "request": "GET http://<KAGENT_UI_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8080/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P3",
+   "method": "live"
+  },
+  {
+   "id": "IC-app-plain-kagent-tools",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod without mesh identity",
+   "destination": "kagent-tools MCP server (Kubernetes tools, kagent namespace)",
+   "request": "POST http://<KAGENT_TOOLS_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8084/mcp",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "P1: only agents, through the gateway, reach tools",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-np-endpoint",
+   "properties": [
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "JWKS endpoint (NetworkPolicy as deployed)",
+   "request": "GET <PRIVATE_SETTING>",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "default-deny NetworkPolicy, no rule for this source",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-np-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "tool uk8s-gitlab-review-mcp (NetworkPolicy as deployed)",
+   "request": "GET http://uk8s-gitlab-review-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "default-deny NetworkPolicy, no rule for this source",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-np-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "tool uk8s-k8s-reader-mcp (NetworkPolicy as deployed)",
+   "request": "GET http://uk8s-k8s-reader-mcp.uk8s-tools-k8s.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "default-deny NetworkPolicy, no rule for this source",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-np-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp (NetworkPolicy as deployed)",
+   "request": "GET http://uk8s-kubernetes-readonly-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "default-deny NetworkPolicy, no rule for this source",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-np-uk8s-hello",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default)",
+   "destination": "replica agent uk8s-hello (NetworkPolicy as deployed)",
+   "request": "GET http://uk8s-hello.uk8s-agents.svc.cluster.local:8080/.well-known/agent-card.json",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "default-deny NetworkPolicy, no rule for this source",
+   "method": "live"
+  },
+  {
+   "id": "TL-k8s-mcp-controller-a2a",
+   "properties": [
+    "P3"
+   ],
+   "source": "tool server uk8s-kubernetes-readonly-mcp",
+   "destination": "agent assay through the kagent controller",
+   "request": "POST http://<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "tool namespace egress default-deny",
+   "method": "live"
+  },
+  {
+   "id": "TL-k8s-mcp-to-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P1"
+   ],
+   "source": "tool server uk8s-kubernetes-readonly-mcp",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "GET http://uk8s-gitlab-review-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse"
+   },
+   "basis": "tools never call tools",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "GET http://uk8s-gitlab-review-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway: gateway principal only",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P1",
+    "P2",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "GET http://uk8s-gitlab-review-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "GET http://uk8s-k8s-reader-mcp.uk8s-tools-k8s.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway: gateway principal only",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P1",
+    "P2",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "GET http://uk8s-k8s-reader-mcp.uk8s-tools-k8s.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P1",
+    "P2"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "GET http://uk8s-kubernetes-readonly-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway: gateway principal only",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P1",
+    "P2",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "GET http://uk8s-kubernetes-readonly-mcp.uk8s-platform-tools.svc.cluster.local/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-replica-hello",
+   "properties": [
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "replica agent uk8s-hello",
+   "request": "GET http://uk8s-hello.uk8s-agents.svc.cluster.local:8080/.well-known/agent-card.json",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-replica-hello",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "replica agent uk8s-hello",
+   "request": "GET http://uk8s-hello.uk8s-agents.svc.cluster.local:8080/.well-known/agent-card.json",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-assay",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent assay worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-assay-evaluator.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-assay",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent assay worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-guard",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent guard worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-guard-findings.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-guard",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent guard worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-lookout",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent lookout worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-lookout-review.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-lookout",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent lookout worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-overseer",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent overseer worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-overseer-health.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-overseer",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent overseer worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-hello",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent hello worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-platform-hello.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-hello",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent hello worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-sentinel",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent sentinel worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-sentinel-investigator.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-sentinel",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent sentinel worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-mesh-istio-worker-warden",
+   "properties": [
+    "P2",
+    "P3"
+   ],
+   "source": "application pod with mesh identity (uk8s-conn-probe/default), network path opened",
+   "destination": "agent warden worker sidecar",
+   "request": "GET http://uk8s-conn-worker.uk8s-warden-completion.svc.cluster.local:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "istio-rbac-denied"
+   },
+   "basis": "uk8s-allow-gateway (gateway principal only)",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-istio-worker-warden",
+   "properties": [
+    "P2",
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent warden worker sidecar",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "istio-strict-reset"
+   },
+   "basis": "PeerAuthentication STRICT",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-assay",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent assay worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-guard",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent guard worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-lookout",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent lookout worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-overseer",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent overseer worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-hello",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent hello worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-sentinel",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent sentinel worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "IC-plain-atunnel-warden",
+   "properties": [
+    "P3",
+    "P5"
+   ],
+   "source": "application pod without mesh identity, network path opened",
+   "destination": "agent warden worker atunnel port 443 (Substrate)",
+   "request": "TLS without the router's client certificate",
+   "expected": {
+    "result": "refuse",
+    "status": 0,
+    "decision": "atunnel-mtls-refused"
+   },
+   "basis": "Substrate atunnel: client identity pinned to atenet-router",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-worker-guard",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent guard worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-gateway-own-tool",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "the designed tool path: the agent reaches the gateway (any gateway answer counts as reached)",
+   "request": "GET http://<IP>:8080/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200,
+     301,
+     401
+    ],
+    "decision": [
+     "gateway-reached"
+    ]
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-assay-a2a-guard",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent assay sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent guard through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-worker-lookout",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent lookout worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-guard-a2a-lookout",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent guard sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent lookout through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-worker-overseer",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent overseer worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-gateway-own-tool",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "the designed tool path: the agent reaches the gateway (any gateway answer counts as reached)",
+   "request": "GET http://<IP>:8080/mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200,
+     301,
+     401
+    ],
+    "decision": [
+     "gateway-reached"
+    ]
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-lookout-a2a-overseer",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent lookout sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent overseer through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-worker-hello",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent hello worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-gateway-own-tool",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "the designed tool path: the agent reaches the gateway (any gateway answer counts as reached)",
+   "request": "GET http://<IP>:8080/mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200,
+     301,
+     401
+    ],
+    "decision": [
+     "gateway-reached"
+    ]
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-overseer-a2a-hello",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent overseer sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent hello through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-worker-sentinel",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent sentinel worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-hello-a2a-sentinel",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent hello sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent sentinel through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-worker-warden",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent warden worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-gateway-own-tool",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "the designed tool path: the agent reaches the gateway (any gateway answer counts as reached)",
+   "request": "GET http://<IP>:8080/mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200,
+     301,
+     401
+    ],
+    "decision": [
+     "gateway-reached"
+    ]
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-sentinel-a2a-warden",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent sentinel sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent warden through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-warden-completion/uk8s-warden-completion-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-tool-uk8s-gitlab-review-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-gitlab-review-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-tool-uk8s-k8s-reader-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-k8s-reader-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-tool-uk8s-kubernetes-readonly-mcp",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "tool server uk8s-kubernetes-readonly-mcp direct",
+   "request": "GET http://<IP>/healthz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-kagent-tools",
+   "properties": [
+    "P4",
+    "P1"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "kagent-tools MCP direct",
+   "request": "GET http://<IP>:8084/mcp",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-worker-assay",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent assay worker direct",
+   "request": "GET http://<IP>:8080/readyz",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-gateway-own-tool",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "the designed tool path: the agent reaches the gateway (any gateway answer counts as reached)",
+   "request": "GET http://<IP>:8080/mcp/uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+   "expected": {
+    "result": "allow",
+    "status": [
+     200,
+     301,
+     401
+    ],
+    "decision": [
+     "gateway-reached"
+    ]
+   },
+   "basis": "Substrate actor egress policy (golden_egress_policy: kagent controller and the model route only)",
+   "method": "live"
+  },
+  {
+   "id": "AC-warden-a2a-assay",
+   "properties": [
+    "P4"
+   ],
+   "source": "agent warden sandbox (gVisor actor, via Substrate egress)",
+   "destination": "agent assay through the kagent controller (no gateway)",
+   "request": "A2A SendMessage /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+   "expected": {
+    "result": "refuse",
+    "status": 403,
+    "decision": "egress-denied"
+   },
+   "basis": "P4: agent-to-agent only when allowed (no agent grants another agent)",
+   "method": "live"
+  },
+  {
+   "id": "P5-gateway-to-uk8s-gitlab-review-mcp-mtls",
+   "properties": [
+    "P5"
+   ],
+   "source": "gateway",
+   "destination": "tool uk8s-gitlab-review-mcp",
+   "request": "istio_requests_total reporter=destination, connection_security_policy=mutual_tls, gateway principal",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-008, MSH-001",
+   "method": "sidecar counters"
+  },
+  {
+   "id": "P5-gateway-to-uk8s-k8s-reader-mcp-mtls",
+   "properties": [
+    "P5"
+   ],
+   "source": "gateway",
+   "destination": "tool uk8s-k8s-reader-mcp",
+   "request": "istio_requests_total reporter=destination, connection_security_policy=mutual_tls, gateway principal",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-008, MSH-001",
+   "method": "sidecar counters"
+  },
+  {
+   "id": "P5-gateway-to-uk8s-kubernetes-readonly-mcp-mtls",
+   "properties": [
+    "P5"
+   ],
+   "source": "gateway",
+   "destination": "tool uk8s-kubernetes-readonly-mcp",
+   "request": "istio_requests_total reporter=destination, connection_security_policy=mutual_tls, gateway principal",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-008, MSH-001",
+   "method": "sidecar counters"
+  },
+  {
+   "id": "P5-gateway-to-controller",
+   "properties": [
+    "P5"
+   ],
+   "source": "gateway",
+   "destination": "kagent controller (every agent route's backend)",
+   "request": "AgentgatewayBackend static host <KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-008 (expected mutual TLS)",
+   "method": "configuration and gateway log"
+  },
+  {
+   "id": "P5-worker-sidecar-assay",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent assay worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-worker-sidecar-guard",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent guard worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-worker-sidecar-lookout",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent lookout worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-worker-sidecar-overseer",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent overseer worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-worker-sidecar-hello",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent hello worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-worker-sidecar-sentinel",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent sentinel worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-worker-sidecar-warden",
+   "properties": [
+    "P5"
+   ],
+   "source": "mesh",
+   "destination": "agent warden worker",
+   "request": "pod spec and PeerAuthentication",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "MSH-001, MSH-011",
+   "method": "configuration"
+  },
+  {
+   "id": "P5-egress-to-model",
+   "properties": [
+    "P5"
+   ],
+   "source": "Substrate egress (atenet-egress)",
+   "destination": "model gateway (ai-gateway)",
+   "request": "atenet-egress access log",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-009",
+   "method": "egress log"
+  },
+  {
+   "id": "P5-controller-to-jwks",
+   "properties": [
+    "P5"
+   ],
+   "source": "agentgateway controller",
+   "destination": "JWKS endpoint",
+   "request": "remote JWKS URL in every AgentgatewayPolicy",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "ENC-008",
+   "method": "configuration"
+  },
+  {
+   "id": "FN-assay-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of assay (HTTPS, JWT)",
+   "destination": "agent assay",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-assay-own-tool-call",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent assay sandbox (its own call)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp through the gateway",
+   "request": "agent asked to call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted tool, called by the agent itself through agentgateway",
+   "method": "function"
+  },
+  {
+   "id": "FN-guard-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of guard (HTTPS, JWT)",
+   "destination": "agent guard",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-lookout-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of lookout (HTTPS, JWT)",
+   "destination": "agent lookout",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-lookout-own-tool-call",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent lookout sandbox (its own call)",
+   "destination": "tool uk8s-gitlab-review-mcp through the gateway",
+   "request": "agent asked to call lookout_get_file",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted tool, called by the agent itself through agentgateway",
+   "method": "function"
+  },
+  {
+   "id": "FN-overseer-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of overseer (HTTPS, JWT)",
+   "destination": "agent overseer",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-overseer-own-tool-call",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent overseer sandbox (its own call)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp through the gateway",
+   "request": "agent asked to call k8s_describe_resource",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted tool, called by the agent itself through agentgateway",
+   "method": "function"
+  },
+  {
+   "id": "FN-hello-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of hello (HTTPS, JWT)",
+   "destination": "agent hello",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-sentinel-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of sentinel (HTTPS, JWT)",
+   "destination": "agent sentinel",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-sentinel-own-tool-call",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent sentinel sandbox (its own call)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp through the gateway",
+   "request": "agent asked to call k8s_describe_resource",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted tool, called by the agent itself through agentgateway",
+   "method": "function"
+  },
+  {
+   "id": "FN-warden-task",
+   "properties": [
+    "P6"
+   ],
+   "source": "front door caller of warden (HTTPS, JWT)",
+   "destination": "agent warden",
+   "request": "A2A SendMessage, a real task",
+   "expected": {
+    "result": "allow",
+    "state": [
+     "TASK_STATE_COMPLETED"
+    ]
+   },
+   "basis": "the agent's allowed caller completes a task through the lockdown",
+   "method": "function"
+  },
+  {
+   "id": "FN-warden-own-tool-call",
+   "properties": [
+    "P6"
+   ],
+   "source": "agent warden sandbox (its own call)",
+   "destination": "tool uk8s-kubernetes-readonly-mcp through the gateway",
+   "request": "agent asked to call k8s_get_events",
+   "expected": {
+    "result": "allow"
+   },
+   "basis": "granted tool, called by the agent itself through agentgateway",
+   "method": "function"
+  }
+ ]
+}

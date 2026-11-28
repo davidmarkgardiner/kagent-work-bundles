@@ -1,0 +1,84 @@
+# Install as release substrate in ate-system. Substrate's upstream DNS names depend on both.
+agentgateway:
+  fullnameOverride: agentgateway
+kagent:
+  fullnameOverride: kagent
+  namespaceOverride: kagent
+  providers: false
+  config:
+    server:
+      auth:
+        mode: trusted-proxy
+  kagent-tools:
+    enabled: false
+  substrateWorkerPool:
+    create: true
+    workerImage: ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.1@sha256:97ca74cd2cabc3fd28ac67790ed3b1f25b7b4247709a316ff374a428822c420e
+  harnesses:
+    enabled: true
+    codex:
+      enabled: false
+    claude:
+      enabled: false
+  database:
+    postgres:
+      clientCertificate:
+        enabled: true
+  controller:
+    substrateClientCertificate:
+      enabled: true
+substrate:
+  postgres:
+    clientCertificates:
+      enabled: true
+  rustfs:
+    existingCredentialsSecret: rustfs-credentials
+  atenetRouter:
+    ingressAllowedSPIFFEIDs: [spiffe://cluster.local/ns/kagent/sa/kagent-controller]
+  atenetEgress:
+    # CA bundle (key ca.crt) for destination TLS verified by the Substrate egress proxy.
+    upstreamCaSecret: ""
+  atelet:
+    enabled: false
+substrate-atelet:
+  objectStore:
+    endpoint: http://rustfs.ate-system.svc:9000
+    region: us-east-1
+    pathStyle: true
+    credentialsSecret: rustfs-credentials
+substrate-podcert:
+  postgresClients:
+    - kagent/kagent-controller=kagent_owner_user,kagent_readwrite_user
+
+model:
+  # OpenAI-compatible chat-completions API.
+  provider: OpenAI
+  name: ""
+  upstreamHost: ""
+  upstreamPort: 443
+  upstreamPathPrefix: ""
+  routePrefix: /model
+  gatewayHost: uk8s-stack-gateway.ate-system.svc.cluster.local
+  existingSecret: ""
+  maxTokens: 1200
+gateway:
+  existingTlsSecret: ""
+  actorIssuer: https://idp.ate-system.svc
+  actorJwksUrl: ""
+  istioCaAddress: ""
+  modelActorSubjects: []
+  appNamespace: uk8s-stack-app
+  appGatewayName: uk8s-stack-app
+  # Full actor subject including any issuer-specific ID prefix.
+  readinessActorSubject: ""
+  probeIssuer: ""
+  probeJwksUrl: ""
+  probeSubject: ""
+  probeAudience: uk8s-stack-readiness
+  modelAudience: uk8s-stack-model
+readiness:
+  image: ""
+  existingCredentialsSecret: ""
+  challengeEntry: kubernetes-readonly
+  challengeTool: k8s_get_resources
+catalogTools: []

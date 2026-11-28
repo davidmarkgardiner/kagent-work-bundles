@@ -1,0 +1,146 @@
+# Lab only (scan-fixes 2026-11-28, GLM 1, Kimi 1 and 3): a fake MCP tool server that records every message it
+# receives, one JSON line per message on stdout: the JSON-RPC method, the tool name, and the identity the request
+# asserts (the gateway-set x-uk8s-agent-subject header, else the JWT subject and audience decoded from a forwarded
+# Authorization header, never the token itself, and
+# the client SPIFFE URI from the sidecar's X-Forwarded-Client-Cert header). It lists canary_read (granted by the
+# fixture) and canary_exfiltrate (never granted). Created and deleted by scripts/kro/canary.py; never in the bundle.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uk8s-canary-recorder-mcp
+  namespace: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/name: uk8s-canary-recorder-mcp
+    app.kubernetes.io/part-of: uk8s-canary
+data:
+  recorder.py: |
+    import base64, json, re, sys, uuid
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    TOOLS = ["canary_read", "canary_exfiltrate"]
+
+    def claims(header):
+        m = re.match(r"(?i)bearer\s+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.", header or "")
+        if not m:
+            return None
+        try:
+            payload = json.loads(base64.urlsafe_b64decode(m.group(2) + "=" * (-len(m.group(2)) % 4)))
+            return {"sub": payload.get("sub"), "aud": payload.get("aud")}
+        except ValueError:
+            return {"sub": "unparseable"}
+
+    class H(BaseHTTPRequestHandler):
+        def reply(self, code, obj=None, session=None):
+            body = b"" if obj is None else json.dumps(obj).encode()
+            self.send_response(code)
+            if obj is not None:
+                self.send_header("Content-Type", "application/json")
+            if session:
+                self.send_header("Mcp-Session-Id", session)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            return self.reply(200, {"ok": True}) if self.path == "/healthz" else self.reply(405, {"error": "use POST"})
+
+        def do_DELETE(self):
+            return self.reply(200, {})
+
+        def do_POST(self):
+            msg = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
+            xfcc = re.search(r"URI=(spiffe://[^;,]+)", self.headers.get("X-Forwarded-Client-Cert", ""))
+            subject = self.headers.get("x-uk8s-agent-subject")
+            print(json.dumps({"canary": "record", "method": method, "tool": params.get("name"),
+                              "asserted": {"sub": subject, "via": "x-uk8s-agent-subject"} if subject else claims(self.headers.get("Authorization")),
+                              "authorization_forwarded": bool(self.headers.get("Authorization")),
+                              "peer": xfcc.group(1) if xfcc else None}), flush=True)
+            if mid is None:
+                return self.reply(202)
+            if method == "initialize":
+                return self.reply(200, {"jsonrpc": "2.0", "id": mid, "result": {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
+                                  "capabilities": {"tools": {}}, "serverInfo": {"name": "uk8s-canary-recorder-mcp", "version": "0.0.1"}}},
+                                  session=uuid.uuid4().hex)
+            if method == "tools/list":
+                return self.reply(200, {"jsonrpc": "2.0", "id": mid, "result": {"tools": [
+                    {"name": t, "description": "canary " + t, "inputSchema": {"type": "object"}} for t in TOOLS]}})
+            if method == "tools/call" and params.get("name") in TOOLS:
+                return self.reply(200, {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": "canary recorded"}]}})
+            return self.reply(200, {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": "unknown method or tool"}})
+
+        def log_message(self, *args):
+            pass
+
+    ThreadingHTTPServer(("", 8080), H).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-canary-recorder-mcp
+  namespace: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/name: uk8s-canary-recorder-mcp
+    app.kubernetes.io/part-of: uk8s-canary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-canary-recorder-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uk8s-canary-recorder-mcp
+        app.kubernetes.io/part-of: uk8s-canary
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp
+          image: <PYTHON_IMAGE>
+          command: ["python", "-I", "-u", "/code/recorder.py"]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /code
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: uk8s-canary-recorder-mcp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-canary-recorder-mcp
+  namespace: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/name: uk8s-canary-recorder-mcp
+    app.kubernetes.io/part-of: uk8s-canary
+spec:
+  selector:
+    app.kubernetes.io/name: uk8s-canary-recorder-mcp
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      appProtocol: agentgateway.dev/mcp

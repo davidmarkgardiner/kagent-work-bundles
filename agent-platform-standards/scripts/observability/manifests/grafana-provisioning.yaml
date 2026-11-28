@@ -1,0 +1,49 @@
+# Grafana provisioning for the replica's Grafana: the Prometheus and Tempo datasources and a file dashboard provider.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uk8s-grafana-datasources
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana-datasources
+    app.kubernetes.io/part-of: uk8s-observability-stack
+data:
+  uk8s-datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: uk8s-prometheus
+        type: prometheus
+        access: proxy
+        url: http://uk8s-prometheus.uk8s-observability.svc.cluster.local:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 15s
+      - name: Tempo
+        uid: uk8s-tempo
+        type: tempo
+        access: proxy
+        url: http://uk8s-tempo.uk8s-observability.svc.cluster.local:3200
+        jsonData:
+          serviceMap:
+            datasourceUid: uk8s-prometheus
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uk8s-grafana-dashboard-provider
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana-dashboard-provider
+    app.kubernetes.io/part-of: uk8s-observability-stack
+data:
+  uk8s-dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: uk8s
+        folder: uk8s
+        type: file
+        disableDeletion: true
+        allowUiUpdates: false
+        options:
+          path: /etc/grafana/dashboards/uk8s

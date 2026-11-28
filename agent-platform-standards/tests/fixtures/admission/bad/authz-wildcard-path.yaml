@@ -1,0 +1,16 @@
+# An ALLOW rule with an exact source but a bare '*' path and a named port: refused (second review A2).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-wildcard-path
+  namespace: uk8s-platform-tools
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway"]
+      to:
+        - operation:
+            paths: ["*"]
+            ports: ["http"]

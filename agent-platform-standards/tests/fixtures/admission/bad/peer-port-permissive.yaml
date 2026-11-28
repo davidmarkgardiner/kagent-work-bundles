@@ -1,0 +1,15 @@
+# A port-level PERMISSIVE exception that is not the recorded JWKS one.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-adm-port-permissive
+  namespace: uk8s-platform-tools
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-kubernetes-readonly-mcp
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8080:
+      mode: PERMISSIVE

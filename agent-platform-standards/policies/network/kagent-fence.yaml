@@ -1,0 +1,150 @@
+# kagent-fence: additive NetworkPolicies in the kagent namespace (kagent 1.0.1, Substrate 1.0.1).
+#
+# WHY: every agent route's backend is the kagent controller (kagent-controller.kagent:8083). Without these policies any
+# pod in the cluster, with no token, completes an A2A task on every agent and reads the controller API and the UI
+# (connectivity matrix F1), opens an MCP session on kagent-tools (F2), and connects to kagent's Postgres, which runs
+# with POSTGRES_HOST_AUTH_METHOD=trust and also holds Substrate's API server data (F5, found while mapping callers).
+#
+# WHAT: Ingress only, nothing is changed or removed. One policy isolates the four kagent pods (controller, UI, tools,
+# Postgres; selector app.kubernetes.io/instance=kagent, which the Substrate worker pool pod kagent-default does not
+# carry: that pod keeps Substrate's own policy substrate-kagent-default). The others admit exactly the callers seen in
+# the controller's gRPC peer log and the node's connection tracking table (evidence/kagent-fence.md, caller map):
+#   controller 8083  <- platform gateway pods (every agent route's backend), Substrate atenet-egress (the agents'
+#                       runtime callbacks: BootstrapService, TaskStoreService), the kagent UI, the controller itself
+#   tools 8084       <- the controller only (tool discovery); metrics 8085 from nobody
+#   postgres 5432    <- the controller and Substrate's ate-api-server (it stores its data in kagent's Postgres)
+#   ui 8080          <- nobody in the cluster (kubectl port-forward from the host still works: it enters the pod's
+#                       network namespace through the kubelet, which NetworkPolicy does not see; proven live)
+# Kubelet probes are not affected (kind's kindnet admits node-originated traffic; proven: pods stay Ready).
+#
+# NOT CLOSED HERE (F3): the agents' sandboxes reach the controller through the same atenet-egress pod and port as the
+# runtime callbacks, so a NetworkPolicy cannot tell an A2A call to another agent from a TaskStore callback. That needs a
+# Substrate (L7 egress path rule) or kagent (caller authentication) change: evidence/kagent-fence.md, BACKLOG P1-18.
+#
+# AT WORK: kagent is a namespace the platform stack owns there; this is a change to it and needs that owner's approval.
+# Applied only by the optional rebuild step kagent-fence (KAGENT_FENCE=1 or --only kagent-fence); removed by name with
+# scripts/kagent-fence/rollback.sh (docs/CLUSTER.md, kagent-fence). <KAGENT_NAMESPACE> is filled from the cluster
+# settings (cluster/lib/helpers.py render; kagent on the lab); peers name their namespaces literally. Every rule names its peers by namespace and pod labels; no ipBlock (SEC-006).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-kagent-fence-default-deny
+  namespace: <KAGENT_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-kagent-fence-default-deny
+    app.kubernetes.io/part-of: uk8s-kagent-fence
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kagent
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-kagent-fence-controller
+  namespace: <KAGENT_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-kagent-fence-controller
+    app.kubernetes.io/part-of: uk8s-kagent-fence
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: controller
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-platform-gateway
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-platform-gateway
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ate-system
+          podSelector:
+            matchLabels:
+              app: atenet-egress
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kagent
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/component: ui
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kagent
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/component: controller
+      ports:
+        - protocol: TCP
+          port: 8083
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-kagent-fence-tools
+  namespace: <KAGENT_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-kagent-fence-tools
+    app.kubernetes.io/part-of: uk8s-kagent-fence
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kagent
+      app.kubernetes.io/name: kagent-tools
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kagent
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/component: controller
+      ports:
+        - protocol: TCP
+          port: 8084
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-kagent-fence-postgresql
+  namespace: <KAGENT_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-kagent-fence-postgresql
+    app.kubernetes.io/part-of: uk8s-kagent-fence
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: database
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kagent
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/component: controller
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ate-system
+          podSelector:
+            matchLabels:
+              app: ate-api-server
+      ports:
+        - protocol: TCP
+          port: 5432

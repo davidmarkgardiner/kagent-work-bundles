@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Agent map</title>
+<style>
+:root {
+  --backdrop: #e7e6e2;
+  --surface: #ffffff;
+  --panel: #f6f5f2;
+  --text: #141414;
+  --body-text: #383838;
+  --muted: #666462;
+  --border: #e3e1dc;
+  --accent: #e60000;
+  --accent-dark: #c90000;
+  --on-accent: #ffffff;
+  --link: #1f5fa6;
+  --font: system-ui,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --code-font: ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --backdrop: #171a1e;
+    --surface: #202328;
+    --panel: #131519;
+    --text: #eee9df;
+    --body-text: #eee9df;
+    --muted: #b4afa7;
+    --border: #4c4b4b;
+    --accent: #e60000;
+    --accent-dark: #c90000;
+    --on-accent: #ffffff;
+    --link: #eee9df;
+  }
+}
+body { margin: 0; background: var(--backdrop); color: var(--body-text); font: 15px/1.45 var(--font); overflow-wrap: anywhere; }
+header { border-top: 6px solid var(--accent); background: var(--surface); height: 160px; box-sizing: border-box; overflow: hidden; }
+.masthead { max-width: 1040px; margin: 0 auto; padding: 20px 40px; box-sizing: border-box; }
+h1, h2, h3 { color: var(--text); line-height: 1.25; }
+h1 { margin: 0 0 8px; font-size: 32px; }
+header p { margin: 4px 0; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 32px; }
+.agent, .box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; margin: 0 0 20px; }
+.agent { border-left: 4px solid var(--accent); }
+h2 { margin: 0 0 4px; font-size: 21px; }
+h3 { margin: 0 0 8px; font-size: 17px; }
+.badge { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 2px 10px; border-radius: 10px; background: var(--accent-dark); color: var(--on-accent); font-size: 13px; }
+p { margin: 4px 0; }
+dl { display: grid; grid-template-columns: 190px minmax(0, 1fr); margin: 12px 0 0; }
+dt, dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--border); }
+dt { padding-right: 16px; color: var(--text); font-weight: 600; }
+ul { list-style: none; margin: 0; padding: 0; }
+li + li { margin-top: 10px; }
+a { color: var(--link); text-decoration: underline; }
+a:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--code-font); font-size: 0.92em; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.muted, .src { color: var(--muted); }
+.muted code { color: var(--muted); }
+.src { font-size: 13px; }
+@media (max-width: 640px) {
+  dl { grid-template-columns: minmax(0, 1fr); }
+  dd { border-top: 0; padding-top: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+<div class="masthead">
+<h1>Agent map</h1>
+<p>9 agents &middot; 4 skills &middot; 10 tool servers</p>
+<p class="muted">Generated from the committed GitOps manifests by <code>tools/agent-map</code></p>
+</div>
+</header>
+<main>
+<section class="agent">
+<h2>uk8s-assay-evaluator-agent <span class="badge">uk8s-assay-evaluator</span></h2>
+<p>Runs seeded-fault cases against an agent before it ships and reports the evidence.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/assay.yaml">secure-agents/assay.yaml:3</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/assay.yaml">uk8s-assay-evaluator</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/assay.yaml">secure-agents/assay.yaml:3</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/assay.yaml">uk8s-assay-evaluator-model</a> <span class="muted">(uk8s-assay-evaluator)</span> &middot; provider <code>OpenAI</code> &middot; model <code>general</code> <span class="src"><a href="../../examples/gitops/secure-agents/assay.yaml">secure-agents/assay.yaml:3</a></span></dd>
+<dt>Skills</dt>
+<dd><span class="muted">None</span></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/secure-agents/assay.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-assay-evaluator)</span> <span class="src"><a href="../../examples/gitops/secure-agents/assay.yaml">secure-agents/assay.yaml:3</a></span><p>3 of 3 tools granted</p><p>Granted: <code>k8s_get_resources</code> <code>k8s_get_events</code> <code>k8s_get_pod_logs</code></p></li></ul></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-guard-findings-agent <span class="badge">uk8s-guard-findings</span></h2>
+<p>Turns one Guard findings report into ticket text for a human. No tools, no write access.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/guard.yaml">secure-agents/guard.yaml:4</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/guard.yaml">uk8s-guard-findings</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/guard.yaml">secure-agents/guard.yaml:4</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/guard.yaml">uk8s-guard-findings-model</a> <span class="muted">(uk8s-guard-findings)</span> &middot; provider <code>OpenAI</code> &middot; model <code>general</code> <span class="src"><a href="../../examples/gitops/secure-agents/guard.yaml">secure-agents/guard.yaml:4</a></span></dd>
+<dt>Skills</dt>
+<dd><span class="muted">None</span></dd>
+<dt>Tool servers and grants</dt>
+<dd><span class="muted">None</span></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-lookout-review-agent <span class="badge">uk8s-lookout-review</span></h2>
+<p>Reads one merge request through a read-only review tool server, guided by its review skill, and leaves one advisory note.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/lookout.yaml">secure-agents/lookout.yaml:3</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/lookout.yaml">uk8s-lookout-review</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/lookout.yaml">secure-agents/lookout.yaml:3</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/lookout.yaml">uk8s-lookout-review-model</a> <span class="muted">(uk8s-lookout-review)</span> &middot; provider <code>OpenAI</code> &middot; model <code>general</code> <span class="src"><a href="../../examples/gitops/secure-agents/lookout.yaml">secure-agents/lookout.yaml:3</a></span></dd>
+<dt>Skills</dt>
+<dd><ul><li><a href="../../examples/gitops/skills/uk8s-merge-request-review/SKILL.md">uk8s-merge-request-review</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-merge-request-review/SKILL.md">skills/uk8s-merge-request-review/SKILL.md:1</a></span><p>Reviews one merge request for security problems and leaves one advisory note; use when a merge request pointer arrives.</p></li></ul></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/secure-agents/lookout.yaml">uk8s-gitlab-review-mcp</a> <span class="muted">(uk8s-lookout-review)</span> <span class="src"><a href="../../examples/gitops/secure-agents/lookout.yaml">secure-agents/lookout.yaml:3</a></span><p>7 of 7 tools granted</p><p>Granted: <code>lookout_get_mr</code> <code>lookout_get_mr_diff</code> <code>lookout_get_review_state</code> <code>lookout_get_file</code> <code>lookout_list_tree</code> <code>lookout_search</code> <code>lookout_post_note</code></p></li></ul></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-overseer-health-agent <span class="badge">uk8s-overseer-health</span></h2>
+<p>Investigates one agent-health alert with read-only tools and drafts an issue with a recommendation for a human.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/overseer.yaml">uk8s-overseer-health</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/overseer.yaml">uk8s-overseer-health-model</a> <span class="muted">(uk8s-overseer-health)</span> &middot; provider <code>OpenAI</code> &middot; model <code>general</code> <span class="src"><a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></span></dd>
+<dt>Skills</dt>
+<dd><span class="muted">None</span></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/secure-agents/overseer.yaml">uk8s-k8s-reader-mcp</a> <span class="muted">(uk8s-overseer-health)</span> <span class="src"><a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></span><p>4 of 4 tools granted</p><p>Granted: <code>k8s_describe_resource</code> <code>k8s_get_pod_logs</code> <code>k8s_get_resource_yaml</code> <code>k8s_get_resources</code></p></li><li><a href="../../examples/gitops/secure-agents/overseer.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-overseer-health)</span> <span class="src"><a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></span><p>4 of 4 tools granted</p><p>Granted: <code>k8s_get_resources</code> <code>k8s_describe_resource</code> <code>k8s_get_pod_logs</code> <code>k8s_get_resource_yaml</code></p></li></ul></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-platform-hello-agent <span class="badge">uk8s-platform-hello</span></h2>
+<p>Answers a greeting; proves the secure install path end to end.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/hello.yaml">secure-agents/hello.yaml:3</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/hello.yaml">uk8s-platform-hello</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/hello.yaml">secure-agents/hello.yaml:3</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/hello.yaml">uk8s-platform-hello-model</a> <span class="muted">(uk8s-platform-hello)</span> &middot; provider <code>OpenAI</code> &middot; model <code>general</code> <span class="src"><a href="../../examples/gitops/secure-agents/hello.yaml">secure-agents/hello.yaml:3</a></span></dd>
+<dt>Skills</dt>
+<dd><span class="muted">None</span></dd>
+<dt>Tool servers and grants</dt>
+<dd><span class="muted">None</span></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-release-notes-agent <span class="badge">uk8s-release-notes</span></h2>
+<p>Summarises merged changes into draft release notes.</p>
+<p class="src">Source: <a href="../../examples/gitops/agents/release-notes/agent.yaml">agents/release-notes/agent.yaml:1</a></p>
+<dl>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/agents/release-notes/modelconfig.yaml">uk8s-release-notes-model</a> <span class="muted">(uk8s-release-notes)</span> &middot; provider <code>OpenAI</code> &middot; model <code>&lt;MODEL_NAME&gt;</code> <span class="src"><a href="../../examples/gitops/agents/release-notes/modelconfig.yaml">agents/release-notes/modelconfig.yaml:1</a></span></dd>
+<dt>Template</dt>
+<dd><a href="../../examples/gitops/agents/release-notes/agenttemplate.yaml">uk8s-release-notes-template</a> <span class="muted">(uk8s-release-notes)</span> <span class="src"><a href="../../examples/gitops/agents/release-notes/agenttemplate.yaml">agents/release-notes/agenttemplate.yaml:1</a></span></dd>
+<dt>Skills</dt>
+<dd><ul><li><a href="../../examples/gitops/skills/uk8s-release-change-summary/SKILL.md">uk8s-release-change-summary</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-release-change-summary/SKILL.md">skills/uk8s-release-change-summary/SKILL.md:1</a></span><p>Turns merged changes into a short draft of release notes; use when a release needs notes.</p></li></ul></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/agents/release-notes/remotemcpserver.yaml">uk8s-release-changes-mcp</a> <span class="muted">(uk8s-release-notes)</span> <span class="src"><a href="../../examples/gitops/agents/release-notes/remotemcpserver.yaml">agents/release-notes/remotemcpserver.yaml:1</a></span><p>1 of 2 tools granted</p><p>Granted: <code>list_merged_changes</code></p><p class="muted">Not granted: <code>get_change</code></p></li></ul></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-sentinel-investigator-agent <span class="badge">uk8s-sentinel-investigator</span></h2>
+<p>Investigates one detected cluster health finding with read-only tools and its triage skill, and reports the evidence.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/sentinel.yaml">uk8s-sentinel-investigator</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/sentinel.yaml">uk8s-sentinel-investigator-model</a> <span class="muted">(uk8s-sentinel-investigator)</span> &middot; provider <code>OpenAI</code> &middot; model <code>general</code> <span class="src"><a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></span></dd>
+<dt>Skills</dt>
+<dd><ul><li><a href="../../examples/gitops/skills/uk8s-cluster-health-triage/SKILL.md">uk8s-cluster-health-triage</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-cluster-health-triage/SKILL.md">skills/uk8s-cluster-health-triage/SKILL.md:1</a></span><p>Investigates one cluster health finding with read-only tools and reports evidence; use when a detector raises a finding.</p></li></ul></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/secure-agents/sentinel.yaml">uk8s-k8s-reader-mcp</a> <span class="muted">(uk8s-sentinel-investigator)</span> <span class="src"><a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></span><p>6 of 6 tools granted</p><p>Granted: <code>k8s_describe_resource</code> <code>k8s_get_cluster_configuration</code> <code>k8s_get_events</code> <code>k8s_get_pod_logs</code> <code>k8s_get_resource_yaml</code> <code>k8s_get_resources</code></p></li><li><a href="../../examples/gitops/secure-agents/sentinel.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-sentinel-investigator)</span> <span class="src"><a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></span><p>6 of 6 tools granted</p><p>Granted: <code>k8s_get_resources</code> <code>k8s_describe_resource</code> <code>k8s_get_events</code> <code>k8s_get_pod_logs</code> <code>k8s_get_resource_yaml</code> <code>k8s_get_cluster_configuration</code></p></li></ul></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-support-triage-agent <span class="badge">uk8s-support-triage</span></h2>
+<p>Reads a support ticket and adds a triage note.</p>
+<p class="src">Source: <a href="../../examples/gitops/agents/support-triage/agent.yaml">agents/support-triage/agent.yaml:1</a></p>
+<dl>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/agents/support-triage/modelconfig.yaml">uk8s-support-triage-model</a> <span class="muted">(uk8s-support-triage)</span> &middot; provider <code>OpenAI</code> &middot; model <code>&lt;MODEL_NAME&gt;</code> <span class="src"><a href="../../examples/gitops/agents/support-triage/modelconfig.yaml">agents/support-triage/modelconfig.yaml:1</a></span></dd>
+<dt>Skills</dt>
+<dd><ul><li><a href="../../examples/gitops/skills/uk8s-support-ticket-triage/SKILL.md">uk8s-support-ticket-triage</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-support-ticket-triage/SKILL.md">skills/uk8s-support-ticket-triage/SKILL.md:1</a></span><p>Sorts one support ticket and writes a short triage note; use when a new ticket needs triage.</p></li></ul></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/agents/support-triage/remotemcpserver.yaml">uk8s-support-tickets-mcp</a> <span class="muted">(uk8s-support-triage)</span> <span class="src"><a href="../../examples/gitops/agents/support-triage/remotemcpserver.yaml">agents/support-triage/remotemcpserver.yaml:1</a></span><p>2 of 3 tools granted</p><p>Granted: <code>get_ticket</code> <code>add_ticket_note</code></p><p class="muted">Not granted: <code>close_ticket</code></p></li></ul></dd>
+</dl>
+</section>
+<section class="agent">
+<h2>uk8s-warden-completion-agent <span class="badge">uk8s-warden-completion</span></h2>
+<p>Checks a finished run against the controller history and signs it off or rejects it.</p>
+<p class="src">Source: <a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></p>
+<dl>
+<dt>Installed by</dt>
+<dd><a href="../../examples/gitops/secure-agents/warden.yaml">uk8s-warden-completion</a> <span class="muted">(SecureAgent, rendered)</span> <span class="src"><a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></span></dd>
+<dt>Model route</dt>
+<dd><a href="../../examples/gitops/secure-agents/warden.yaml">uk8s-warden-completion-model</a> <span class="muted">(uk8s-warden-completion)</span> &middot; provider <code>OpenAI</code> &middot; model <code>reasoning</code> <span class="src"><a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></span></dd>
+<dt>Skills</dt>
+<dd><span class="muted">None</span></dd>
+<dt>Tool servers and grants</dt>
+<dd><ul><li><a href="../../examples/gitops/secure-agents/warden.yaml">uk8s-k8s-reader-mcp</a> <span class="muted">(uk8s-warden-completion)</span> <span class="src"><a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></span><p>3 of 3 tools granted</p><p>Granted: <code>k8s_get_events</code> <code>k8s_get_resource_yaml</code> <code>k8s_get_resources</code></p></li><li><a href="../../examples/gitops/secure-agents/warden.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-warden-completion)</span> <span class="src"><a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></span><p>3 of 3 tools granted</p><p>Granted: <code>k8s_get_resources</code> <code>k8s_get_resource_yaml</code> <code>k8s_get_events</code></p></li></ul></dd>
+</dl>
+</section>
+<section>
+<h2>Skills and tool servers</h2>
+<div class="box">
+<h3>Skills</h3>
+<ul><li><a href="../../examples/gitops/skills/uk8s-cluster-health-triage/SKILL.md">uk8s-cluster-health-triage</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-cluster-health-triage/SKILL.md">skills/uk8s-cluster-health-triage/SKILL.md:1</a></span><p>Investigates one cluster health finding with read-only tools and reports evidence; use when a detector raises a finding.</p><p>Used by: uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent</p></li><li><a href="../../examples/gitops/skills/uk8s-merge-request-review/SKILL.md">uk8s-merge-request-review</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-merge-request-review/SKILL.md">skills/uk8s-merge-request-review/SKILL.md:1</a></span><p>Reviews one merge request for security problems and leaves one advisory note; use when a merge request pointer arrives.</p><p>Used by: uk8s-lookout-review/uk8s-lookout-review-agent</p></li><li><a href="../../examples/gitops/skills/uk8s-release-change-summary/SKILL.md">uk8s-release-change-summary</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-release-change-summary/SKILL.md">skills/uk8s-release-change-summary/SKILL.md:1</a></span><p>Turns merged changes into a short draft of release notes; use when a release needs notes.</p><p>Used by: uk8s-release-notes/uk8s-release-notes-agent</p></li><li><a href="../../examples/gitops/skills/uk8s-support-ticket-triage/SKILL.md">uk8s-support-ticket-triage</a> <span class="src"><a href="../../examples/gitops/skills/uk8s-support-ticket-triage/SKILL.md">skills/uk8s-support-ticket-triage/SKILL.md:1</a></span><p>Sorts one support ticket and writes a short triage note; use when a new ticket needs triage.</p><p>Used by: uk8s-support-triage/uk8s-support-triage-agent</p></li></ul>
+</div>
+<div class="box">
+<h3>Tool servers</h3>
+<ul><li><a href="../../examples/gitops/secure-agents/assay.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-assay-evaluator)</span> <span class="src"><a href="../../examples/gitops/secure-agents/assay.yaml">secure-agents/assay.yaml:3</a></span><p>Used by: uk8s-assay-evaluator/uk8s-assay-evaluator-agent</p></li><li><a href="../../examples/gitops/secure-agents/lookout.yaml">uk8s-gitlab-review-mcp</a> <span class="muted">(uk8s-lookout-review)</span> <span class="src"><a href="../../examples/gitops/secure-agents/lookout.yaml">secure-agents/lookout.yaml:3</a></span><p>Used by: uk8s-lookout-review/uk8s-lookout-review-agent</p></li><li><a href="../../examples/gitops/secure-agents/overseer.yaml">uk8s-k8s-reader-mcp</a> <span class="muted">(uk8s-overseer-health)</span> <span class="src"><a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></span><p>Used by: uk8s-overseer-health/uk8s-overseer-health-agent</p></li><li><a href="../../examples/gitops/secure-agents/overseer.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-overseer-health)</span> <span class="src"><a href="../../examples/gitops/secure-agents/overseer.yaml">secure-agents/overseer.yaml:4</a></span><p>Used by: uk8s-overseer-health/uk8s-overseer-health-agent</p></li><li><a href="../../examples/gitops/agents/release-notes/remotemcpserver.yaml">uk8s-release-changes-mcp</a> <span class="muted">(uk8s-release-notes)</span> <span class="src"><a href="../../examples/gitops/agents/release-notes/remotemcpserver.yaml">agents/release-notes/remotemcpserver.yaml:1</a></span><p>Used by: uk8s-release-notes/uk8s-release-notes-agent</p></li><li><a href="../../examples/gitops/secure-agents/sentinel.yaml">uk8s-k8s-reader-mcp</a> <span class="muted">(uk8s-sentinel-investigator)</span> <span class="src"><a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></span><p>Used by: uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent</p></li><li><a href="../../examples/gitops/secure-agents/sentinel.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-sentinel-investigator)</span> <span class="src"><a href="../../examples/gitops/secure-agents/sentinel.yaml">secure-agents/sentinel.yaml:3</a></span><p>Used by: uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent</p></li><li><a href="../../examples/gitops/agents/support-triage/remotemcpserver.yaml">uk8s-support-tickets-mcp</a> <span class="muted">(uk8s-support-triage)</span> <span class="src"><a href="../../examples/gitops/agents/support-triage/remotemcpserver.yaml">agents/support-triage/remotemcpserver.yaml:1</a></span><p>Used by: uk8s-support-triage/uk8s-support-triage-agent</p></li><li><a href="../../examples/gitops/secure-agents/warden.yaml">uk8s-k8s-reader-mcp</a> <span class="muted">(uk8s-warden-completion)</span> <span class="src"><a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></span><p>Used by: uk8s-warden-completion/uk8s-warden-completion-agent</p></li><li><a href="../../examples/gitops/secure-agents/warden.yaml">uk8s-kubernetes-readonly-mcp</a> <span class="muted">(uk8s-warden-completion)</span> <span class="src"><a href="../../examples/gitops/secure-agents/warden.yaml">secure-agents/warden.yaml:3</a></span><p>Used by: uk8s-warden-completion/uk8s-warden-completion-agent</p></li></ul>
+</div>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""A stub kubectl for the live map tests. It answers only "--context C get RESOURCE --all-namespaces --output json".
+
+It prints <dir>/<RESOURCE>.json, where <dir> is $LIVE_MAP_STUB_DIR or the drift/ directory next to this file. A missing
+file gives kubectl's message for a resource type the API server does not serve. When $LIVE_MAP_STUB_LOG is set, each
+call's arguments are appended to it as one JSON line. It never reaches a cluster.
+"""
+
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+log = os.environ.get("LIVE_MAP_STUB_LOG")
+if log:
+    with open(log, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(args) + "\n")
+if len(args) < 4 or args[0] != "--context" or args[2] != "get":
+    print("stub kubectl: only --context C get RESOURCE is supported", file=sys.stderr)
+    sys.exit(64)
+directory = os.environ.get("LIVE_MAP_STUB_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "drift")
+path = os.path.join(directory, args[3] + ".json")
+if not os.path.isfile(path):
+    print(f'error: the server doesn\'t have a resource type "{args[3]}"', file=sys.stderr)
+    sys.exit(1)
+with open(path, encoding="utf-8") as handle:
+    sys.stdout.write(handle.read())

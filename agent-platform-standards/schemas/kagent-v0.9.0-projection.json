@@ -1,0 +1,255 @@
+{
+  "source": "https://github.com/kagent-dev/kagent/tree/v0.9.0/go/api/v1alpha2",
+  "checked": "2026-11-27",
+  "scope": "Only fields used by the 0.9 reference; not a complete schema; CEL is not evaluated.",
+  "schemas": {
+    "Agent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "declarative": {
+          "type": "object",
+          "properties": {
+            "modelConfig": {
+              "type": "string"
+            },
+            "systemMessage": {
+              "type": "string"
+            },
+            "deployment": {
+              "type": "object",
+              "properties": {
+                "replicas": {
+                  "type": "integer"
+                },
+                "serviceAccountName": {
+                  "type": "string"
+                },
+                "securityContext": {
+                  "type": "object",
+                  "properties": {
+                    "allowPrivilegeEscalation": {
+                      "type": "boolean"
+                    },
+                    "capabilities": {
+                      "type": "object",
+                      "properties": {
+                        "drop": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    },
+                    "readOnlyRootFilesystem": {
+                      "type": "boolean"
+                    },
+                    "runAsNonRoot": {
+                      "type": "boolean"
+                    },
+                    "runAsUser": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "podSecurityContext": {
+                  "type": "object",
+                  "properties": {
+                    "runAsNonRoot": {
+                      "type": "boolean"
+                    },
+                    "runAsUser": {
+                      "type": "integer"
+                    },
+                    "seccompProfile": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "env": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "mcpServer": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "namespace": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "apiGroup": {
+                        "type": "string"
+                      },
+                      "toolNames": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "mcpServer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "modelConfig"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "declarative"
+      ],
+      "additionalProperties": false
+    },
+    "ModelConfig": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "apiKeySecret": {
+          "type": "string"
+        },
+        "apiKeySecretKey": {
+          "type": "string"
+        },
+        "openAI": {
+          "type": "object",
+          "properties": {
+            "baseUrl": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "baseUrl"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "openAI"
+      ],
+      "additionalProperties": false
+    },
+    "RemoteMCPServer": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string",
+          "enum": [
+            "STREAMABLE_HTTP"
+          ]
+        },
+        "headersFrom": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "valueFrom": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "valueFrom"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "url",
+        "protocol"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

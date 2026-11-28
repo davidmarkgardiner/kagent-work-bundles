@@ -1,0 +1,196 @@
+{
+  "checked": "2026-11-27",
+  "checked_via": "GitHub releases API, non-draft, non-prerelease, no semver pre-release tags",
+  "specialist": "Upstream researcher",
+  "components": {
+    "kagent": {
+      "version": "v1.0.1",
+      "latest_stable": "v1.0.1",
+      "released": "2026-11-12",
+      "source": "https://github.com/kagent-dev/kagent/releases/tag/v1.0.1",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "v0.10.7 (2026-11-23) is a 0.x backport line; v1.0.0-rc4 is a pre-release",
+      "cli_sha256_linux_amd64": "f188182aaf445e5707ab8d3458f394fa30f875cc1786ec4f12a30b9fa0a8d77f",
+      "cli_sha256_source": "sha256 of kagent-linux-amd64 from https://github.com/kagent-dev/kagent/releases/tag/v1.0.1, verified by the kagent lab install on 2026-11-26 (docs/CLUSTER.md)"
+    },
+    "substrate": {
+      "version": "v1.0.1",
+      "latest_stable": "v1.0.1",
+      "released": "2026-11-20",
+      "source": "https://github.com/agent-substrate/substrate/releases/tag/v1.0.1",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "follows agent-substrate/substrate; the kagent-dev/substrate fork also tags v1.0.1 (2026-11-08), and its v1.1.0-alpha1 is a pre-release",
+      "worker_image_digest": "sha256:97ca74cd2cabc3fd28ac67790ed3b1f25b7b4247709a316ff374a428822c420e",
+      "worker_image_digest_notes": "ghcr.io/kagent-dev/substrate/ateworker-gvisor at the pinned version tag, as the lab node resolved it on 2026-11-28 (evidence/review-fix-admission.md); admission admits only this digest"
+    },
+    "istio": {
+      "version": "1.31.4",
+      "latest_stable": "1.32.0",
+      "released": "2026-11-06",
+      "source": "https://github.com/istio/istio/releases/tag/1.31.4",
+      "checked": "2026-11-27",
+      "reason": "The replica stands in for the AKS Istio add-on, whose newest supported revision on 2026-11-27 is asm-1-31 (https://learn.microsoft.com/en-us/azure/aks/istio-support-policy); the replica matches its minor. 1.31.4 is the newest 1.31 patch.",
+      "notes": "agentgateway 1.7.x supports Istio 1.23 to 1.31 (https://agentgateway.dev/docs/kubernetes/latest/reference/versions/, checked 2026-11-27), so 1.32.0 is also outside the gateway's matrix. Istio 1.31 supports Kubernetes 1.32 to 1.37 (https://istio.io/latest/docs/releases/supported-releases/). The replica on the factory host ran 1.31.4 with agentgateway v1.7.0 on 2026-11-27 (evidence/replica-smoke.md)."
+    },
+    "agentgateway": {
+      "version": "v1.7.0",
+      "latest_stable": "v1.7.0",
+      "released": "2026-10-27",
+      "source": "https://github.com/agentgateway/agentgateway/releases/tag/v1.7.0",
+      "checked": "2026-11-27",
+      "reason": ""
+    },
+    "kind": {
+      "version": "v0.33.0",
+      "latest_stable": "v0.33.0",
+      "released": "2026-08-26",
+      "source": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+      "checked": "2026-11-27",
+      "reason": ""
+    },
+    "kubernetes": {
+      "version": "v1.37.0",
+      "latest_stable": "v1.37.3",
+      "released": "2026-11-25",
+      "source": "https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3",
+      "checked": "2026-11-27",
+      "reason": "kind v0.33.0 publishes node images up to kindest/node v1.37.0 (its default), per https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0; no v1.37.3 node image is listed there"
+    },
+    "grafana": {
+      "version": "v13.3.2",
+      "latest_stable": "v13.3.2",
+      "released": "2026-11-24",
+      "source": "https://github.com/grafana/grafana/releases/tag/v13.3.2",
+      "checked": "2026-11-27",
+      "reason": ""
+    },
+    "mkdocs-material": {
+      "version": "9.8.2",
+      "latest_stable": "9.8.2",
+      "released": "2026-11-19",
+      "source": "https://github.com/squidfunk/mkdocs-material/releases/tag/9.8.2",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "S1: end of life on 5 May 2027, critical and security fixes until then; Zensical is the named successor; requires Python 3.11 or newer"
+    },
+    "mkdocs": {
+      "version": "1.6.1",
+      "latest_stable": "1.6.1",
+      "released": "2024-08-30",
+      "source": "https://github.com/mkdocs/mkdocs/releases/tag/1.6.1",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "S2: the Python classifiers in pyproject.toml stop at 3.12 (requires-python >=3.8)"
+    },
+    "gateway-api": {
+      "version": "v1.7.0",
+      "latest_stable": "v1.7.0",
+      "released": "2026-10-29",
+      "source": "https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.7.0",
+      "checked": "2026-11-27",
+      "reason": ""
+    },
+    "mcp-specification": {
+      "version": "2026-07-28",
+      "latest_stable": "2026-07-28",
+      "released": "2026-07-28",
+      "source": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases/tag/2026-07-28",
+      "checked": "2026-11-27",
+      "reason": ""
+    },
+    "python-ci": {
+      "version": "3.14.10",
+      "latest_stable": "3.15.2",
+      "released": "2026-10-25",
+      "source": "https://github.com/python/cpython/tree/v3.14.10",
+      "checked": "2026-11-27",
+      "reason": "the factory host proves the strict build on Python 3.14 (3.14.8), MkDocs 1.6.1 lists classifiers only up to 3.12, and nothing has proved 3.15",
+      "notes": "S7: tag commit b703b2c5e704"
+    },
+    "actions-checkout": {
+      "version": "v7.0.1",
+      "latest_stable": "v7.0.1",
+      "released": "2026-07-20",
+      "source": "https://github.com/actions/checkout/releases/tag/v7.0.1",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+    },
+    "actions-setup-python": {
+      "version": "v7.1.0",
+      "latest_stable": "v7.1.0",
+      "released": "2026-10-22",
+      "source": "https://github.com/actions/setup-python/releases/tag/v7.1.0",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+    },
+    "actions-upload-artifact": {
+      "version": "v7.0.2",
+      "latest_stable": "v7.0.2",
+      "released": "2026-10-07",
+      "source": "https://github.com/actions/upload-artifact/releases/tag/v7.0.2",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+    },
+    "kro": {
+      "version": "v0.10.0",
+      "latest_stable": "v0.10.0",
+      "released": "2026-11-10",
+      "source": "https://github.com/kubernetes-sigs/kro/releases/tag/v0.10.0",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "tag commit 3bc58f0e76d9; the lab bundles used v0.9.4 (2026-09-04). v0.10.0 is required for schema.metadata.validation.name (#1447, #1500), used by both RGDs; its Graph-engine rewrite (KREP-024) is not yet proven in a lab (docs/KRO.md)"
+    },
+    "kindest-node": {
+      "version": "v1.37.0",
+      "latest_stable": "v1.37.0",
+      "released": "2026-08-26",
+      "source": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+      "checked": "2026-11-27",
+      "reason": "",
+      "image": "kindest/node",
+      "digest": "sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+      "notes": "The node image kind v0.33.0 publishes for Kubernetes v1.37.0 (its default), pinned by digest as kind's release notes advise; same image and digest the kagent lab cluster runs (docs/CLUSTER.md)"
+    },
+    "prometheus": {
+      "version": "v3.16.0",
+      "latest_stable": "v3.16.0",
+      "released": "2026-11-05",
+      "source": "https://github.com/prometheus/prometheus/releases/tag/v3.16.0",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd (multi-arch index), scripts/observability"
+    },
+    "otel-collector-contrib": {
+      "version": "0.166.0",
+      "latest_stable": "0.166.0",
+      "released": "2026-11-24",
+      "source": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.166.0",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "docker.io/otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f (multi-arch index), scripts/observability"
+    },
+    "tempo": {
+      "version": "v3.1.1",
+      "latest_stable": "v3.1.1",
+      "released": "2026-10-21",
+      "source": "https://github.com/grafana/tempo/releases/tag/v3.1.1",
+      "checked": "2026-11-27",
+      "reason": "",
+      "notes": "docker.io/grafana/tempo:3.1.1@sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044 (multi-arch index); single binary (-target=all) per upstream example/docker-compose/single-binary at v3.1.1, scripts/observability"
+    }
+  },
+  "legacy_references": {
+    "kagent": {
+      "version": "v0.9.0",
+      "latest_stable": "v1.0.1",
+      "source": "https://github.com/kagent-dev/kagent/releases/tag/v0.9.0",
+      "checked": "2026-11-27",
+      "reason": "Intentional historical reference for the stated 0.9 target, not an upgrade recommendation."
+    }
+  }
+}

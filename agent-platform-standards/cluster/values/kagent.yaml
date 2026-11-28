@@ -1,0 +1,12 @@
+# kagent chart values passed to the pinned `kagent install` CLI. Ported from the kagent lab (docs/PROVENANCE.md).
+# The model goes through agentgateway: the base URL is the Service of Gateway ai-gateway (manifests/model-route.yaml).
+# apiFormat is set because the CLI otherwise defaults to the Responses API. The key is never in this file.
+registry: ghcr.io
+providers:
+  default: openAI
+  openAI:
+    model: <MODEL_NAME>
+    config:
+      apiFormat: chatCompletions
+      baseUrl: http://<MODEL_GATEWAY_HOST>.svc.cluster.local<MODEL_ROUTE_PREFIX>/v1
+      maxTokens: 1200

@@ -1,0 +1,108 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: uk8s-stack-frontdoor
+  namespace: <INGRESS_NAMESPACE>
+spec:
+  selector:
+    app: <INGRESS_APP>
+  servers:
+    - port:
+        number: 443
+        name: https-agents
+        protocol: HTTPS
+      hosts:
+        - <PUBLIC_AGENT_HOST>
+      tls:
+        mode: SIMPLE
+        credentialName: <PUBLIC_AGENT_TLS_SECRET>
+        minProtocolVersion: TLSV1_2
+---
+apiVersion: security.istio.io/v1
+kind: RequestAuthentication
+metadata:
+  name: uk8s-stack-frontdoor
+  namespace: <INGRESS_NAMESPACE>
+spec:
+  selector:
+    matchLabels:
+      app: <INGRESS_APP>
+  jwtRules:
+    - issuer: <APPLICATION_ISSUER>
+      jwksUri: <APPLICATION_JWKS_URI>
+      forwardOriginalToken: true
+---
+# DENY policies only. The platform's mesh-authorization admission (MS-06, MSH-003) refuses any ALLOW rule without an
+# exact SPIFFE source principal, and an external application caller has none, so an ALLOW on requestPrincipals ["*"]
+# was refused on the live proof cluster (VM 202, 2026-11-28). These two DENY rules give the same result: only the
+# application host and /agents/ paths, and only with a verified application JWT (RequestAuthentication above).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-stack-frontdoor-deny-other-routes
+  namespace: <INGRESS_NAMESPACE>
+spec:
+  selector:
+    matchLabels:
+      app: <INGRESS_APP>
+  action: DENY
+  rules:
+    - to:
+        - operation:
+            notHosts: ["<PUBLIC_AGENT_HOST>", "<PUBLIC_AGENT_HOST>:*"]
+    - to:
+        - operation:
+            notPaths: ["/agents/*"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-stack-frontdoor-deny-unauthenticated
+  namespace: <INGRESS_NAMESPACE>
+spec:
+  selector:
+    matchLabels:
+      app: <INGRESS_APP>
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notRequestPrincipals: ["*"]
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: uk8s-stack-frontdoor
+  namespace: <INGRESS_NAMESPACE>
+spec:
+  hosts: ["<PUBLIC_AGENT_HOST>"]
+  gateways: [uk8s-stack-frontdoor]
+  http:
+    - match:
+        - uri:
+            prefix: /agents/
+      route:
+        - destination:
+            host: <AGENT_LISTENER_SERVICE>
+            port:
+              number: <AGENT_LISTENER_PORT>
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: uk8s-stack-frontdoor
+  namespace: <INGRESS_NAMESPACE>
+spec:
+  host: <AGENT_LISTENER_SERVICE>
+  workloadSelector:
+    matchLabels:
+      app: <INGRESS_APP>
+  trafficPolicy:
+    portLevelSettings:
+      - port:
+          number: <AGENT_LISTENER_PORT>
+        tls:
+          mode: SIMPLE
+          credentialName: <AGENT_LISTENER_CA_SECRET>
+          sni: <PUBLIC_AGENT_HOST>
+          subjectAltNames: ["<PUBLIC_AGENT_HOST>"]

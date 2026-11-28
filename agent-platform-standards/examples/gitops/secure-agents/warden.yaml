@@ -1,0 +1,33 @@
+# Owner request: Warden signs off each run after it ships
+# Installs through rgd/uk8s-secure-agent.yaml; render offline with tools/kro/render.py.
+apiVersion: kro.run/v1alpha1
+kind: SecureAgent
+metadata:
+  name: uk8s-warden-completion
+  labels:
+    app.kubernetes.io/part-of: uk8s-kro  # ownership: scripts/kro/down.sh removes only labelled instances
+spec:
+  team: warden
+  purpose: completion
+  description: Checks a finished run against the controller history and signs it off or rejects it.
+  ownerContact: warden-maintainers@<EMAIL_DOMAIN>
+  systemPrompt: |
+    You judge whether one finished run is complete.
+    Compare the claimed result with the controller history you can read. Answer PASS or FAIL with the evidence.
+  model: reasoning
+  tools:
+    - server: uk8s-kubernetes-readonly-mcp
+      tools:
+        - k8s_get_resources
+        - k8s_get_resource_yaml
+        - k8s_get_events
+    # Real tool (RT-01, docs/REAL-TOOLS.md): the read-only Kubernetes MCP server in its own namespace, exactly the
+    # uk8s-k8s-reader-mcp row for this agent in examples/grant-matrix.json (server_namespace uk8s-tools-k8s).
+    - server: uk8s-k8s-reader-mcp
+      namespace: uk8s-tools-k8s
+      tools:
+        - k8s_get_events
+        - k8s_get_resource_yaml
+        - k8s_get_resources
+  callers:
+    - system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate

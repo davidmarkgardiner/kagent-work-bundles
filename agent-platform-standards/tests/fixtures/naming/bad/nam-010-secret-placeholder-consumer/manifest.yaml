@@ -1,0 +1,9 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: <MODEL_CONFIG_NAME>
+  namespace: uk8s-observability-agents
+spec:
+  provider: OpenAI
+  model: <MODEL_NAME>
+  apiKeySecret: model-api-key

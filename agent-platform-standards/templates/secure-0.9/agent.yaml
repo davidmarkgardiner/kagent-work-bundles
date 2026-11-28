@@ -1,0 +1,72 @@
+apiVersion: kagent.dev/v1alpha2
+kind: Agent
+metadata:
+  name: uk8s-readiness-legacy-agent
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-legacy-agent
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+spec:
+  type: Declarative
+  declarative:
+    modelConfig: uk8s-readiness-legacy-model
+    systemMessage: Read the request and report the result.
+    deployment:
+      replicas: 1
+      serviceAccountName: uk8s-readiness-legacy-agent
+      podSecurityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    tools:
+      - type: McpServer
+        mcpServer:
+          name: uk8s-readiness-legacy-mcp
+          kind: RemoteMCPServer
+          apiGroup: kagent.dev
+          toolNames:
+            - read_ticket
+---
+apiVersion: kagent.dev/v1alpha2
+kind: ModelConfig
+metadata:
+  name: uk8s-readiness-legacy-model
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-legacy-model
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+spec:
+  provider: OpenAI
+  model: <MODEL_NAME>
+  apiKeySecret: uk8s-readiness-legacy-model-gateway
+  apiKeySecretKey: authorization
+  openAI:
+    baseUrl: <MODEL_GATEWAY_URL>
+---
+apiVersion: kagent.dev/v1alpha2
+kind: RemoteMCPServer
+metadata:
+  name: uk8s-readiness-legacy-mcp
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-legacy-mcp
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+spec:
+  description: Read-only tool through the gateway.
+  protocol: STREAMABLE_HTTP
+  url: <TOOL_GATEWAY_URL>
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uk8s-readiness-legacy-agent
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-legacy-agent
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+automountServiceAccountToken: false

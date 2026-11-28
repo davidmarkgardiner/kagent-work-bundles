@@ -1,0 +1,35 @@
+# kubectl --context kind-kagent-lab get netpol -n kagent -o yaml, 2026-11-28T12:13:21.231Z, before kagent-fence.
+# Redacted: uid and resourceVersion lines removed. Nothing secret in it. One policy, owned by Substrate's WorkerPool.
+apiVersion: v1
+items:
+- apiVersion: networking.k8s.io/v1
+  kind: NetworkPolicy
+  metadata:
+    creationTimestamp: "2026-11-26T14:42:11Z"
+    generation: 1
+    labels:
+      ate.dev/worker-pool: kagent-default
+    name: substrate-kagent-default
+    namespace: kagent
+    ownerReferences:
+    - apiVersion: ate.dev/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: WorkerPool
+      name: kagent-default
+  spec:
+    ingress:
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ate-system
+        podSelector:
+          matchLabels:
+            app: atenet-router
+    podSelector:
+      matchLabels:
+        ate.dev/worker-pool: kagent-default
+    policyTypes:
+    - Ingress
+kind: List
+metadata:

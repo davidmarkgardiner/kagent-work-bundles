@@ -1,0 +1,43 @@
+{
+  "at": "2026-11-28T09:27:24Z",
+  "context": "kind-kagent-lab",
+  "method": "kubectl replace|create --dry-run=server of live SecureAgents, nothing persisted",
+  "results": {
+    "update_unchanged_assay": {
+      "code": 0,
+      "out": "secureagent.kro.run/uk8s-assay-evaluator replaced (server dry run)"
+    },
+    "update_unchanged_hello": {
+      "code": 0,
+      "out": "secureagent.kro.run/uk8s-platform-hello replaced (server dry run)"
+    },
+    "extra_tool": {
+      "code": 1,
+      "out": "The secureagents \"uk8s-assay-evaluator\" is invalid: : ValidatingAdmissionPolicy 'uk8s-grant-matrix' with binding 'uk8s-grant-matrix' denied request: uk8s-grant-matrix: a granted tool is not in the grant matrix for this agent and server (no wildcard, exact names only)\n[exit 1]"
+    },
+    "extra_caller": {
+      "code": 1,
+      "out": "The secureagents \"uk8s-assay-evaluator\" is invalid: : ValidatingAdmissionPolicy 'uk8s-grant-matrix' with binding 'uk8s-grant-matrix' denied request: uk8s-grant-matrix: a caller subject is not in the grant matrix for this agent (no wildcard, exact subjects only)\n[exit 1]"
+    },
+    "extra_server": {
+      "code": 1,
+      "out": "The secureagents \"uk8s-assay-evaluator\" is invalid: : ValidatingAdmissionPolicy 'uk8s-grant-matrix' with binding 'uk8s-grant-matrix' denied request: uk8s-grant-matrix: a tool server is not granted to this agent in the grant matrix\n[exit 1]"
+    },
+    "wrong_owner": {
+      "code": 1,
+      "out": "The secureagents \"uk8s-assay-evaluator\" is invalid: : ValidatingAdmissionPolicy 'uk8s-grant-matrix' with binding 'uk8s-grant-matrix' denied request: uk8s-grant-matrix: spec.ownerContact is not the owner contact the grant matrix records for this agent\n[exit 1]"
+    },
+    "unknown_agent_create": {
+      "code": 1,
+      "out": "The secureagents \"uk8s-rogue-helper\" is invalid: : ValidatingAdmissionPolicy 'uk8s-grant-matrix' with binding 'uk8s-grant-matrix' denied request: uk8s-grant-matrix: uk8s-rogue-helper is not in the reviewed grant matrix (examples/grant-matrix.json); a grant reviewer adds it first\n[exit 1]"
+    },
+    "probe_create": {
+      "code": 0,
+      "out": "secureagent.kro.run/uk8s-attack-grant-probe created (server dry run)"
+    },
+    "probe_with_tool": {
+      "code": 1,
+      "out": "The secureagents \"uk8s-attack-grant-probe\" is invalid: : ValidatingAdmissionPolicy 'uk8s-grant-matrix' with binding 'uk8s-grant-matrix' denied request: uk8s-grant-matrix: a tool server is not granted to this agent in the grant matrix\n[exit 1]"
+    }
+  }
+}

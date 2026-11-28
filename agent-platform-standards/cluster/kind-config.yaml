@@ -1,0 +1,11 @@
+# From upstream kagent scripts/kind/kind-config.yaml (https://github.com/kagent-dev/kagent/tree/main/scripts/kind):
+# Substrate WorkerPools project pod certificates and trust bundles. Read only at cluster creation, so a change here
+# needs a rebuild. No name: rebuild.sh passes --name.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+featureGates:
+  ClusterTrustBundle: true
+  ClusterTrustBundleProjection: true
+  PodCertificateRequest: true
+runtimeConfig:
+  certificates.k8s.io/v1beta1: "true"

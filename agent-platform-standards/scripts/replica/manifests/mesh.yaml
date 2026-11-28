@@ -1,0 +1,90 @@
+# STRICT mTLS and default-deny authorization in each replica namespace (MSH-001,
+# MSH-002), and one ALLOW for the gateway's workload identity (MSH-003).
+# Sources: scripts/replica/README.md.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-default
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-default
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-nothing
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-allow-nothing
+    app.kubernetes.io/part-of: uk8s-replica
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-default
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-default
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-nothing
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-allow-nothing
+    app.kubernetes.io/part-of: uk8s-replica
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-gateway
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-allow-gateway
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-hello
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/uk8s-gateway/sa/uk8s-replica-gateway
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-default
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-default
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-nothing
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-allow-nothing
+    app.kubernetes.io/part-of: uk8s-replica
+spec: {}

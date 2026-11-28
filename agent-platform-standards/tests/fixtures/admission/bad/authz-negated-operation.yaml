@@ -1,0 +1,15 @@
+# An ALLOW rule with an exact source but a negated operation (allow every path except one): refused (second review A2).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-negated-operation
+  namespace: uk8s-platform-tools
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway"]
+      to:
+        - operation:
+            notPaths: ["/admin"]

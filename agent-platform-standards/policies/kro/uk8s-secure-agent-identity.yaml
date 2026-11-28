@@ -1,0 +1,49 @@
+# KRO-003: one route audience per agent, enforced where every instance is visible: the API server.
+# kro renders each instance on its own and cannot compare instances, so the RGDs derive the route audience
+# (api://uk8s-<team>-<purpose>-agent) and the namespace from team and purpose, and this policy requires the instance
+# name to be exactly uk8s-<team>-<purpose>. SecureAgent and ClassicSecureAgent are cluster-scoped, so the API server
+# refuses a second instance with the same name (AlreadyExists), and this policy refuses one with the same team and
+# purpose under another name: two agents can never share an audience, a namespace or a route policy. The deprecated
+# spec.audience field (kept only because kro v0.10.0 refuses to drop a live CRD property) may only repeat the derived value.
+# Across the two kinds (second review A3): name uniqueness is per resource, and both RGDs derive the namespace
+# uk8s-<team>-<purpose> and the audience api://uk8s-<team>-<purpose>-agent the same way, so a SecureAgent and a
+# ClassicSecureAgent with the same name would share both. The two profiles get disjoint names: a ClassicSecureAgent's
+# name must end in -classic (its purpose ends in "classic") and a SecureAgent's must not. Since the namespace and the
+# audience are functions of the name, they are disjoint too. Chosen over mutually exclusive activation because it holds
+# whatever is installed and in whatever order, and needs no lookup a CEL policy cannot do.
+# Scope (Kimi 7): both kinds are cluster-scoped and the binding has no matchResources, so it applies to every
+# instance of either kind, wherever it is created; there is no namespaced instance that could escape it.
+# Applied by scripts/kro/install.sh after the RGDs; Deny only. Lab-proven 2026-11-28 (evidence/kro-prove.md).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-secure-agent-identity
+  labels:
+    app.kubernetes.io/name: uk8s-secure-agent-identity
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["kro.run"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secureagents", "classicsecureagents"]
+  validations:
+    - expression: "has(object.spec.team) && has(object.spec.purpose) && object.metadata.name == 'uk8s-' + object.spec.team + '-' + object.spec.purpose"
+      message: "uk8s-secure-agent-identity: metadata.name must be uk8s-<team>-<purpose>, so the derived route audience api://uk8s-<team>-<purpose>-agent is unique (KRO-003)"
+    - expression: "!has(object.spec.audience) || object.spec.audience == 'api://' + object.metadata.name + '-agent'"
+      message: "uk8s-secure-agent-identity: spec.audience is derived (api://<metadata.name>-agent) and may not be set to anything else (KRO-003)"
+    - expression: "request.resource.resource == 'classicsecureagents' ? object.metadata.name.endsWith('-classic') : !object.metadata.name.endsWith('-classic')"
+      message: "uk8s-secure-agent-identity: a ClassicSecureAgent's name must end in -classic and a SecureAgent's must not, so the two kinds never derive the same namespace or audience (KRO-003)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-secure-agent-identity
+  labels:
+    app.kubernetes.io/name: uk8s-secure-agent-identity
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  policyName: uk8s-secure-agent-identity
+  validationActions: ["Deny"]

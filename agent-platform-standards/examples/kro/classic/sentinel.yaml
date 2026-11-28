@@ -1,0 +1,26 @@
+# Owner request: Sentinel investigates a detected cluster health finding, read-only
+# Installs through rgd/uk8s-secure-agent-09.yaml; render offline with tools/kro/render.py.
+apiVersion: kro.run/v1alpha1
+kind: ClassicSecureAgent
+metadata:
+  name: uk8s-sentinel-investigator
+spec:
+  team: sentinel
+  purpose: investigator
+  description: Investigates one detected cluster health finding with read-only tools and reports the evidence.
+  ownerContact: sentinel-maintainers@<EMAIL_DOMAIN>
+  systemPrompt: |
+    You investigate one cluster health finding named in the request.
+    Use only read-only tools. Report the evidence and a likely cause; never change the cluster.
+  model: general
+  tools:
+    - server: uk8s-kubernetes-readonly-mcp
+      tools:
+        - k8s_get_resources
+        - k8s_describe_resource
+        - k8s_get_events
+        - k8s_get_pod_logs
+        - k8s_get_resource_yaml
+        - k8s_get_cluster_configuration
+  callers:
+    - system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector

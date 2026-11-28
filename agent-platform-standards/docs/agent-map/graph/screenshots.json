@@ -1,0 +1,17 @@
+{
+  "chromium": "Chromium 155.0.8059.84 Arch Linux",
+  "flags": [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--window-size=1280,900"
+  ],
+  "images": {
+    "dark": "agent-map-dark.png",
+    "light": "agent-map-light.png"
+  },
+  "page": "docs/agent-map/graph/graph.html",
+  "page_sha256": "0146958d0f62ea9de532de30dd9c43a63d58409923ac9d68585f36dc8f9c84ff",
+  "window": "1280x900"
+}

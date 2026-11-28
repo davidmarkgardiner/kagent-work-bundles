@@ -1,0 +1,37 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-default
+  namespace: uk8s-release-notes
+  labels:
+    app.kubernetes.io/name: uk8s-default
+    app.kubernetes.io/part-of: uk8s-release-notes
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-nothing
+  namespace: uk8s-release-notes
+  labels:
+    app.kubernetes.io/name: uk8s-allow-nothing
+    app.kubernetes.io/part-of: uk8s-release-notes
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-gateway
+  namespace: uk8s-release-notes
+  labels:
+    app.kubernetes.io/name: uk8s-allow-gateway
+    app.kubernetes.io/part-of: uk8s-release-notes
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - <TRUST_DOMAIN>/ns/<GATEWAY_NAMESPACE>/sa/<GATEWAY_SERVICE_ACCOUNT>

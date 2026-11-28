@@ -1,0 +1,23 @@
+{
+  "mode": "sample",
+  "window": "last 5 minutes (made-up fixture numbers)",
+  "agents": {
+    "uk8s-support-triage/uk8s-support-triage-agent": {
+      "requests": 120,
+      "denied401": 3,
+      "denied403": 1
+    },
+    "uk8s-support-triage/uk8s-support-scratch-agent": {
+      "requests": 14,
+      "denied401": 9,
+      "denied403": 0
+    }
+  },
+  "routes": {
+    "uk8s-support-triage/uk8s-support-triage-route": {
+      "requests": 134,
+      "denied401": 12,
+      "denied403": 1
+    }
+  }
+}

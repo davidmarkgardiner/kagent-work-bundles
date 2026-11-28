@@ -1,0 +1,194 @@
+# Default-deny NetworkPolicy in each replica namespace, then the few flows the
+# replica needs. Whether the cluster's CNI enforces these is tested by smoke.sh.
+# Sources: scripts/replica/README.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-default-deny
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-default-deny
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-gateway-egress
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-gateway-egress
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-replica-gateway
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-agents
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-hello
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 15008
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agentgateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agentgateway
+      ports:
+        - protocol: TCP
+          port: 9978
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-default-deny
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-default-deny
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-hello-ingress
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello-ingress
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-hello
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-gateway
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-replica-gateway
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 15008
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-default-deny
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-default-deny
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-grafana-egress
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana-egress
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-grafana
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

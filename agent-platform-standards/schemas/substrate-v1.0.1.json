@@ -1,0 +1,734 @@
+{
+ "label": "substrate-v1.0.1",
+ "repository": "https://github.com/agent-substrate/substrate",
+ "tag": "v1.0.1",
+ "commit": "20778a6dbb01f13024642851bb592bf67c9fec05",
+ "source_base": "https://github.com/agent-substrate/substrate/tree/v1.0.1/manifests/ate-install/generated",
+ "checked": "2026-11-27",
+ "transform": "openAPIV3Schema of each CRD version, every schema-node 'description' key removed; nothing else changed",
+ "sources": [
+  {
+   "file": "ate.dev_csidriverconfigs.yaml",
+   "sha256": "4c4a928f9605c3819b3e61ccae20191a0647c765069cc3e36d35678e59e4441d",
+   "bytes": 4961
+  },
+  {
+   "file": "ate.dev_sandboxconfigs.yaml",
+   "sha256": "70082276075816d09690fdd470b1e7689130cfe7c64f522d284090b126cdac7f",
+   "bytes": 8059
+  },
+  {
+   "file": "ate.dev_workerpools.yaml",
+   "sha256": "4aac8b6f98023308acc969f07f0e3cb7c213a78501fdd7dded3d0c52cb43381c",
+   "bytes": 34915
+  }
+ ],
+ "crds": [
+  {
+   "name": "csidriverconfigs.ate.dev",
+   "source_file": "ate.dev_csidriverconfigs.yaml",
+   "group": "ate.dev",
+   "kind": "CSIDriverConfig",
+   "plural": "csidriverconfigs",
+   "scope": "Cluster",
+   "versions": [
+    {
+     "name": "v1",
+     "served": true,
+     "storage": true,
+     "openAPIV3Schema": {
+      "properties": {
+       "apiVersion": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "metadata": {
+        "type": "object"
+       },
+       "spec": {
+        "properties": {
+         "controllerEndpoint": {
+          "pattern": "^(tcp|dns)://.+$",
+          "type": "string"
+         },
+         "driverName": {
+          "maxLength": 63,
+          "minLength": 1,
+          "pattern": "^(substrate\\.io/)?([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)$",
+          "type": "string"
+         },
+         "nodeSocketOverride": {
+          "pattern": "^unix://.+$",
+          "type": "string"
+         },
+         "tls": {
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "serverName": {
+            "type": "string"
+           },
+           "usePodIdentity": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "enabled"
+          ],
+          "type": "object",
+          "x-kubernetes-validations": [
+           {
+            "message": "tls.usePodIdentity must be true when tls.enabled is true; manual certificates are not yet supported",
+            "rule": "!self.enabled || (has(self.usePodIdentity) && self.usePodIdentity)"
+           },
+           {
+            "message": "tls.serverName is required when tls.enabled is true",
+            "rule": "!self.enabled || (has(self.serverName) && size(self.serverName) > 0)"
+           }
+          ]
+         }
+        },
+        "required": [
+         "controllerEndpoint",
+         "driverName"
+        ],
+        "type": "object"
+       }
+      },
+      "required": [
+       "spec"
+      ],
+      "type": "object"
+     }
+    }
+   ]
+  },
+  {
+   "name": "sandboxconfigs.ate.dev",
+   "source_file": "ate.dev_sandboxconfigs.yaml",
+   "group": "ate.dev",
+   "kind": "SandboxConfig",
+   "plural": "sandboxconfigs",
+   "scope": "Cluster",
+   "versions": [
+    {
+     "name": "v1",
+     "served": true,
+     "storage": true,
+     "openAPIV3Schema": {
+      "properties": {
+       "apiVersion": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "metadata": {
+        "type": "object"
+       },
+       "spec": {
+        "properties": {
+         "defaultVersion": {
+          "maxLength": 63,
+          "minLength": 1,
+          "type": "string"
+         },
+         "sandboxClass": {
+          "default": "gvisor",
+          "enum": [
+           "gvisor",
+           "microvm"
+          ],
+          "type": "string"
+         },
+         "versions": {
+          "items": {
+           "properties": {
+            "assets": {
+             "additionalProperties": {
+              "additionalProperties": {
+               "properties": {
+                "sha256": {
+                 "pattern": "^[a-f0-9]{64}$",
+                 "type": "string"
+                },
+                "url": {
+                 "maxLength": 2048,
+                 "minLength": 1,
+                 "type": "string"
+                }
+               },
+               "required": [
+                "sha256",
+                "url"
+               ],
+               "type": "object"
+              },
+              "type": "object"
+             },
+             "type": "object"
+            },
+            "name": {
+             "maxLength": 63,
+             "minLength": 1,
+             "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+             "type": "string"
+            },
+            "state": {
+             "default": "Enabled",
+             "enum": [
+              "Enabled",
+              "Disabled"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "name"
+           ],
+           "type": "object"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+           "name"
+          ],
+          "x-kubernetes-list-type": "map"
+         }
+        },
+        "required": [
+         "defaultVersion",
+         "versions"
+        ],
+        "type": "object",
+        "x-kubernetes-validations": [
+         {
+          "message": "defaultVersion must name an entry in versions",
+          "rule": "self.versions.exists(v, v.name == self.defaultVersion)"
+         },
+         {
+          "message": "the version named by defaultVersion must not be Disabled",
+          "rule": "!self.versions.exists(v, v.name == self.defaultVersion && has(v.state) && v.state == 'Disabled')"
+         }
+        ]
+       }
+      },
+      "required": [
+       "spec"
+      ],
+      "type": "object"
+     }
+    }
+   ]
+  },
+  {
+   "name": "workerpools.ate.dev",
+   "source_file": "ate.dev_workerpools.yaml",
+   "group": "ate.dev",
+   "kind": "WorkerPool",
+   "plural": "workerpools",
+   "scope": "Namespaced",
+   "versions": [
+    {
+     "name": "v1",
+     "served": true,
+     "storage": true,
+     "openAPIV3Schema": {
+      "properties": {
+       "apiVersion": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "metadata": {
+        "type": "object"
+       },
+       "spec": {
+        "properties": {
+         "replicas": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+         },
+         "sandboxClasses": {
+          "items": {
+           "properties": {
+            "configRef": {
+             "properties": {
+              "name": {
+               "maxLength": 253,
+               "minLength": 1,
+               "type": "string"
+              }
+             },
+             "required": [
+              "name"
+             ],
+             "type": "object"
+            },
+            "name": {
+             "enum": [
+              "gvisor",
+              "microvm"
+             ],
+             "type": "string"
+            }
+           },
+           "required": [
+            "name"
+           ],
+           "type": "object"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+           "name"
+          ],
+          "x-kubernetes-list-type": "map",
+          "x-kubernetes-validations": [
+           {
+            "message": "sandboxClasses names are immutable",
+            "rule": "self.map(c, c.name) == oldSelf.map(c, c.name)"
+           }
+          ]
+         },
+         "template": {
+          "properties": {
+           "annotations": {
+            "additionalProperties": {
+             "type": "string"
+            },
+            "maxProperties": 64,
+            "type": "object",
+            "x-kubernetes-validations": [
+             {
+              "message": "ate.dev and its subdomains are reserved",
+              "rule": "self.all(key, !key.startsWith('ate.dev/') && !key.contains('.ate.dev/'))"
+             },
+             {
+              "message": "annotation keys must be valid Kubernetes qualified names",
+              "rule": "self.all(key, !format.qualifiedName().validate(key).hasValue())"
+             }
+            ]
+           },
+           "labels": {
+            "additionalProperties": {
+             "maxLength": 63,
+             "pattern": "^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$",
+             "type": "string"
+            },
+            "maxProperties": 64,
+            "type": "object",
+            "x-kubernetes-validations": [
+             {
+              "message": "ate.dev and its subdomains are reserved",
+              "rule": "self.all(key, !key.startsWith('ate.dev/') && !key.contains('.ate.dev/'))"
+             },
+             {
+              "message": "label keys must be valid Kubernetes qualified names",
+              "rule": "self.all(key, !format.qualifiedName().validate(key).hasValue())"
+             }
+            ]
+           },
+           "nodeAffinity": {
+            "properties": {
+             "preferredDuringSchedulingIgnoredDuringExecution": {
+              "items": {
+               "properties": {
+                "preference": {
+                 "properties": {
+                  "matchExpressions": {
+                   "items": {
+                    "properties": {
+                     "key": {
+                      "type": "string"
+                     },
+                     "operator": {
+                      "type": "string"
+                     },
+                     "values": {
+                      "items": {
+                       "type": "string"
+                      },
+                      "type": "array",
+                      "x-kubernetes-list-type": "atomic"
+                     }
+                    },
+                    "required": [
+                     "key",
+                     "operator"
+                    ],
+                    "type": "object"
+                   },
+                   "type": "array",
+                   "x-kubernetes-list-type": "atomic"
+                  },
+                  "matchFields": {
+                   "items": {
+                    "properties": {
+                     "key": {
+                      "type": "string"
+                     },
+                     "operator": {
+                      "type": "string"
+                     },
+                     "values": {
+                      "items": {
+                       "type": "string"
+                      },
+                      "type": "array",
+                      "x-kubernetes-list-type": "atomic"
+                     }
+                    },
+                    "required": [
+                     "key",
+                     "operator"
+                    ],
+                    "type": "object"
+                   },
+                   "type": "array",
+                   "x-kubernetes-list-type": "atomic"
+                  }
+                 },
+                 "type": "object",
+                 "x-kubernetes-map-type": "atomic"
+                },
+                "weight": {
+                 "format": "int32",
+                 "type": "integer"
+                }
+               },
+               "required": [
+                "preference",
+                "weight"
+               ],
+               "type": "object"
+              },
+              "type": "array",
+              "x-kubernetes-list-type": "atomic"
+             },
+             "requiredDuringSchedulingIgnoredDuringExecution": {
+              "properties": {
+               "nodeSelectorTerms": {
+                "items": {
+                 "properties": {
+                  "matchExpressions": {
+                   "items": {
+                    "properties": {
+                     "key": {
+                      "type": "string"
+                     },
+                     "operator": {
+                      "type": "string"
+                     },
+                     "values": {
+                      "items": {
+                       "type": "string"
+                      },
+                      "type": "array",
+                      "x-kubernetes-list-type": "atomic"
+                     }
+                    },
+                    "required": [
+                     "key",
+                     "operator"
+                    ],
+                    "type": "object"
+                   },
+                   "type": "array",
+                   "x-kubernetes-list-type": "atomic"
+                  },
+                  "matchFields": {
+                   "items": {
+                    "properties": {
+                     "key": {
+                      "type": "string"
+                     },
+                     "operator": {
+                      "type": "string"
+                     },
+                     "values": {
+                      "items": {
+                       "type": "string"
+                      },
+                      "type": "array",
+                      "x-kubernetes-list-type": "atomic"
+                     }
+                    },
+                    "required": [
+                     "key",
+                     "operator"
+                    ],
+                    "type": "object"
+                   },
+                   "type": "array",
+                   "x-kubernetes-list-type": "atomic"
+                  }
+                 },
+                 "type": "object",
+                 "x-kubernetes-map-type": "atomic"
+                },
+                "type": "array",
+                "x-kubernetes-list-type": "atomic"
+               }
+              },
+              "required": [
+               "nodeSelectorTerms"
+              ],
+              "type": "object",
+              "x-kubernetes-map-type": "atomic"
+             }
+            },
+            "type": "object"
+           },
+           "nodeSelector": {
+            "additionalProperties": {
+             "type": "string"
+            },
+            "type": "object"
+           },
+           "priorityClassName": {
+            "type": "string"
+           },
+           "resources": {
+            "properties": {
+             "claims": {
+              "items": {
+               "properties": {
+                "name": {
+                 "type": "string"
+                },
+                "request": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "name"
+               ],
+               "type": "object"
+              },
+              "type": "array",
+              "x-kubernetes-list-map-keys": [
+               "name"
+              ],
+              "x-kubernetes-list-type": "map"
+             },
+             "limits": {
+              "additionalProperties": {
+               "anyOf": [
+                {
+                 "type": "integer"
+                },
+                {
+                 "type": "string"
+                }
+               ],
+               "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+               "x-kubernetes-int-or-string": true
+              },
+              "type": "object"
+             },
+             "requests": {
+              "additionalProperties": {
+               "anyOf": [
+                {
+                 "type": "integer"
+                },
+                {
+                 "type": "string"
+                }
+               ],
+               "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+               "x-kubernetes-int-or-string": true
+              },
+              "type": "object"
+             }
+            },
+            "type": "object"
+           },
+           "serviceAccountName": {
+            "minLength": 1,
+            "type": "string"
+           },
+           "tolerations": {
+            "items": {
+             "properties": {
+              "effect": {
+               "type": "string"
+              },
+              "key": {
+               "type": "string"
+              },
+              "operator": {
+               "type": "string"
+              },
+              "tolerationSeconds": {
+               "format": "int64",
+               "type": "integer"
+              },
+              "value": {
+               "type": "string"
+              }
+             },
+             "type": "object"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "x-kubernetes-list-type": "atomic"
+           }
+          },
+          "type": "object"
+         },
+         "workerImage": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "replicas",
+         "sandboxClasses",
+         "workerImage"
+        ],
+        "type": "object"
+       },
+       "status": {
+        "properties": {
+         "readyReplicas": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+         },
+         "replicas": {
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+         },
+         "sandboxClasses": {
+          "items": {
+           "properties": {
+            "conditions": {
+             "items": {
+              "properties": {
+               "lastTransitionTime": {
+                "format": "date-time",
+                "type": "string"
+               },
+               "message": {
+                "default": "",
+                "maxLength": 32768,
+                "type": "string"
+               },
+               "observedGeneration": {
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+               },
+               "reason": {
+                "maxLength": 1024,
+                "minLength": 1,
+                "pattern": "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
+                "type": "string"
+               },
+               "status": {
+                "enum": [
+                 "True",
+                 "False",
+                 "Unknown"
+                ],
+                "type": "string"
+               },
+               "type": {
+                "maxLength": 316,
+                "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
+                "type": "string"
+               }
+              },
+              "required": [
+               "lastTransitionTime",
+               "reason",
+               "status",
+               "type"
+              ],
+              "type": "object"
+             },
+             "type": "array",
+             "x-kubernetes-list-map-keys": [
+              "type"
+             ],
+             "x-kubernetes-list-type": "map"
+            },
+            "configRef": {
+             "properties": {
+              "name": {
+               "maxLength": 253,
+               "minLength": 1,
+               "type": "string"
+              }
+             },
+             "required": [
+              "name"
+             ],
+             "type": "object"
+            },
+            "name": {
+             "enum": [
+              "gvisor",
+              "microvm"
+             ],
+             "type": "string"
+            },
+            "pendingConfigRef": {
+             "properties": {
+              "name": {
+               "maxLength": 253,
+               "minLength": 1,
+               "type": "string"
+              }
+             },
+             "required": [
+              "name"
+             ],
+             "type": "object"
+            }
+           },
+           "required": [
+            "name"
+           ],
+           "type": "object"
+          },
+          "maxItems": 1,
+          "type": "array",
+          "x-kubernetes-list-map-keys": [
+           "name"
+          ],
+          "x-kubernetes-list-type": "map"
+         },
+         "selector": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      },
+      "required": [
+       "spec"
+      ],
+      "type": "object",
+      "x-kubernetes-validations": [
+       {
+        "message": "metadata.name must be at most 63 characters, because worker pods use it as a label value",
+        "rule": "size(self.metadata.name) <= 63"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

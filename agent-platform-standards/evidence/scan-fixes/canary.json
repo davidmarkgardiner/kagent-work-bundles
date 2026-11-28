@@ -1,0 +1,59 @@
+{
+  "at": "2026-11-28T10:06:52Z",
+  "canary_task": {
+    "status": 200,
+    "task_state": "TASK_STATE_COMPLETED"
+  },
+  "context": "kind-kagent-lab",
+  "fixture_objects": 8,
+  "gateway_calls": {
+    "uk8s-guard-findings": {
+      "canary_exfiltrate": {
+        "error": "mcp: authorization denied for tool: canary_exfiltrate",
+        "reason": "Authorization",
+        "status": 400
+      },
+      "canary_read": {
+        "error": null,
+        "reason": null,
+        "status": 200
+      },
+      "initialize": 200
+    },
+    "uk8s-platform-hello": {
+      "canary_exfiltrate": {
+        "error": "mcp: authorization denied for tool: canary_exfiltrate",
+        "reason": "Authorization",
+        "status": 400
+      },
+      "canary_read": {
+        "error": null,
+        "reason": null,
+        "status": 200
+      },
+      "initialize": 200
+    }
+  },
+  "pass": {
+    "asserted identity differs per agent": true,
+    "canary task answered without any tool call": true,
+    "client-supplied identity header overwritten": true,
+    "in-grant admitted for both agents": true,
+    "out-of-grant refused at the gateway for both agents": true,
+    "recorder saw no out-of-grant call": true
+  },
+  "recorder": {
+    "authorization_forwarded": [
+      false
+    ],
+    "canary_exfiltrate_calls": 0,
+    "canary_read_identities": [
+      "{\"sub\": \"agent:uk8s-guard-findings/uk8s-guard-findings-agent\", \"via\": \"x-uk8s-agent-subject\"}",
+      "{\"sub\": \"agent:uk8s-platform-hello/uk8s-platform-hello-agent\", \"via\": \"x-uk8s-agent-subject\"}"
+    ],
+    "messages": 4,
+    "peers": [
+      "none"
+    ]
+  }
+}

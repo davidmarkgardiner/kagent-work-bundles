@@ -1,0 +1,2 @@
+NAM-011
+manifest.yaml:10: NAM-011: Gateway spec.listeners[0].hostname

@@ -1,0 +1,16 @@
+# Same shape as the recorded skill source exception, another name and a push method: refused (no source named).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-skills-push
+  namespace: uk8s-platform-skills
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-skills-registry
+  action: ALLOW
+  rules:
+    - to:
+        - operation:
+            methods: ["GET", "HEAD", "PUT"]
+            paths: ["/v2/", "/v2/uk8s-skills/*"]

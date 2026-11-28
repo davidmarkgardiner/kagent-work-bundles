@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-grafana-evidence-worker
+  namespace: uk8s-observability-agents
+spec:
+  template:
+    spec:
+      containers:
+      - name: worker
+        image: <IMAGE_REF>
+        env:
+        - name: ACCESS
+          valueFrom:
+            secretKeyRef:
+              name: uk8s-shared-token
+              key: value

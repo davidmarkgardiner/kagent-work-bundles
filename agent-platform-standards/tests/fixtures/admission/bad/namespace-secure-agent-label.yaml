@@ -1,0 +1,11 @@
+# Making a namespace an agent namespace (and so widening the worker exception) without kro.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-adm-rogue
+  labels:
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+    uk8s.io/secure-agent: "true"
+    pod-security.kubernetes.io/enforce: privileged

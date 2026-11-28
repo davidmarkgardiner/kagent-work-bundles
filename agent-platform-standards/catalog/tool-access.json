@@ -1,0 +1,45 @@
+{
+  "_about": "What each MCP tool can do, by tool server name. read: changes nothing (MCP readOnlyHint true). write: changes something but deletes or overwrites nothing (readOnlyHint false, destructiveHint false). destructive: can delete or overwrite (destructiveHint true). The docs build fails when a tool an agent can see has no entry here and no agent-map/tool-access annotation on its RemoteMCPServer. See tools/site/README.md.",
+  "servers": {
+    "uk8s-gitlab-reader-mcp": {
+      "get_file_contents": "read",
+      "get_merge_request": "read",
+      "get_merge_request_diffs": "read",
+      "get_repository_tree": "read"
+    },
+    "uk8s-gitlab-review-mcp": {
+      "lookout_get_file": "read",
+      "lookout_get_mr": "read",
+      "lookout_get_mr_diff": "read",
+      "lookout_get_review_state": "read",
+      "lookout_list_tree": "read",
+      "lookout_post_note": "write",
+      "lookout_search": "read"
+    },
+    "uk8s-k8s-reader-mcp": {
+      "k8s_describe_resource": "read",
+      "k8s_get_cluster_configuration": "read",
+      "k8s_get_events": "read",
+      "k8s_get_pod_logs": "read",
+      "k8s_get_resource_yaml": "read",
+      "k8s_get_resources": "read"
+    },
+    "uk8s-kubernetes-readonly-mcp": {
+      "k8s_describe_resource": "read",
+      "k8s_get_cluster_configuration": "read",
+      "k8s_get_events": "read",
+      "k8s_get_pod_logs": "read",
+      "k8s_get_resource_yaml": "read",
+      "k8s_get_resources": "read"
+    },
+    "uk8s-release-changes-mcp": {
+      "get_change": "read",
+      "list_merged_changes": "read"
+    },
+    "uk8s-support-tickets-mcp": {
+      "add_ticket_note": "write",
+      "close_ticket": "write",
+      "get_ticket": "read"
+    }
+  }
+}

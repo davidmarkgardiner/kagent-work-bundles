@@ -1,0 +1,12 @@
+# PS-01: a privileged pod in an agent namespace.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-adm-privileged
+  namespace: uk8s-platform-hello
+spec:
+  containers:
+    - name: c
+      image: docker.io/library/python:3.14.10-alpine3.23@sha256:f6a7dec95e6205059dccfcb07faca3ca38729ea35df01231caf1d127bacedec8
+      securityContext:
+        privileged: true

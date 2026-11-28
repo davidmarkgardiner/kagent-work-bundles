@@ -1,0 +1,256 @@
+# Prometheus <PROMETHEUS_VERSION> for the lab: operator-free, static configuration, read-only Kubernetes discovery.
+# It scrapes agentgateway, Istio sidecars, ztunnel, istiod and kro, and receives OTLP metrics from the collector
+# (--web.enable-otlp-receiver). Sources: docs/OBSERVABILITY.md.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uk8s-prometheus
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus
+    app.kubernetes.io/part-of: uk8s-observability-stack
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: uk8s-prometheus
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus
+    app.kubernetes.io/part-of: uk8s-observability-stack
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, endpoints, namespaces]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: uk8s-prometheus
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus
+    app.kubernetes.io/part-of: uk8s-observability-stack
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: uk8s-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: uk8s-prometheus
+    namespace: uk8s-observability
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uk8s-prometheus-config
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus-config
+    app.kubernetes.io/part-of: uk8s-observability-stack
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    scrape_configs:
+      # agentgateway v1.7.0 proxies of the Gateways in uk8s-* namespaces (metrics on 15020/metrics).
+      # Selected by the GatewayClass label the controller sets, so new gateways are picked up and absent ones are tolerated.
+      - job_name: agentgateway
+        kubernetes_sd_configs:
+          - role: pod
+            selectors:
+              - role: pod
+                label: gateway.networking.k8s.io/gateway-class-name=agentgateway
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_namespace]
+            regex: uk8s-.*
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            regex: "15020"
+            action: keep
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+      # Envoy of every Istio sidecar in uk8s-* namespaces (istio_requests_total and friends).
+      - job_name: istio-proxy
+        metrics_path: /stats/prometheus
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_namespace]
+            regex: uk8s-.*
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_container_name, __meta_kubernetes_pod_container_port_name]
+            regex: istio-proxy;http-envoy-prom
+            action: keep
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+      # ztunnel, only if ambient mode is ever installed; no target is fine.
+      - job_name: ztunnel
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [istio-system]
+            selectors:
+              - role: pod
+                label: app=ztunnel
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            regex: "15020"
+            action: keep
+          - target_label: __metrics_path__
+            replacement: /metrics
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+      - job_name: istiod
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [istio-system]
+            selectors:
+              - role: pod
+                label: app=istiod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            regex: "15014"
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+      - job_name: kro
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [kro-system]
+            selectors:
+              - role: pod
+                label: app.kubernetes.io/name=kro
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            regex: "8078"
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+      # The collector and Tempo are in the mesh: Istio rewrites their prometheus.io annotations to the sidecar's merged
+      # metrics endpoint (15020/stats/prometheus, outside mTLS), so this job follows the annotations.
+      - job_name: uk8s-observability
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [uk8s-observability]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            regex: "true"
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            regex: uk8s-otel-collector|uk8s-tempo
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            regex: (.+)
+            target_label: __metrics_path__
+          - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            regex: (.+);(.+)
+            replacement: $1:$2
+            target_label: __address__
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            target_label: job
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+      - job_name: prometheus
+        static_configs:
+          - targets: [localhost:9090]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-prometheus
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-prometheus
+  template:
+    metadata:
+      annotations:
+        # In the mesh with a sidecar for inbound (Grafana and the collector reach it over mTLS); its outbound scrapes
+        # and Kubernetes API calls bypass the sidecar, so off-mesh targets and merged-metrics ports stay reachable.
+        traffic.sidecar.istio.io/includeOutboundIPRanges: ""
+      labels:
+        app.kubernetes.io/name: uk8s-prometheus
+        app.kubernetes.io/part-of: uk8s-observability-stack
+    spec:
+      serviceAccountName: uk8s-prometheus
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prometheus
+          image: <PROMETHEUS_IMAGE>
+          args:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            - "--storage.tsdb.path=/prometheus"
+            - "--storage.tsdb.retention.time=2d"
+            - "--storage.tsdb.retention.size=400MB"
+            - "--web.enable-otlp-receiver"
+          ports:
+            - name: http
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 9090
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: uk8s-prometheus-config
+        - name: data
+          emptyDir:
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-prometheus
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  selector:
+    app.kubernetes.io/name: uk8s-prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090

@@ -1,0 +1,141 @@
+{
+ "phase": "before",
+ "generated": "2026-11-28T12:11:19Z",
+ "free_gib": 14,
+ "cells": [
+  {
+   "id": "fence-controller-health",
+   "destination": "controller-health port 8083",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "",
+    "ms": 97
+   },
+   "met": true
+  },
+  {
+   "id": "fence-controller-api",
+   "destination": "controller-api port 8083",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "",
+    "ms": 95
+   },
+   "met": true
+  },
+  {
+   "id": "fence-controller-a2a-card",
+   "destination": "controller-a2a-card port 8083",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "",
+    "ms": 85
+   },
+   "met": true
+  },
+  {
+   "id": "fence-ui",
+   "destination": "ui port 8080",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-w",
+    "ms": 20
+   },
+   "met": true
+  },
+  {
+   "id": "fence-tools-mcp",
+   "destination": "tools-mcp port 8084",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"logging\":{},\"tools\":{\"listChanged\":true}},\"proto",
+    "ms": 95
+   },
+   "met": true
+  },
+  {
+   "id": "fence-tools-metrics",
+   "destination": "tools-metrics port 8085",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "# HELP go_gc_duration_seconds A summary of the wall-time pause (stop-the-world) duration in garbage collection cycles.\n#",
+    "ms": 94
+   },
+   "met": true
+  },
+  {
+   "id": "fence-postgres",
+   "destination": "postgres port 5432",
+   "expected": "reach",
+   "observed": {
+    "outcome": "answered",
+    "status": 0,
+    "body": "S",
+    "ms": 10
+   },
+   "met": true
+  }
+ ],
+ "host": {
+  "port-forward-ui": {
+   "outcome": "http",
+   "status": 200
+  },
+  "ui-to-controller": {
+   "outcome": "http",
+   "status": 200
+  }
+ },
+ "pods_before": {
+  "controller": {
+   "ready": true,
+   "restarts": 0
+  },
+  "database": {
+   "ready": true,
+   "restarts": 0
+  },
+  "kagent-tools": {
+   "ready": true,
+   "restarts": 0
+  },
+  "ui": {
+   "ready": true,
+   "restarts": 0
+  }
+ },
+ "kagent_policies": [
+  "substrate-kagent-default"
+ ],
+ "pods_after": {
+  "controller": {
+   "ready": true,
+   "restarts": 0
+  },
+  "database": {
+   "ready": true,
+   "restarts": 0
+  },
+  "kagent-tools": {
+   "ready": true,
+   "restarts": 0
+  },
+  "ui": {
+   "ready": true,
+   "restarts": 0
+  }
+ },
+ "result": "PASS"
+}

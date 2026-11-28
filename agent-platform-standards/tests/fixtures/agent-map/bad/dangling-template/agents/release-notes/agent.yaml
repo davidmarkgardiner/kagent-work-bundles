@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-release-notes-agent
+  namespace: uk8s-release-notes
+  labels:
+    app.kubernetes.io/name: uk8s-release-notes-agent
+    app.kubernetes.io/part-of: uk8s-release-notes
+spec:
+  harnessRef:
+    name: uk8s-release-notes-harness
+  template:
+    ref:
+      name: uk8s-release-other-template

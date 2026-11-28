@@ -1,0 +1,207 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-release-notes-model",
+        "namespace": "uk8s-release-notes"
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "<MODEL_NAME>",
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-support-triage-model",
+        "namespace": "uk8s-support-triage"
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "<MODEL_NAME>",
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-assay-evaluator-model",
+        "namespace": "uk8s-assay-evaluator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-assay-evaluator-model",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "general",
+        "openAI": {
+          "baseUrl": "<MODEL_GATEWAY_URL>"
+        },
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-platform-hello-model",
+        "namespace": "uk8s-platform-hello",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-platform-hello-model",
+          "app.kubernetes.io/part-of": "uk8s-platform-hello",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-platform-hello"
+        }
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "general",
+        "openAI": {
+          "baseUrl": "<MODEL_GATEWAY_URL>"
+        },
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-lookout-review-model",
+        "namespace": "uk8s-lookout-review",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-lookout-review-model",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "general",
+        "openAI": {
+          "baseUrl": "<MODEL_GATEWAY_URL>"
+        },
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-sentinel-investigator-model",
+        "namespace": "uk8s-sentinel-investigator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-sentinel-investigator-model",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "general",
+        "openAI": {
+          "baseUrl": "<MODEL_GATEWAY_URL>"
+        },
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-overseer-health-model",
+        "namespace": "uk8s-overseer-health",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-overseer-health-model",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "general",
+        "openAI": {
+          "baseUrl": "<MODEL_GATEWAY_URL>"
+        },
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "ModelConfig",
+      "metadata": {
+        "name": "uk8s-guard-findings-model",
+        "namespace": "uk8s-guard-findings",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-guard-findings-model",
+          "app.kubernetes.io/part-of": "uk8s-guard-findings",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-guard-findings"
+        }
+      },
+      "spec": {
+        "provider": "OpenAI",
+        "model": "general",
+        "openAI": {
+          "baseUrl": "<MODEL_GATEWAY_URL>"
+        },
+        "actorJwt": {
+          "audiences": [
+            "<MODEL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

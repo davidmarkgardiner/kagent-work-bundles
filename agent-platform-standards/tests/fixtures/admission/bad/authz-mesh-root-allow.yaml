@@ -1,0 +1,12 @@
+# An ALLOW policy in the mesh root namespace applies to every meshed workload (finding A2).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-root-allow
+  namespace: istio-system
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway"]

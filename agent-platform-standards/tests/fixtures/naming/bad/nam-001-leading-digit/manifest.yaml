@@ -1,0 +1,11 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 1-evidence-worker
+  namespace: uk8s-observability-agents
+spec:
+  template:
+    spec:
+      containers:
+      - name: worker
+        image: <IMAGE_REF>

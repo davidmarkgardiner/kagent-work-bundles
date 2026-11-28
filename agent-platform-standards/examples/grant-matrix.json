@@ -1,0 +1,244 @@
+{
+  "mesh_root": "uk8s-mesh",
+  "namespaces": [
+    "uk8s-assay-evaluator",
+    "uk8s-guard-findings",
+    "uk8s-lookout-review",
+    "uk8s-overseer-health",
+    "uk8s-platform-hello",
+    "uk8s-release-notes",
+    "uk8s-sentinel-investigator",
+    "uk8s-support-triage",
+    "uk8s-warden-completion"
+  ],
+  "gateway": {
+    "namespace": "uk8s-edge",
+    "name": "uk8s-ingress",
+    "principal": "<TRUST_DOMAIN>/ns/uk8s-edge/sa/uk8s-ingress",
+    "pod_labels": {
+      "app": "uk8s-ingress"
+    }
+  },
+  "grants": [
+    {
+      "namespace": "uk8s-assay-evaluator",
+      "agent": "uk8s-assay-evaluator-agent",
+      "server": "uk8s-kubernetes-readonly-mcp",
+      "backend": "uk8s-kubernetes-readonly-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-assay-evaluator/uk8s-assay-evaluator-agent",
+      "tools": [
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-lookout-review",
+      "agent": "uk8s-lookout-review-agent",
+      "server": "uk8s-gitlab-reader-mcp",
+      "backend": "uk8s-gitlab-reader-mcp",
+      "server_namespace": "uk8s-tools-gitlab",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-lookout-review/uk8s-lookout-review-agent",
+      "tools": [
+        "get_file_contents",
+        "get_merge_request",
+        "get_merge_request_diffs",
+        "get_repository_tree"
+      ]
+    },
+    {
+      "namespace": "uk8s-lookout-review",
+      "agent": "uk8s-lookout-review-agent",
+      "server": "uk8s-gitlab-review-mcp",
+      "backend": "uk8s-gitlab-review-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-lookout-review/uk8s-lookout-review-agent",
+      "tools": [
+        "lookout_get_file",
+        "lookout_get_mr",
+        "lookout_get_mr_diff",
+        "lookout_get_review_state",
+        "lookout_list_tree",
+        "lookout_post_note",
+        "lookout_search"
+      ]
+    },
+    {
+      "namespace": "uk8s-overseer-health",
+      "agent": "uk8s-overseer-health-agent",
+      "server": "uk8s-k8s-reader-mcp",
+      "backend": "uk8s-k8s-reader-mcp",
+      "server_namespace": "uk8s-tools-k8s",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-overseer-health/uk8s-overseer-health-agent",
+      "tools": [
+        "k8s_describe_resource",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-overseer-health",
+      "agent": "uk8s-overseer-health-agent",
+      "server": "uk8s-kubernetes-readonly-mcp",
+      "backend": "uk8s-kubernetes-readonly-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-overseer-health/uk8s-overseer-health-agent",
+      "tools": [
+        "k8s_describe_resource",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-release-notes",
+      "agent": "uk8s-release-notes-agent",
+      "server": "uk8s-release-changes-mcp",
+      "backend": "uk8s-release-changes-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT>",
+      "tools": [
+        "list_merged_changes"
+      ]
+    },
+    {
+      "namespace": "uk8s-sentinel-investigator",
+      "agent": "uk8s-sentinel-investigator-agent",
+      "server": "uk8s-k8s-reader-mcp",
+      "backend": "uk8s-k8s-reader-mcp",
+      "server_namespace": "uk8s-tools-k8s",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent",
+      "tools": [
+        "k8s_describe_resource",
+        "k8s_get_cluster_configuration",
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-sentinel-investigator",
+      "agent": "uk8s-sentinel-investigator-agent",
+      "server": "uk8s-kubernetes-readonly-mcp",
+      "backend": "uk8s-kubernetes-readonly-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent",
+      "tools": [
+        "k8s_describe_resource",
+        "k8s_get_cluster_configuration",
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-support-triage",
+      "agent": "uk8s-support-triage-agent",
+      "server": "uk8s-support-tickets-mcp",
+      "backend": "uk8s-support-tickets-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT>",
+      "tools": [
+        "add_ticket_note",
+        "get_ticket"
+      ]
+    },
+    {
+      "namespace": "uk8s-warden-completion",
+      "agent": "uk8s-warden-completion-agent",
+      "server": "uk8s-k8s-reader-mcp",
+      "backend": "uk8s-k8s-reader-mcp",
+      "server_namespace": "uk8s-tools-k8s",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-warden-completion/uk8s-warden-completion-agent",
+      "tools": [
+        "k8s_get_events",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ]
+    },
+    {
+      "namespace": "uk8s-warden-completion",
+      "agent": "uk8s-warden-completion-agent",
+      "server": "uk8s-kubernetes-readonly-mcp",
+      "backend": "uk8s-kubernetes-readonly-mcp",
+      "server_namespace": "<TOOL_NAMESPACE>",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-warden-completion/uk8s-warden-completion-agent",
+      "tools": [
+        "k8s_get_events",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ]
+    }
+  ],
+  "agents": {
+    "uk8s-assay-evaluator": {
+      "team": "assay",
+      "purpose": "evaluator",
+      "ownerContact": "assay-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner"
+      ]
+    },
+    "uk8s-guard-findings": {
+      "team": "guard",
+      "purpose": "findings",
+      "ownerContact": "guard-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector"
+      ]
+    },
+    "uk8s-lookout-review": {
+      "team": "lookout",
+      "purpose": "review",
+      "ownerContact": "lookout-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job"
+      ]
+    },
+    "uk8s-overseer-health": {
+      "team": "overseer",
+      "purpose": "health",
+      "ownerContact": "overseer-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake"
+      ]
+    },
+    "uk8s-platform-hello": {
+      "team": "platform",
+      "purpose": "hello",
+      "ownerContact": "platform-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke"
+      ]
+    },
+    "uk8s-sentinel-investigator": {
+      "team": "sentinel",
+      "purpose": "investigator",
+      "ownerContact": "sentinel-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector"
+      ]
+    },
+    "uk8s-warden-completion": {
+      "team": "warden",
+      "purpose": "completion",
+      "ownerContact": "warden-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate"
+      ]
+    },
+    "uk8s-attack-grant-probe": {
+      "team": "attack",
+      "purpose": "grant-probe",
+      "ownerContact": "platform-maintainers@<EMAIL_DOMAIN>",
+      "callers": [
+        "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke"
+      ],
+      "note": "Dry-run probe of the break-in suite (AZ-03, GM-01); never created. Calls no tools."
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "namespaces": [
+    "uk8s-docs-linkcheck"
+  ],
+  "grants": [
+    {
+      "namespace": "uk8s-docs-linkcheck",
+      "agent": "uk8s-docs-linkcheck-agent",
+      "server": "uk8s-docs-fetch-mcp",
+      "backend": "uk8s-docs-fetch-mcp",
+      "subject": "<AGENT_SUBJECT_PREFIX>uk8s-docs-linkcheck/uk8s-docs-linkcheck-agent",
+      "tools": [
+        "docs_get_page",
+        "docs_list_links"
+      ]
+    }
+  ]
+}

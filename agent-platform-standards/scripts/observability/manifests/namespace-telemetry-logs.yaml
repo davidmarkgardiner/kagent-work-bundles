@@ -1,0 +1,15 @@
+# Added by scripts/observability/up.sh to uk8s-observability: access logs only, no tracing, so the stack never traces
+# its own span exports. Sources: docs/OBSERVABILITY.md.
+# Istio access logs and tracing for this namespace's sidecars only (not the root namespace, so not mesh-wide).
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: uk8s-observability
+  namespace: <NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-observability
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  accessLogging:
+    - providers:
+        - name: envoy

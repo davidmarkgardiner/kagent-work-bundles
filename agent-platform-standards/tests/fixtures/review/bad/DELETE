@@ -1,0 +1,2 @@
+# Paths the BAD change deletes: the support-triage agent loses its mesh policy (STRICT mTLS, default deny).
+examples/gitops/agents/support-triage/istio.yaml

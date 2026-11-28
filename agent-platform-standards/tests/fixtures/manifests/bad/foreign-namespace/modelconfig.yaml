@@ -1,0 +1,13 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: uk8s-support-triage-model
+  namespace: uk8s-support-billing
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-model
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  provider: OpenAI
+  model: <MODEL_NAME>
+  openAI:
+    baseUrl: <MODEL_GATEWAY_URL>

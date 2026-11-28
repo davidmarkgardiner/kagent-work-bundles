@@ -1,0 +1,54 @@
+# Applied by smoke.sh only for the mesh-layer checks, then deleted: lets the
+# probe pods reach uk8s-hello at the network layer, so that what still refuses
+# them is Istio (STRICT mTLS, then the default-deny AuthorizationPolicy).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-probe-to-hello
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-probe-to-hello
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector:
+    matchLabels:
+      uk8s-replica/role: probe
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-agents
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-hello
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-hello-from-probes
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello-from-probes
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-hello
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-observability
+          podSelector:
+            matchLabels:
+              uk8s-replica/role: probe
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -1,0 +1,59 @@
+# Istio sidecars may send traces (Telemetry) to the collector. Added by scripts/observability/up.sh only where every pod of
+# the namespace is already isolated for egress, so it never changes which pods are isolated. Sources: docs/OBSERVABILITY.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-allow-otlp-export
+  namespace: <NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-allow-otlp-export
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      security.istio.io/tlsMode: istio
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 15008
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-allow-otlp-export-gateway
+  namespace: <NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-allow-otlp-export-gateway
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-class-name: agentgateway
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 15008

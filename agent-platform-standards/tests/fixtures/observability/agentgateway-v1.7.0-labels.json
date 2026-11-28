@@ -1,0 +1,41 @@
+{
+  "source": "Label names (not values) of the series Prometheus scraped from agentgateway v1.7.0 on kind-kagent-lab, 2026-11-27, gateways uk8s-gateway/uk8s-replica-gateway and uk8s-platform-gateway/uk8s-platform-gateway. Scrape labels job, instance, namespace and pod are left out.",
+  "metrics": {
+    "agentgateway_requests_total": [
+      "backend",
+      "bind",
+      "gateway",
+      "listener",
+      "method",
+      "protocol",
+      "reason",
+      "route",
+      "route_rule",
+      "status"
+    ],
+    "agentgateway_request_duration_seconds_bucket": [
+      "backend",
+      "bind",
+      "gateway",
+      "le",
+      "listener",
+      "method",
+      "protocol",
+      "reason",
+      "route",
+      "route_rule",
+      "status"
+    ],
+    "agentgateway_mcp_requests_total": [
+      "bind",
+      "gateway",
+      "listener",
+      "method",
+      "resource",
+      "resource_type",
+      "route",
+      "route_rule",
+      "server"
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "security.istio.io/v1",
+      "kind": "AuthorizationPolicy",
+      "metadata": {
+        "name": "uk8s-allow-nothing",
+        "namespace": "uk8s-warden-completion",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-allow-nothing",
+          "app.kubernetes.io/part-of": "uk8s-warden-completion",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-warden-completion"
+        }
+      },
+      "spec": {}
+    },
+    {
+      "apiVersion": "security.istio.io/v1",
+      "kind": "AuthorizationPolicy",
+      "metadata": {
+        "name": "uk8s-allow-gateway",
+        "namespace": "uk8s-warden-completion",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-allow-gateway",
+          "app.kubernetes.io/part-of": "uk8s-warden-completion",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-warden-completion"
+        }
+      },
+      "spec": {
+        "action": "ALLOW",
+        "rules": [
+          {
+            "from": [
+              {
+                "source": {
+                  "principals": [
+                    "<TRUST_DOMAIN>/ns/<GATEWAY_NAMESPACE>/sa/<GATEWAY_SERVICE_ACCOUNT>"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

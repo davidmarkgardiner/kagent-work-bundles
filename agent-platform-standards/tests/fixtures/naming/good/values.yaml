@@ -1,0 +1,4 @@
+# Not a manifest: no kind, so it is skipped.
+Name_Of_Thing: Bad_Value
+notes: |
+  a & b ? "*"

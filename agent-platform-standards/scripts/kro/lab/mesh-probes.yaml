@@ -1,0 +1,121 @@
+# Lab only: probes for scripts/kro/prove.sh's mesh checks, removed when it ends. One pod in the mesh (sidecar, its own
+# identity, not the gateway's) and one outside it (no data plane), in their own namespace, plus temporary
+# NetworkPolicies that open the network path from that namespace to the tool servers and one agent worker, so that
+# what refuses the probes is Istio (STRICT mTLS, then authorization), not the NetworkPolicy. The JWKS endpoint is
+# deliberately not opened: only the NetworkPolicy guards it (its port is PERMISSIVE for the off-mesh controller), and
+# the probes show that. A temporary Service in front of the worker lets the meshed probe's sidecar originate mTLS.
+# The plain probe is the one pod mesh-check.sh would flag; prove.sh runs mesh-check before creating it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-mesh-probe
+  labels:
+    app.kubernetes.io/name: uk8s-mesh-probe
+    app.kubernetes.io/part-of: uk8s-kro-prove
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-probe-mesh
+  namespace: uk8s-mesh-probe
+  labels:
+    app.kubernetes.io/name: uk8s-probe-mesh
+    app.kubernetes.io/part-of: uk8s-kro-prove
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-probe-plain
+  namespace: uk8s-mesh-probe
+  labels:
+    app.kubernetes.io/name: uk8s-probe-plain
+    app.kubernetes.io/part-of: uk8s-kro-prove
+    sidecar.istio.io/inject: "false"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-prove-open-tools
+  namespace: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/name: uk8s-prove-open-tools
+    app.kubernetes.io/part-of: uk8s-kro-prove
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-mesh-probe
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-prove-open-worker
+  namespace: <WORKER_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-prove-open-worker
+    app.kubernetes.io/part-of: uk8s-kro-prove
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-mesh-probe
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-prove-worker
+  namespace: <WORKER_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-prove-worker
+    app.kubernetes.io/part-of: uk8s-kro-prove
+spec:
+  selector:
+    ate.dev/worker-pool: <WORKER_NAMESPACE>-workers
+  ports:
+    - name: http-readyz
+      port: 8080
+      targetPort: 8080

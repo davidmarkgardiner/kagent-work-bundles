@@ -1,0 +1,13 @@
+{
+  "checked": "2026-11-26",
+  "components": {
+    "demo": {
+      "version": "v1.0.0",
+      "latest_stable": "v1.0.0",
+      "released": "2026/11/12",
+      "source": "https://example.com/releases/v1.0.0",
+      "checked": "2026-11-26",
+      "reason": ""
+    }
+  }
+}

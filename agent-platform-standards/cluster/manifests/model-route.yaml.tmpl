@@ -1,0 +1,74 @@
+# Kept as .yaml.tmpl, outside the bundle's manifest checks: these base-layer objects live in namespaces and use names
+# fixed by the upstream charts (kagent, agentgateway-system, kagent-default, default-model-config), so the uk8s-
+# naming rules (rules/naming) do not apply to them. docs/CLUSTER.md, "Naming".
+# The model path: kagent -> Gateway ai-gateway -> HTTPRoute model -> AgentgatewayBackend model -> the model provider.
+# Applied by rebuild.sh (step model-route). The key is not here: rebuild.sh builds Secret model-api-key from the
+# MODEL_API_KEY environment variable and applies it from stdin. Ported from the kagent lab (docs/PROVENANCE.md).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: ai-gateway
+  namespace: agentgateway-system
+spec:
+  service:
+    spec:
+      type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: ai-gateway
+  namespace: agentgateway-system
+spec:
+  gatewayClassName: agentgateway
+  infrastructure:
+    parametersRef:
+      group: agentgateway.dev
+      kind: AgentgatewayParameters
+      name: ai-gateway
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: model
+  namespace: agentgateway-system
+spec:
+  ai:
+    provider:
+      openai:
+        model: <MODEL_NAME>
+      host: <MODEL_HOST>
+      port: <MODEL_PORT>
+      pathPrefix: <MODEL_PATH_PREFIX>
+  policies:
+    auth:
+      secretRef:
+        name: model-api-key
+    tls: {}
+    http:
+      requestTimeout: 180s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: model
+  namespace: agentgateway-system
+spec:
+  parentRefs:
+    - name: ai-gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: <MODEL_ROUTE_PREFIX>
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: model

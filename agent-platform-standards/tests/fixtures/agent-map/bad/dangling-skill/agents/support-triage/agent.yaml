@@ -1,0 +1,33 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-support-triage-agent
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-agent
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  harnessRef:
+    name: uk8s-support-triage-harness
+  template:
+    inline:
+      description: Reads a support ticket and adds a triage note.
+      systemPrompt: |
+        You triage support tickets. Read the ticket, then add one short triage note.
+      modelConfig:
+        name: uk8s-support-triage-model
+      skills:
+        - name: uk8s-support-ticket-routing
+          source:
+            git:
+              url: <GITOPS_REPO_URL>
+              commit: <GITOPS_COMMIT>
+            path: skills/uk8s-support-ticket-routing
+      tools:
+        - mcp:
+            server:
+              kind: RemoteMCPServer
+              name: uk8s-support-tickets-mcp
+            tools:
+              - get_ticket
+              - add_ticket_note

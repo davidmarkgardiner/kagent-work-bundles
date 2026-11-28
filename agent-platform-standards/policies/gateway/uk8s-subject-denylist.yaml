@@ -1,0 +1,29 @@
+# Emergency subject disable (Sol 6, scan-fixes 2026-11-28): one gateway-wide AgentgatewayPolicy on the platform
+# Gateway whose authorization is action Require: every request must satisfy it, on every route of the Gateway (agent
+# A2A routes and agent tool routes alike), merged with each route's own Allow rule (agentgateway v1.7.0 merges
+# authorization rules across attachment points; Require rules are cumulative). Adding a JWT subject to the list
+# refuses that caller or agent everywhere within seconds, without waiting for its tokens to expire or for a GitOps
+# change to its SecureAgent. Require (not Deny): agentgateway documents that a Deny rule whose expression fails to
+# evaluate does not deny, while a Require rule that fails does. A request with no JWT (the HTTP->HTTPS redirect
+# route) has no jwt.sub and passes this rule; every SecureAgent route still demands a valid token itself.
+# Change the list only with scripts/kro/subject-denylist.sh (disable|enable|list); the sentinel entry keeps the list
+# non-empty. Lab-proven: evidence/scan-fixes.md.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: uk8s-subject-denylist
+  namespace: <GATEWAY_NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-subject-denylist
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: <GATEWAY_NAME>
+  traffic:
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - '!has(jwt.sub) || !(jwt.sub in ["uk8s:disabled:none"])'

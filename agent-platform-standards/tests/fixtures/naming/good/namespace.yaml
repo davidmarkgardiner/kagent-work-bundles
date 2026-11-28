@@ -1,0 +1,5 @@
+# Illustrative names only.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-observability-agents

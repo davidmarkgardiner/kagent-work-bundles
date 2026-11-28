@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: uk8s-readiness-modern
+  namespace: uk8s-readiness-modern
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-modern
+    app.kubernetes.io/part-of: uk8s-readiness-modern
+spec:
+  project: <ARGO_PROJECT>
+  destination:
+    server: <KUBERNETES_API_URL>
+    namespace: <AGENT_NAMESPACE>
+  source:
+    chart: kagent
+    repoURL: ghcr.io/kagent-dev/kagent/helm
+    targetRevision: 1.0.1

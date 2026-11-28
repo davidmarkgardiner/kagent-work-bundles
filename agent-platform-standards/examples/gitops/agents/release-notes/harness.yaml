@@ -1,0 +1,15 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: uk8s-release-notes-harness
+  namespace: uk8s-release-notes
+  labels:
+    app.kubernetes.io/name: uk8s-release-notes-harness
+    app.kubernetes.io/part-of: uk8s-release-notes
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: uk8s-release-notes-workers
+    snapshotPolicy:
+      location: <SNAPSHOT_LOCATION>

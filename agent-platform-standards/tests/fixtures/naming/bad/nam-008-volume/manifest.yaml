@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-grafana-evidence-worker
+  namespace: uk8s-observability-agents
+spec:
+  template:
+    spec:
+      containers:
+      - name: worker
+        image: <IMAGE_REF>
+      volumes:
+      - name: certs
+        secret:
+          secretName: uk8s-tls-cert

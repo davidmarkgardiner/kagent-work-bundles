@@ -1,0 +1,21 @@
+apiVersion: v2
+name: uk8s-agent-stack
+description: UK8S agent runtime, gateway, model route, and readiness tests
+type: application
+version: 0.1.0
+dependencies:
+  - name: agentgateway
+    version: v1.7.0
+    repository: oci://cr.agentgateway.dev/charts
+  - name: kagent
+    version: 1.0.1
+    repository: oci://ghcr.io/kagent-dev/kagent/helm
+  - name: substrate
+    version: 1.0.1
+    repository: oci://ghcr.io/kagent-dev/substrate/helm
+  - name: substrate-atelet
+    version: 1.0.1
+    repository: oci://ghcr.io/kagent-dev/substrate/helm
+  - name: substrate-podcert
+    version: 1.0.1
+    repository: oci://ghcr.io/kagent-dev/substrate/helm

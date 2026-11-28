@@ -1,0 +1,12 @@
+# An agent namespace admitting only the platform gateway's identity.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-gateway-only
+  namespace: uk8s-platform-hello
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway"]

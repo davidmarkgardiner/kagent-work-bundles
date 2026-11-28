@@ -1,0 +1,567 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-support-tickets-route",
+        "namespace": "<GATEWAY_NAMESPACE>"
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "uk8s-agent-gateway"
+          }
+        ],
+        "rules": [
+          {
+            "backendRefs": [
+              {
+                "name": "uk8s-support-tickets",
+                "namespace": "uk8s-support-triage",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-model-route",
+        "namespace": "<GATEWAY_NAMESPACE>"
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "uk8s-agent-gateway"
+          }
+        ],
+        "rules": [
+          {
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "uk8s-model-backend"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-route",
+        "namespace": "uk8s-assay-evaluator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-route",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "uk8s-kubernetes-readonly-mcp"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-assay-evaluator-agent-route",
+        "namespace": "uk8s-assay-evaluator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-assay-evaluator-agent-route",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/"
+                }
+              }
+            ],
+            "filters": [
+              {
+                "type": "URLRewrite",
+                "urlRewrite": {
+                  "path": {
+                    "type": "ReplacePrefixMatch",
+                    "replacePrefixMatch": "/api/a2a/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/"
+                  }
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "name": "<KAGENT_CONTROLLER_SERVICE>",
+                "namespace": "<KAGENT_NAMESPACE>",
+                "port": 8083
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-platform-hello-agent-route",
+        "namespace": "uk8s-platform-hello",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-platform-hello-agent-route",
+          "app.kubernetes.io/part-of": "uk8s-platform-hello",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-platform-hello"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/"
+                }
+              }
+            ],
+            "filters": [
+              {
+                "type": "URLRewrite",
+                "urlRewrite": {
+                  "path": {
+                    "type": "ReplacePrefixMatch",
+                    "replacePrefixMatch": "/api/a2a/uk8s-platform-hello/uk8s-platform-hello-agent/"
+                  }
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "name": "<KAGENT_CONTROLLER_SERVICE>",
+                "namespace": "<KAGENT_NAMESPACE>",
+                "port": 8083
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-gitlab-review-mcp-route",
+        "namespace": "uk8s-lookout-review",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-gitlab-review-mcp-route",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp"
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "uk8s-gitlab-review-mcp"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-lookout-review-agent-route",
+        "namespace": "uk8s-lookout-review",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-lookout-review-agent-route",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/"
+                }
+              }
+            ],
+            "filters": [
+              {
+                "type": "URLRewrite",
+                "urlRewrite": {
+                  "path": {
+                    "type": "ReplacePrefixMatch",
+                    "replacePrefixMatch": "/api/a2a/uk8s-lookout-review/uk8s-lookout-review-agent/"
+                  }
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "name": "<KAGENT_CONTROLLER_SERVICE>",
+                "namespace": "<KAGENT_NAMESPACE>",
+                "port": 8083
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-route",
+        "namespace": "uk8s-sentinel-investigator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-route",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "uk8s-kubernetes-readonly-mcp"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-sentinel-investigator-agent-route",
+        "namespace": "uk8s-sentinel-investigator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-sentinel-investigator-agent-route",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/"
+                }
+              }
+            ],
+            "filters": [
+              {
+                "type": "URLRewrite",
+                "urlRewrite": {
+                  "path": {
+                    "type": "ReplacePrefixMatch",
+                    "replacePrefixMatch": "/api/a2a/uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent/"
+                  }
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "name": "<KAGENT_CONTROLLER_SERVICE>",
+                "namespace": "<KAGENT_NAMESPACE>",
+                "port": 8083
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-route",
+        "namespace": "uk8s-overseer-health",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-route",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "uk8s-kubernetes-readonly-mcp"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-overseer-health-agent-route",
+        "namespace": "uk8s-overseer-health",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-overseer-health-agent-route",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/"
+                }
+              }
+            ],
+            "filters": [
+              {
+                "type": "URLRewrite",
+                "urlRewrite": {
+                  "path": {
+                    "type": "ReplacePrefixMatch",
+                    "replacePrefixMatch": "/api/a2a/uk8s-overseer-health/uk8s-overseer-health-agent/"
+                  }
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "name": "<KAGENT_CONTROLLER_SERVICE>",
+                "namespace": "<KAGENT_NAMESPACE>",
+                "port": 8083
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "uk8s-guard-findings-agent-route",
+        "namespace": "uk8s-guard-findings",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-guard-findings-agent-route",
+          "app.kubernetes.io/part-of": "uk8s-guard-findings",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-guard-findings"
+        }
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "<GATEWAY_NAME>",
+            "namespace": "<GATEWAY_NAMESPACE>"
+          }
+        ],
+        "hostnames": [
+          "uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/"
+                }
+              }
+            ],
+            "filters": [
+              {
+                "type": "URLRewrite",
+                "urlRewrite": {
+                  "path": {
+                    "type": "ReplacePrefixMatch",
+                    "replacePrefixMatch": "/api/a2a/uk8s-guard-findings/uk8s-guard-findings-agent/"
+                  }
+                }
+              }
+            ],
+            "backendRefs": [
+              {
+                "name": "<KAGENT_CONTROLLER_SERVICE>",
+                "namespace": "<KAGENT_NAMESPACE>",
+                "port": 8083
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

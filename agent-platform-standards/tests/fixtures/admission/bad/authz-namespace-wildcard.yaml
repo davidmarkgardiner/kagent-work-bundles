@@ -1,0 +1,18 @@
+# MS-06 regression: OTLP from any namespace named uk8s-*.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-namespace-wildcard
+  namespace: uk8s-observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-otel-collector
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces: ["uk8s-*"]
+      to:
+        - operation:
+            ports: ["4317", "4318"]

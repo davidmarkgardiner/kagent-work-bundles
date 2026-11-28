@@ -1,0 +1,8 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: uk8s-support-tickets-model
+  namespace: uk8s-support-tickets
+spec:
+  model: <MODEL_NAME>
+  provider: OpenAi

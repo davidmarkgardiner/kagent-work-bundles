@@ -1,0 +1,23 @@
+apiVersion: api.kagent.dev/v1alpha2
+kind: Agent
+metadata:
+  name: uk8s-support-tickets-agent
+  namespace: uk8s-support-tickets
+spec:
+  harnessRef:
+    name: uk8s-support-tickets-harness
+  template:
+    inline:
+      modelConfig:
+        name: uk8s-support-tickets-model
+      systemPrompt: |
+        Answer questions about support tickets.
+      tools:
+        - mcp:
+            server:
+              kind: RemoteMCPServer
+              name: uk8s-support-tickets-mcp
+            tools: [get_ticket]
+            requireApproval: true
+  egressPolicyRefs:
+    - name: uk8s-support-tickets-egress

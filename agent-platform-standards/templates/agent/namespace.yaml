@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage
+    app.kubernetes.io/part-of: uk8s-support-triage
+    pod-security.kubernetes.io/enforce: restricted
+    istio.io/rev: <ASM_REVISION>
+    uk8s.io/mesh: enabled

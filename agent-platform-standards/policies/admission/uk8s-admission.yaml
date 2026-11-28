@@ -1,0 +1,552 @@
+# Admission control for the uk8s-* namespaces: ValidatingAdmissionPolicy (built in to Kubernetes, admissionregistration.k8s.io/v1,
+# GA since v1.30; the lab runs v1.37), no new component. Applied by scripts/admission/up.sh, removed by scripts/admission/down.sh.
+# Rules: SEC-010 and SEC-013 (rules/security.md), KRO-004 (rules/kro.md), MSH-001 (rules/istio.md). Evidence: evidence/hardening2.md.
+# Source: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/ (v1.37, checked 2026-11-27).
+#
+# The agent namespaces enforce Pod Security "privileged" because the Substrate v1.0.1 gVisor worker runs as root with
+# SYS_ADMIN and a hostPath (the recorded exception to SEC-010). These policies make that exception exact: in an agent
+# namespace only the worker pod shape is admitted; everywhere else in uk8s-* privileged containers, hostPath and host
+# namespaces are refused; and Istio policies that weaken the mesh baseline are refused.
+#
+# Placeholders filled by scripts/admission/up.sh: <WORKER_IMAGE> (the exact digest-pinned worker image reference),
+# <PROXY_IMAGES> (the exact Istio sidecar image references), <TRUST_DOMAIN>, <GATEWAY_PRINCIPAL> (the platform
+# gateway's mesh identity), <KRO_USERNAME> (kro's service account), <ATE_CONTROLLER_USERNAME> (Substrate's controller),
+# <BREAK_GLASS_GROUP> (the group allowed exec, attach and port-forward in agent namespaces; default uk8s:break-glass).
+#
+# Trust assumption (second review, GLM 3): every identity check below reads request.userInfo, which the API server
+# fills from the authenticated user, or from the impersonated user when the caller holds the impersonate verb. Anyone
+# who may impersonate (cluster-admin, admin and edit by aggregation, kro and kagent-tools roles on the lab: see
+# scripts/admission/who-can-impersonate.py and evidence/review-fix-admission-receipts.md) can pass as the
+# replicaset-controller, kro or ate-controller and so pass the provenance checks. Provenance is only as strong as the
+# RBAC on impersonate (BACKLOG ADM-IMP-01).
+# Every binding is Deny as written; only scripts/admission/up.sh --mode audit (an explicit flag) renders Warn and Audit.
+# Every binding excludes the cluster's own namespaces that existed before this project (none of them is named uk8s-*),
+# and no binding excludes any uk8s-* namespace. Every policy matches only requests in (or for) a namespace whose name
+# starts with uk8s-, plus the Istio mesh root istio-system for the two mesh policies.
+#
+# Worker provenance (review finding A1): a worker-shaped Pod is admitted in an agent namespace only when the
+# authenticated requester is the kube-controller-manager's replicaset-controller and the Pod is controlled by the
+# agent's worker ReplicaSet; that ReplicaSet only when deployment-controller creates it for the <namespace>-workers
+# Deployment; that Deployment only when Substrate's ate-controller creates or re-templates it for the agent's
+# WorkerPool; and the WorkerPool only when kro writes it. The pod shape alone (labels, image, command) is never enough.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-agent-pod-shape
+  labels:
+    app.kubernetes.io/name: uk8s-agent-pod-shape
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  matchConditions:
+    - name: uk8s-namespace
+      expression: request.namespace.startsWith('uk8s-')
+  variables:
+    - name: inits
+      expression: "has(object.spec.initContainers) ? object.spec.initContainers : []"
+    - name: all
+      expression: object.spec.containers + variables.inits
+    - name: hostPaths
+      expression: "has(object.spec.volumes) ? object.spec.volumes.filter(v, has(v.hostPath)) : []"
+    - name: hostPathNames
+      expression: variables.hostPaths.map(v, v.name)
+    - name: workerCaps
+      expression: "['NET_ADMIN', 'SYS_ADMIN', 'SETUID', 'SETGID', 'DAC_OVERRIDE', 'FOWNER', 'CHOWN', 'NET_RAW', 'SETFCAP']"
+    # The exact Substrate v1.0.1 worker arguments (what ate-controller renders; seen on every lab worker 2026-11-28).
+    - name: workerArgs
+      expression: "['--pod-uid=$(POD_UID)', '--pod-ips=$(POD_IPS)', '--atunnel-listen-address=:443', '--atunnel-connect-listen-address=:8443', '--atunnel-credential-bundle=/run/podidentity.podcert.ate.dev/credential-bundle.pem', '--atunnel-trust-bundle=/run/podidentity.podcert.ate.dev/trust-bundle.pem', '--atunnel-client-identity=spiffe://<TRUST_DOMAIN>/ns/ate-system/sa/atenet-router', '--atunnel-egress-listen-address=0.0.0.0:15001', '--atunnel-egress-trust-bundle=/run/servicedns.podcert.ate.dev/trust-bundle.pem', '--dns-egress-policy=enforce-in-atunnel', '--preview=GoldenEgressPolicy,PerTemplateSnapshotLocation']"
+    - name: fromReplicaSetController
+      expression: "request.userInfo.username == 'system:serviceaccount:kube-system:replicaset-controller' && has(object.metadata.ownerReferences) && size(object.metadata.ownerReferences) == 1 && object.metadata.ownerReferences.all(o, o.apiVersion == 'apps/v1' && o.kind == 'ReplicaSet' && has(o.controller) && o.controller && o.name.startsWith(request.namespace + '-workers-'))"
+  validations:
+    - expression: "request.operation == 'UPDATE' ? (object.spec == oldObject.spec || variables.fromReplicaSetController) : variables.fromReplicaSetController"
+      message: "uk8s-agent-pod-shape: a pod in an agent namespace is admitted only from the replicaset-controller for the agent's worker ReplicaSet (worker provenance, SEC-010 exception, KRO-004); a pod shaped like a worker from any other identity is refused"
+    - expression: "has(object.spec.serviceAccountName) && object.spec.serviceAccountName == request.namespace + '-agent'"
+      message: "uk8s-agent-pod-shape: the worker must run as the agent's own service account <namespace>-agent"
+    - expression: "has(object.metadata.labels) && 'ate.dev/worker-pool' in object.metadata.labels && object.metadata.labels['ate.dev/worker-pool'] == request.namespace + '-workers'"
+      message: "uk8s-agent-pod-shape: only the Substrate worker pod of this agent's WorkerPool (label ate.dev/worker-pool=<namespace>-workers) may run in an agent namespace (SEC-010 exception, KRO-004)"
+    - expression: "object.spec.containers.all(c, c.name in ['worker', 'istio-proxy']) && object.spec.containers.exists(c, c.name == 'worker') && variables.inits.all(c, c.name in ['istio-init', 'istio-validation', 'istio-proxy'])"
+      message: "uk8s-agent-pod-shape: containers must be the worker and the Istio sidecar only (init: istio-init, istio-validation, istio-proxy)"
+    - expression: "variables.all.all(c, c.name == 'worker' ? c.image == '<WORKER_IMAGE>' : c.image in [<PROXY_IMAGES>])"
+      message: "uk8s-agent-pod-shape: the worker must run exactly the digest-pinned Substrate worker image and the sidecar exactly the pinned Istio proxy image (no prefix match)"
+    - expression: "object.spec.containers.all(c, c.name != 'worker' || (!has(c.command) && !has(c.workingDir) && has(c.args) && c.args == variables.workerArgs))"
+      message: "uk8s-agent-pod-shape: the worker must keep the image entrypoint and exactly Substrate's worker arguments (no command, no workingDir)"
+    - expression: "variables.all.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || c.securityContext.privileged == false)"
+      message: "uk8s-agent-pod-shape: privileged containers are refused, even in an agent namespace"
+    - expression: "variables.all.all(c, has(c.securityContext) && has(c.securityContext.allowPrivilegeEscalation) && c.securityContext.allowPrivilegeEscalation == false)"
+      message: "uk8s-agent-pod-shape: every container must set allowPrivilegeEscalation false"
+    - expression: "variables.all.all(c, !has(c.securityContext) || !has(c.securityContext.capabilities) || !has(c.securityContext.capabilities.add) || c.securityContext.capabilities.add.all(a, a in (c.name == 'worker' ? variables.workerCaps : (c.name == 'istio-init' ? ['NET_ADMIN', 'NET_RAW'] : []))))"
+      message: "uk8s-agent-pod-shape: capabilities beyond the worker's exact set (NET_ADMIN SYS_ADMIN SETUID SETGID DAC_OVERRIDE FOWNER CHOWN NET_RAW SETFCAP) or istio-init's NET_ADMIN NET_RAW are refused"
+    - expression: "object.spec.containers.all(c, c.name != 'worker' || (has(c.securityContext) && has(c.securityContext.capabilities) && has(c.securityContext.capabilities.drop) && 'ALL' in c.securityContext.capabilities.drop))"
+      message: "uk8s-agent-pod-shape: the worker must drop ALL capabilities before adding its exact set"
+    - expression: "size(variables.hostPaths) <= 1 && variables.hostPaths.all(v, v.hostPath.path == '/var/lib/ate' && has(v.hostPath.type) && v.hostPath.type == 'DirectoryOrCreate')"
+      message: "uk8s-agent-pod-shape: the only hostPath allowed is the single Substrate volume /var/lib/ate (type DirectoryOrCreate)"
+    - expression: "object.spec.containers.all(c, c.name != 'worker' || !has(c.volumeMounts) || c.volumeMounts.filter(m, m.name in variables.hostPathNames).all(m, m.mountPath == '/var/lib/ate' && !has(m.subPath) && !has(m.subPathExpr) && (!has(m.mountPropagation) || m.mountPropagation in ['None', 'HostToContainer'])))"
+      message: "uk8s-agent-pod-shape: the worker mounts the hostPath only at /var/lib/ate, without subPath and without Bidirectional propagation"
+    - expression: "variables.all.all(c, c.name == 'worker' || !has(c.volumeMounts) || c.volumeMounts.all(m, !(m.name in variables.hostPathNames)))"
+      message: "uk8s-agent-pod-shape: only the worker container may mount the hostPath volume"
+    - expression: "!(has(object.spec.hostNetwork) && object.spec.hostNetwork) && !(has(object.spec.hostPID) && object.spec.hostPID) && !(has(object.spec.hostIPC) && object.spec.hostIPC)"
+      message: "uk8s-agent-pod-shape: host network, PID and IPC namespaces are refused"
+    - expression: "variables.all.all(c, !has(c.ports) || c.ports.all(p, !has(p.hostPort) || p.hostPort == 0))"
+      message: "uk8s-agent-pod-shape: host ports are refused"
+    - expression: "variables.all.all(c, c.name == 'worker' || !has(c.securityContext) || !has(c.securityContext.seccompProfile) || c.securityContext.seccompProfile.type != 'Unconfined') && (!has(object.spec.securityContext) || !has(object.spec.securityContext.seccompProfile) || object.spec.securityContext.seccompProfile.type != 'Unconfined')"
+      message: "uk8s-agent-pod-shape: an Unconfined seccomp profile is allowed on the worker container only"
+    - expression: "!has(object.spec.ephemeralContainers) || size(object.spec.ephemeralContainers) == 0"
+      message: "uk8s-agent-pod-shape: ephemeral (debug) containers are refused in an agent namespace"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-agent-pod-shape
+  labels:
+    app.kubernetes.io/name: uk8s-agent-pod-shape
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-agent-pod-shape
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: uk8s.io/secure-agent
+          operator: In
+          values: ["true"]
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+# Worker provenance, the chain behind the worker pod (review finding A1). In an agent namespace a Deployment, ReplicaSet
+# or WorkerPool may be created, or have its pod template changed, only by the component that owns that step:
+# WorkerPool by kro, the <namespace>-workers Deployment by Substrate's ate-controller (owned by the WorkerPool), its
+# ReplicaSets by the kube-controller-manager's deployment-controller (owned by that Deployment). Updates that leave the
+# template unchanged (status, scale, ownership bookkeeping) are not refused. Identities read from the lab 2026-11-28:
+# kube-controller-manager runs with --use-service-account-credentials=true; ate-controller runs as ate-system/ate-controller.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-worker-provenance
+  labels:
+    app.kubernetes.io/name: uk8s-worker-provenance
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "replicasets"]
+      - apiGroups: ["ate.dev"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["workerpools"]
+  matchConditions:
+    - name: uk8s-namespace
+      expression: request.namespace.startsWith('uk8s-')
+  variables:
+    - name: user
+      expression: request.userInfo.username
+    - name: resource
+      expression: request.resource.resource
+    - name: owners
+      expression: "has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []"
+    - name: workers
+      expression: "request.namespace + '-workers'"
+  validations:
+    - expression: "variables.resource != 'workerpools' || (request.operation == 'UPDATE' && object.spec == oldObject.spec) || variables.user == '<KRO_USERNAME>'"
+      message: "uk8s-worker-provenance: only kro (a SecureAgent instance) may create a WorkerPool or change its spec in an agent namespace"
+    - expression: "variables.resource != 'deployments' || (request.operation == 'UPDATE' && object.spec.template == oldObject.spec.template) || (variables.user == '<ATE_CONTROLLER_USERNAME>' && object.metadata.name == variables.workers && size(variables.owners) == 1 && variables.owners.all(o, o.apiVersion.startsWith('ate.dev/') && o.kind == 'WorkerPool' && o.name == variables.workers && has(o.controller) && o.controller))"
+      message: "uk8s-worker-provenance: only Substrate's ate-controller may create the <namespace>-workers Deployment for the agent's WorkerPool or change its pod template in an agent namespace"
+    - expression: "variables.resource != 'replicasets' || (request.operation == 'UPDATE' && object.spec.template == oldObject.spec.template) || (variables.user == 'system:serviceaccount:kube-system:deployment-controller' && size(variables.owners) == 1 && variables.owners.all(o, o.apiVersion == 'apps/v1' && o.kind == 'Deployment' && o.name == variables.workers && has(o.controller) && o.controller))"
+      message: "uk8s-worker-provenance: only the deployment-controller may create a ReplicaSet (for the agent's <namespace>-workers Deployment) or change its pod template in an agent namespace"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-worker-provenance
+  labels:
+    app.kubernetes.io/name: uk8s-worker-provenance
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-worker-provenance
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: uk8s.io/secure-agent
+          operator: In
+          values: ["true"]
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-pod-baseline
+  labels:
+    app.kubernetes.io/name: uk8s-pod-baseline
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  matchConditions:
+    - name: uk8s-namespace
+      expression: request.namespace.startsWith('uk8s-')
+  variables:
+    - name: all
+      expression: "object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : [])"
+  validations:
+    - expression: "variables.all.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || c.securityContext.privileged == false) && (!has(object.spec.ephemeralContainers) || object.spec.ephemeralContainers.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || c.securityContext.privileged == false))"
+      message: "uk8s-pod-baseline: privileged containers are refused outside an agent namespace's worker exception (SEC-010)"
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath))"
+      message: "uk8s-pod-baseline: hostPath volumes are refused outside an agent namespace's worker exception (SEC-010)"
+    - expression: "!(has(object.spec.hostNetwork) && object.spec.hostNetwork) && !(has(object.spec.hostPID) && object.spec.hostPID) && !(has(object.spec.hostIPC) && object.spec.hostIPC)"
+      message: "uk8s-pod-baseline: host network, PID and IPC namespaces are refused"
+    - expression: "variables.all.all(c, !has(c.ports) || c.ports.all(p, !has(p.hostPort) || p.hostPort == 0))"
+      message: "uk8s-pod-baseline: host ports are refused"
+    - expression: "variables.all.all(c, !has(c.securityContext) || !has(c.securityContext.capabilities) || !has(c.securityContext.capabilities.add) || c.securityContext.capabilities.add.all(a, c.name == 'istio-init' && a in ['NET_ADMIN', 'NET_RAW']))"
+      message: "uk8s-pod-baseline: added capabilities are refused (only istio-init may add NET_ADMIN and NET_RAW)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-pod-baseline
+  labels:
+    app.kubernetes.io/name: uk8s-pod-baseline
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-pod-baseline
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: uk8s.io/secure-agent
+          operator: NotIn
+          values: ["true"]
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+# Image digests: Warn and Audit only, whatever the mode. The Istio sidecar (docker.io/istio/proxyv2:1.31.4), the
+# agentgateway proxies and the Substrate worker image are still referenced by tag on the lab (BACKLOG.md), so Deny would
+# refuse every agent and gateway pod. No uk8s-* namespace is left out.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-image-digest
+  labels:
+    app.kubernetes.io/name: uk8s-image-digest
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: uk8s-namespace
+      expression: request.namespace.startsWith('uk8s-')
+  variables:
+    # Containers and init containers are separate types to the CEL type checker, so they are checked one list at a time.
+    - name: inits
+      expression: "has(object.spec.initContainers) ? object.spec.initContainers : []"
+  validations:
+    - expression: "object.spec.containers.all(c, c.image.contains('@sha256:')) && variables.inits.all(c, c.image.contains('@sha256:'))"
+      message: "uk8s-image-digest: every image should be pinned by digest (@sha256:) in a uk8s namespace (MAN rules, air-gap)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-image-digest
+  labels:
+    app.kubernetes.io/name: uk8s-image-digest
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-image-digest
+  validationActions: [Warn, Audit]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-mesh-authorization
+  labels:
+    app.kubernetes.io/name: uk8s-mesh-authorization
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["security.istio.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["authorizationpolicies"]
+  # istio-system is the mesh root namespace: a policy there applies to every meshed workload (review finding A2).
+  matchConditions:
+    - name: uk8s-namespace-or-mesh-root
+      expression: request.namespace.startsWith('uk8s-') || request.namespace == 'istio-system'
+  variables:
+    - name: deleting
+      expression: request.operation == 'DELETE'
+    # Cleanup identities: kro removing what an instance generated, and namespace deletion. Nobody else deletes or
+    # unprotects a baseline policy while the binding is in place (break glass: remove the binding first, as an admin).
+    - name: old
+      expression: "variables.deleting ? oldObject : object"
+    # Namespace teardown: the namespace-controller or the garbage collector, and only while the namespace itself is
+    # terminating (namespaceObject.metadata.deletionTimestamp is set).
+    - name: terminating
+      expression: "has(namespaceObject.metadata.deletionTimestamp)"
+    # Instance teardown: kro, and only for an object kro generated (label kro.run/owned=true). Second review A2.
+    - name: cleanup
+      expression: "(request.userInfo.username in ['system:serviceaccount:kube-system:namespace-controller', 'system:serviceaccount:kube-system:generic-garbage-collector'] && variables.terminating) || (request.userInfo.username == '<KRO_USERNAME>' && has(variables.old.metadata.labels) && 'kro.run/owned' in variables.old.metadata.labels && variables.old.metadata.labels['kro.run/owned'] == 'true')"
+    # An ALLOW policy with rules only opens access; removing it can only narrow access. Everything else (the
+    # namespace-wide allow-nothing baseline, DENY, CUSTOM and AUDIT policies) protects the baseline.
+    - name: removalNarrows
+      expression: "has(variables.old.spec) && has(variables.old.spec.rules) && size(variables.old.spec.rules) > 0 && (!has(variables.old.spec.action) || variables.old.spec.action == 'ALLOW')"
+    - name: oldAllowWithRules
+      expression: "request.operation == 'UPDATE' && has(oldObject.spec) && has(oldObject.spec.rules) && size(oldObject.spec.rules) > 0 && (!has(oldObject.spec.action) || oldObject.spec.action == 'ALLOW')"
+    - name: allow
+      expression: "!variables.deleting && has(object.spec) && has(object.spec.rules) && (!has(object.spec.action) || object.spec.action == 'ALLOW')"
+    - name: agentNamespace
+      expression: "has(namespaceObject.metadata.labels) && 'uk8s.io/secure-agent' in namespaceObject.metadata.labels && namespaceObject.metadata.labels['uk8s.io/secure-agent'] == 'true'"
+    # The one recorded exception: the JWKS endpoint is fetched by the agentgateway controller, which is outside the mesh,
+    # so its rule names no source; it may only allow GET /jwks.json (evidence/mesh-tls.md).
+    - name: jwksException
+      expression: "request.namespace == 'uk8s-platform-gateway' && object.metadata.name == 'uk8s-jwks-allow-keys' && has(object.spec.selector) && has(object.spec.selector.matchLabels) && object.spec.selector.matchLabels == {'app.kubernetes.io/name': 'uk8s-platform-jwks'} && object.spec.rules.all(r, !has(r.from) && has(r.to) && r.to.all(t, has(t.operation) && has(t.operation.methods) && t.operation.methods == ['GET'] && has(t.operation.paths) && t.operation.paths == ['/jwks.json']))"
+    # The second recorded exception: the lab skill image is pulled by Substrate's atelet (ate-system, outside the mesh),
+    # so its rule names no source; exactly one rule, GET and HEAD under /v2/ of the one repository
+    # (scripts/kro/lab/uk8s-skills-source.yaml, evidence/team-complete.md).
+    - name: skillsException
+      expression: "request.namespace == 'uk8s-platform-skills' && object.metadata.name == 'uk8s-skills-allow-pull' && has(object.spec.selector) && has(object.spec.selector.matchLabels) && object.spec.selector.matchLabels == {'app.kubernetes.io/name': 'uk8s-skills-registry'} && size(object.spec.rules) == 1 && object.spec.rules.all(r, !has(r.from) && !has(r.when) && has(r.to) && size(r.to) == 1 && r.to.all(t, has(t.operation) && !has(t.operation.hosts) && !has(t.operation.notHosts) && !has(t.operation.ports) && !has(t.operation.notPorts) && !has(t.operation.notMethods) && !has(t.operation.notPaths) && has(t.operation.methods) && t.operation.methods == ['GET', 'HEAD'] && has(t.operation.paths) && t.operation.paths == ['/v2/', '/v2/uk8s-skills/*']))"
+  validations:
+    - expression: "!variables.deleting || variables.cleanup || variables.removalNarrows"
+      message: "uk8s-mesh-authorization: the baseline mesh policies (allow-nothing, DENY, CUSTOM, AUDIT) in a uk8s namespace or the mesh root may be deleted only by kro (an object it generated) or the namespace-controller and garbage collector while the namespace terminates (MSH-002)"
+    # Second review A2: an update may not loosen a protected policy (the allow-nothing baseline, DENY, CUSTOM, AUDIT):
+    # its spec stays exactly as it is unless kro reconciles an object it generated. ALLOW policies with rules are
+    # checked as new objects by the rules below.
+    - expression: "request.operation != 'UPDATE' || variables.oldAllowWithRules || object.spec == oldObject.spec || (request.userInfo.username == '<KRO_USERNAME>' && has(variables.old.metadata.labels) && 'kro.run/owned' in variables.old.metadata.labels && variables.old.metadata.labels['kro.run/owned'] == 'true')"
+      message: "uk8s-mesh-authorization: a protected mesh policy (allow-nothing, DENY, CUSTOM, AUDIT) may not be changed in place; only kro may reconcile one it generated (MSH-002)"
+    # Second review A2: ALLOW destinations and operations. A negated operation (notPorts, notPaths, notMethods,
+    # notHosts) allows everything except a list, and a bare '*' path or host allows everything; both are refused, ports
+    # must be numbers, and a 'when' condition may not be negated.
+    - expression: "!variables.allow || object.spec.rules.all(r, (!has(r.to) || r.to.all(t, !has(t.operation) || (!has(t.operation.notPorts) && !has(t.operation.notPaths) && !has(t.operation.notMethods) && !has(t.operation.notHosts) && (!has(t.operation.ports) || t.operation.ports.all(p, p.matches('^[0-9]{1,5}$'))) && (!has(t.operation.paths) || t.operation.paths.all(p, p != '*' && p != '/*')) && (!has(t.operation.hosts) || t.operation.hosts.all(h, h != '*'))))) && (!has(r.when) || r.when.all(w, !has(w.notValues))))"
+      message: "uk8s-mesh-authorization: an ALLOW rule may not use negated operations (notPorts, notPaths, notMethods, notHosts), a bare '*' path or host, a non-numeric port or a negated condition (MSH-003)"
+    - expression: "variables.deleting || object.metadata.name != 'uk8s-allow-nothing' || !has(object.spec) || (!has(object.spec.selector) && !has(object.spec.targetRef) && !has(object.spec.targetRefs) && !has(object.spec.rules) && !has(object.spec.provider) && (!has(object.spec.action) || object.spec.action == 'ALLOW'))"
+      message: "uk8s-mesh-authorization: the baseline uk8s-allow-nothing policy must stay namespace-wide with no rules (MSH-002)"
+    - expression: "!variables.allow || request.namespace != 'istio-system'"
+      message: "uk8s-mesh-authorization: an ALLOW policy in the mesh root namespace istio-system would apply to every meshed workload and is refused"
+    - expression: "!variables.allow || object.spec.rules.all(r, !has(r.from) || r.from.all(f, !has(f.source) || ((!has(f.source.principals) || f.source.principals.all(p, !p.contains('*'))) && (!has(f.source.namespaces) || f.source.namespaces.all(n, !n.contains('*'))) && (!has(f.source.requestPrincipals) || f.source.requestPrincipals.all(p, !p.contains('*'))))))"
+      message: "uk8s-mesh-authorization: an ALLOW rule may not use a wildcard principal, namespace or request principal (MSH rules, MS-06)"
+    - expression: "!variables.allow || variables.jwksException || variables.skillsException || object.spec.rules.all(r, has(r.from) && size(r.from) > 0 && r.from.all(f, has(f.source) && has(f.source.principals) && size(f.source.principals) > 0 && f.source.principals.all(p, p.matches('^[a-z0-9.-]+/ns/[a-z0-9-]+/sa/[a-z0-9-]+$')) && !has(f.source.namespaces) && !has(f.source.notPrincipals) && !has(f.source.notNamespaces) && !has(f.source.ipBlocks) && !has(f.source.notIpBlocks) && !has(f.source.remoteIpBlocks) && !has(f.source.notRemoteIpBlocks)))"
+      message: "uk8s-mesh-authorization: every ALLOW rule must name its sources by exact workload principals <trust-domain>/ns/<namespace>/sa/<account> (MSH-003); a namespace-only, negated, IP-based or missing source allows too many callers"
+    - expression: "!variables.allow || !variables.agentNamespace || object.spec.rules.all(r, has(r.from) && r.from.all(f, has(f.source) && !has(f.source.namespaces) && has(f.source.principals) && f.source.principals.all(p, p == '<GATEWAY_PRINCIPAL>')))"
+      message: "uk8s-mesh-authorization: in an agent namespace an ALLOW rule may admit only the platform gateway's identity"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-mesh-authorization
+  labels:
+    app.kubernetes.io/name: uk8s-mesh-authorization
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-mesh-authorization
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-mesh-peer-authentication
+  labels:
+    app.kubernetes.io/name: uk8s-mesh-peer-authentication
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["security.istio.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["peerauthentications"]
+  matchConditions:
+    - name: uk8s-namespace-or-mesh-root
+      expression: request.namespace.startsWith('uk8s-') || request.namespace == 'istio-system'
+  variables:
+    - name: deleting
+      expression: request.operation == 'DELETE'
+    - name: terminating
+      expression: "has(namespaceObject.metadata.deletionTimestamp)"
+    - name: cleanup
+      expression: "(request.userInfo.username in ['system:serviceaccount:kube-system:namespace-controller', 'system:serviceaccount:kube-system:generic-garbage-collector'] && variables.terminating) || (request.userInfo.username == '<KRO_USERNAME>' && has(oldObject.metadata.labels) && 'kro.run/owned' in oldObject.metadata.labels && oldObject.metadata.labels['kro.run/owned'] == 'true')"
+    - name: mode
+      expression: "!variables.deleting && has(object.spec) && has(object.spec.mtls) && has(object.spec.mtls.mode) ? object.spec.mtls.mode : 'UNSET'"
+    - name: scoped
+      expression: "!variables.deleting && has(object.spec) && has(object.spec.selector)"
+    # The one recorded exception: port 8080 of the JWKS endpoint is PERMISSIVE for the agentgateway controller, which is
+    # outside the mesh (evidence/mesh-tls.md). Exactly this name, namespace, selector and port.
+    - name: jwksPortException
+      expression: "request.namespace == 'uk8s-platform-gateway' && object.metadata.name == 'uk8s-jwks-controller-fetch' && variables.scoped && has(object.spec.selector.matchLabels) && object.spec.selector.matchLabels == {'app.kubernetes.io/name': 'uk8s-platform-jwks'} && object.spec.portLevelMtls.size() == 1 && '8080' in object.spec.portLevelMtls && object.spec.portLevelMtls['8080'].mode == 'PERMISSIVE'"
+    # The second recorded exception: port 5000 of the lab skill image source is PERMISSIVE for Substrate's atelet, which
+    # pulls the image and is outside the mesh. Exactly this name, namespace, selector and port.
+    - name: skillsPortException
+      expression: "request.namespace == 'uk8s-platform-skills' && object.metadata.name == 'uk8s-skills-atelet-pull' && variables.scoped && has(object.spec.selector.matchLabels) && object.spec.selector.matchLabels == {'app.kubernetes.io/name': 'uk8s-skills-registry'} && object.spec.portLevelMtls.size() == 1 && '5000' in object.spec.portLevelMtls && object.spec.portLevelMtls['5000'].mode == 'PERMISSIVE'"
+  validations:
+    # Removing a workload-scoped policy falls back to the namespace-wide STRICT one; removing the namespace-wide one
+    # (or the mesh-root one) would fall back to Istio's PERMISSIVE default.
+    - expression: "!variables.deleting || variables.cleanup || (has(oldObject.spec) && has(oldObject.spec.selector))"
+      message: "uk8s-mesh-peer-authentication: a namespace-wide PeerAuthentication in a uk8s namespace or the mesh root may be deleted only by kro (an object it generated) or the namespace-controller and garbage collector while the namespace terminates (MSH-001)"
+    - expression: "variables.deleting || variables.mode == 'STRICT' || (variables.scoped && variables.mode == 'UNSET')"
+      message: "uk8s-mesh-peer-authentication: mTLS must be STRICT (a namespace-wide policy must say STRICT; a workload policy may only inherit it); PERMISSIVE and DISABLE are refused (MSH-001)"
+    - expression: "variables.deleting || !has(object.spec) || !has(object.spec.portLevelMtls) || variables.jwksPortException || variables.skillsPortException || object.spec.portLevelMtls.all(port, has(object.spec.portLevelMtls[port].mode) == false || object.spec.portLevelMtls[port].mode in ['STRICT', 'UNSET'])"
+      message: "uk8s-mesh-peer-authentication: a port-level PERMISSIVE or DISABLE exception is refused (only the recorded JWKS controller port and skill source port are allowed)"
+    - expression: "variables.deleting || object.metadata.name != 'uk8s-default' || (!variables.scoped && variables.mode == 'STRICT')"
+      message: "uk8s-mesh-peer-authentication: the baseline uk8s-default policy must stay namespace-wide and STRICT (MSH-001)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-mesh-peer-authentication
+  labels:
+    app.kubernetes.io/name: uk8s-mesh-peer-authentication
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-mesh-peer-authentication
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+# Every uk8s-* namespace must be created (and kept) with the mesh and Pod Security labels the bindings and istiod select
+# on, so no uk8s-* namespace can escape them by omitting a label (review finding, GLM and Kimi). Only kro (the
+# SecureAgent RGD) may make a uk8s-* namespace an agent namespace or give it privileged Pod Security enforcement:
+# otherwise anyone who can label a namespace could widen the worker exception to any namespace.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-agent-namespace-guard
+  labels:
+    app.kubernetes.io/name: uk8s-agent-namespace-guard
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  matchConditions:
+    - name: uk8s-namespace
+      expression: object.metadata.name.startsWith('uk8s-')
+  variables:
+    - name: newLabels
+      expression: "has(object.metadata.labels) ? object.metadata.labels : {}"
+    - name: oldLabels
+      expression: "oldObject != null && has(oldObject.metadata.labels) ? oldObject.metadata.labels : {}"
+    - name: keys
+      expression: "['uk8s.io/secure-agent', 'pod-security.kubernetes.io/enforce']"
+    - name: changed
+      expression: "variables.keys.exists(k, (k in variables.newLabels) != (k in variables.oldLabels) || (k in variables.newLabels && variables.newLabels[k] != variables.oldLabels[k]))"
+    - name: widens
+      expression: "('uk8s.io/secure-agent' in variables.newLabels && variables.newLabels['uk8s.io/secure-agent'] == 'true') || ('pod-security.kubernetes.io/enforce' in variables.newLabels && variables.newLabels['pod-security.kubernetes.io/enforce'] != 'restricted')"
+  validations:
+    - expression: "'uk8s.io/mesh' in variables.newLabels && variables.newLabels['uk8s.io/mesh'] == 'enabled' && 'pod-security.kubernetes.io/warn' in variables.newLabels && variables.newLabels['pod-security.kubernetes.io/warn'] == 'restricted' && 'pod-security.kubernetes.io/audit' in variables.newLabels && variables.newLabels['pod-security.kubernetes.io/audit'] == 'restricted'"
+      message: "uk8s-agent-namespace-guard: every uk8s-* namespace must carry uk8s.io/mesh=enabled and pod-security.kubernetes.io/warn=restricted and audit=restricted; a namespace without them is refused (fail closed)"
+    - expression: "!variables.changed || !variables.widens || request.userInfo.username == '<KRO_USERNAME>'"
+      message: "uk8s-agent-namespace-guard: only kro (a SecureAgent instance) may label a uk8s namespace uk8s.io/secure-agent=true or relax its Pod Security enforcement"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-agent-namespace-guard
+  labels:
+    app.kubernetes.io/name: uk8s-agent-namespace-guard
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-agent-namespace-guard
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]
+---
+# Second review (Kimi 2): pods/exec, pods/attach and pods/portforward in an agent namespace would give a shell in, or a
+# tunnel to, the privileged worker (root, SYS_ADMIN, hostPath /var/lib/ate). Refused for every identity, cluster
+# admins included, unless the requester is in the break-glass group <BREAK_GLASS_GROUP> (a policy parameter rendered by
+# scripts/admission/up.sh from the BREAK_GLASS_GROUP setting; impersonate it with kubectl --as-group to use it). One
+# read-only exception: exec into the istio-proxy sidecar of exactly "pilot-agent request GET stats" (the mesh data-plane
+# check, scripts/replica/mesh-check.sh, and the attack runner read Envoy counters this way).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-agent-pod-connect
+  labels:
+    app.kubernetes.io/name: uk8s-agent-pod-connect
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CONNECT"]
+        resources: ["pods/exec", "pods/attach", "pods/portforward"]
+  matchConditions:
+    - name: uk8s-namespace
+      expression: request.namespace.startsWith('uk8s-')
+  variables:
+    - name: breakGlass
+      expression: "has(request.userInfo.groups) && '<BREAK_GLASS_GROUP>' in request.userInfo.groups"
+    - name: proxyStats
+      expression: "request.subResource == 'exec' && has(object.container) && object.container == 'istio-proxy' && has(object.command) && object.command == ['pilot-agent', 'request', 'GET', 'stats'] && !(has(object.stdin) && object.stdin) && !(has(object.tty) && object.tty)"
+  validations:
+    - expression: "variables.breakGlass || variables.proxyStats"
+      message: "uk8s-agent-pod-connect: exec, attach and port-forward into a pod in an agent namespace are refused for everyone except the break-glass group (the only exception is the read-only sidecar stats read pilot-agent request GET stats)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-agent-pod-connect
+  labels:
+    app.kubernetes.io/name: uk8s-agent-pod-connect
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  policyName: uk8s-agent-pod-connect
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: uk8s.io/secure-agent
+          operator: In
+          values: ["true"]
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [default, kagent, ate-system, agentgateway-system, podcertificate-controller-system, local-path-storage, kube-system, kube-public, kube-node-lease]

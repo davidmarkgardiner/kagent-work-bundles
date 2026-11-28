@@ -1,0 +1,67 @@
+# Grant-matrix enforcement at admission (Sol 1, scan-fixes 2026-11-28): a SecureAgent (or ClassicSecureAgent) is
+# admitted on CREATE and UPDATE only when its owner team, owner contact, every caller subject and every server/tool
+# grant are exactly in the reviewed grant matrix (examples/grant-matrix.json). The matrix reaches the API server as
+# the ConfigMap uk8s-platform-policy/uk8s-grant-matrix, built by tools/kro/grant_matrix.py (CEL cannot parse JSON,
+# so the matrix is flattened into <agent>.team, <agent>.owner, <agent>.callers, <agent>.server.<server> and
+# <agent>.namespace.<server> keys, plus default.namespace). RT-01 (2026-11-28): each grant's server namespace
+# (spec.tools[].namespace, or the platform tool namespace when absent) must be the matrix server_namespace, so a grant
+# cannot point its backend at a same-named Service in another namespace.
+# Fail closed: failurePolicy Fail, and parameterNotFoundAction Deny refuses every SecureAgent write while the
+# ConfigMap is missing. No wildcard: the CRD pattern already refuses "*" in a tool name and this policy refuses any
+# tool or caller not listed by exact name. An agent not in the matrix, a server with no key and an extra tool are
+# all refused. Who may change the ConfigMap is RBAC (VAPs cannot protect their own parameters well): in the lab only
+# cluster-admin writes uk8s-platform-policy; production restricts it to the GitOps service account
+# (docs/PRODUCTION-READINESS.md). Applied by scripts/kro/install.sh before the RGDs; proof: evidence/scan-fixes.md.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: uk8s-grant-matrix
+  labels:
+    app.kubernetes.io/name: uk8s-grant-matrix
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["kro.run"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secureagents", "classicsecureagents"]
+  variables:
+    - name: agent
+      expression: "object.metadata.name"
+    - name: matrix
+      expression: "has(params.data) ? params.data : {}"
+  validations:
+    - expression: "(variables.agent + '.team') in variables.matrix"
+      messageExpression: "'uk8s-grant-matrix: ' + variables.agent + ' is not in the reviewed grant matrix (examples/grant-matrix.json); a grant reviewer adds it first'"
+    - expression: "!((variables.agent + '.team') in variables.matrix) || object.spec.team == variables.matrix[variables.agent + '.team']"
+      message: "uk8s-grant-matrix: spec.team is not the owner team the grant matrix binds to this agent"
+    - expression: "!((variables.agent + '.team') in variables.matrix) || ((variables.agent + '.owner') in variables.matrix && has(object.spec.ownerContact) && object.spec.ownerContact == variables.matrix[variables.agent + '.owner'])"
+      message: "uk8s-grant-matrix: spec.ownerContact is not the owner contact the grant matrix records for this agent"
+    - expression: "!((variables.agent + '.team') in variables.matrix) || ((variables.agent + '.callers') in variables.matrix && object.spec.callers.all(c, c in variables.matrix[variables.agent + '.callers'].split(',')))"
+      message: "uk8s-grant-matrix: a caller subject is not in the grant matrix for this agent (no wildcard, exact subjects only)"
+    - expression: "!((variables.agent + '.team') in variables.matrix) || !has(object.spec.tools) || object.spec.tools.all(g, (variables.agent + '.server.' + g.server) in variables.matrix)"
+      message: "uk8s-grant-matrix: a tool server is not granted to this agent in the grant matrix"
+    - expression: "!((variables.agent + '.team') in variables.matrix) || !has(object.spec.tools) || object.spec.tools.all(g, !((variables.agent + '.server.' + g.server) in variables.matrix) || g.tools.all(t, !t.contains('*') && t in variables.matrix[variables.agent + '.server.' + g.server].split(',')))"
+      message: "uk8s-grant-matrix: a granted tool is not in the grant matrix for this agent and server (no wildcard, exact names only)"
+    - expression: "!((variables.agent + '.team') in variables.matrix) || !has(object.spec.tools) || object.spec.tools.all(g, (variables.agent + '.namespace.' + g.server) in variables.matrix && ((has(g.namespace) && g.namespace == variables.matrix[variables.agent + '.namespace.' + g.server]) || (!has(g.namespace) && 'default.namespace' in variables.matrix && variables.matrix['default.namespace'] == variables.matrix[variables.agent + '.namespace.' + g.server])))"
+      message: "uk8s-grant-matrix: a tool server's namespace is not the server_namespace the grant matrix records for this agent and server (RT-01)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: uk8s-grant-matrix
+  labels:
+    app.kubernetes.io/name: uk8s-grant-matrix
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  policyName: uk8s-grant-matrix
+  validationActions: ["Deny"]
+  paramRef:
+    name: uk8s-grant-matrix
+    namespace: uk8s-platform-policy
+    parameterNotFoundAction: Deny

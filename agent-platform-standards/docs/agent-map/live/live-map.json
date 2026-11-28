@@ -1,0 +1,935 @@
+{
+  "agents": [
+    {
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-assay-evaluator",
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "tools": [
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resources"
+          ]
+        }
+      ],
+      "kind": "Agent",
+      "kroInstance": "SecureAgent uk8s-assay-evaluator",
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-assay-evaluator-model",
+        "namespace": "uk8s-assay-evaluator"
+      },
+      "name": "uk8s-assay-evaluator-agent",
+      "namespace": "uk8s-assay-evaluator",
+      "ready": "True",
+      "template": null
+    },
+    {
+      "grants": [],
+      "kind": "Agent",
+      "kroInstance": "SecureAgent uk8s-guard-findings",
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-guard-findings-model",
+        "namespace": "uk8s-guard-findings"
+      },
+      "name": "uk8s-guard-findings-agent",
+      "namespace": "uk8s-guard-findings",
+      "ready": "True",
+      "template": null
+    },
+    {
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-lookout-review",
+          "server": "uk8s-gitlab-review-mcp",
+          "tools": [
+            "lookout_get_file",
+            "lookout_get_mr",
+            "lookout_get_mr_diff",
+            "lookout_get_review_state",
+            "lookout_list_tree",
+            "lookout_post_note",
+            "lookout_search"
+          ]
+        }
+      ],
+      "kind": "Agent",
+      "kroInstance": "SecureAgent uk8s-lookout-review",
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-lookout-review-model",
+        "namespace": "uk8s-lookout-review"
+      },
+      "name": "uk8s-lookout-review-agent",
+      "namespace": "uk8s-lookout-review",
+      "ready": "True",
+      "template": null
+    },
+    {
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-overseer-health/uk8s-k8s-reader-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-overseer-health",
+          "server": "uk8s-k8s-reader-mcp",
+          "tools": [
+            "k8s_describe_resource",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        },
+        {
+          "audiences": [
+            "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-overseer-health",
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "tools": [
+            "k8s_describe_resource",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        }
+      ],
+      "kind": "Agent",
+      "kroInstance": "SecureAgent uk8s-overseer-health",
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-overseer-health-model",
+        "namespace": "uk8s-overseer-health"
+      },
+      "name": "uk8s-overseer-health-agent",
+      "namespace": "uk8s-overseer-health",
+      "ready": "True",
+      "template": null
+    },
+    {
+      "grants": [],
+      "kind": "Agent",
+      "kroInstance": "SecureAgent uk8s-platform-hello",
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-platform-hello-model",
+        "namespace": "uk8s-platform-hello"
+      },
+      "name": "uk8s-platform-hello-agent",
+      "namespace": "uk8s-platform-hello",
+      "ready": "True",
+      "template": null
+    },
+    {
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-sentinel-investigator/uk8s-k8s-reader-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-sentinel-investigator",
+          "server": "uk8s-k8s-reader-mcp",
+          "tools": [
+            "k8s_describe_resource",
+            "k8s_get_cluster_configuration",
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        },
+        {
+          "audiences": [
+            "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+          ],
+          "found": true,
+          "namespace": "uk8s-sentinel-investigator",
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "tools": [
+            "k8s_describe_resource",
+            "k8s_get_cluster_configuration",
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        }
+      ],
+      "kind": "Agent",
+      "kroInstance": "SecureAgent uk8s-sentinel-investigator",
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-sentinel-investigator-model",
+        "namespace": "uk8s-sentinel-investigator"
+      },
+      "name": "uk8s-sentinel-investigator-agent",
+      "namespace": "uk8s-sentinel-investigator",
+      "ready": "True",
+      "template": null
+    },
+    {
+      "grants": [
+        {
+          "audiences": [
+            "<TOOL_ROUTE_AUDIENCE>"
+          ],
+          "found": true,
+          "namespace": "uk8s-support-triage",
+          "server": "uk8s-support-tickets-mcp",
+          "tools": [
+            "get_ticket"
+          ]
+        }
+      ],
+      "kind": "Agent",
+      "kroInstance": null,
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-support-triage-model",
+        "namespace": "uk8s-support-triage"
+      },
+      "name": "uk8s-support-scratch-agent",
+      "namespace": "uk8s-support-triage",
+      "ready": "False",
+      "template": null
+    },
+    {
+      "grants": [
+        {
+          "audiences": [
+            "<TOOL_ROUTE_AUDIENCE>"
+          ],
+          "found": true,
+          "namespace": "uk8s-support-triage",
+          "server": "uk8s-support-tickets-mcp",
+          "tools": [
+            "add_ticket_note",
+            "close_ticket",
+            "get_ticket"
+          ]
+        }
+      ],
+      "kind": "Agent",
+      "kroInstance": null,
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "found": true,
+        "name": "uk8s-support-triage-model",
+        "namespace": "uk8s-support-triage"
+      },
+      "name": "uk8s-support-triage-agent",
+      "namespace": "uk8s-support-triage",
+      "ready": "True",
+      "template": null
+    }
+  ],
+  "collectedAt": "2026-11-27T00:00:00Z",
+  "comparison": {
+    "agents": [
+      {
+        "differences": [],
+        "key": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-guard-findings/uk8s-guard-findings-agent",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-lookout-review/uk8s-lookout-review-agent",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-overseer-health/uk8s-overseer-health-agent",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-platform-hello/uk8s-platform-hello-agent",
+        "status": "match"
+      },
+      {
+        "differences": [
+          "agent declared, not found live"
+        ],
+        "key": "uk8s-release-notes/uk8s-release-notes-agent",
+        "status": "missing"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent",
+        "status": "match"
+      },
+      {
+        "differences": [
+          "agent found live, not declared"
+        ],
+        "key": "uk8s-support-triage/uk8s-support-scratch-agent",
+        "status": "extra"
+      },
+      {
+        "differences": [
+          "grant on uk8s-support-triage/uk8s-support-tickets-mcp, tool: close_ticket live, not declared"
+        ],
+        "key": "uk8s-support-triage/uk8s-support-triage-agent",
+        "status": "drifted"
+      },
+      {
+        "differences": [
+          "agent declared, not found live"
+        ],
+        "key": "uk8s-warden-completion/uk8s-warden-completion-agent",
+        "status": "missing"
+      }
+    ],
+    "summary": {
+      "drifted": 3,
+      "extra": 1,
+      "match": 12,
+      "missing": 4
+    },
+    "toolServers": [
+      {
+        "differences": [],
+        "key": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-lookout-review/uk8s-gitlab-review-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-overseer-health/uk8s-k8s-reader-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [
+          "tool: list_merged_changes declared, not discovered live"
+        ],
+        "key": "uk8s-release-notes/uk8s-release-changes-mcp",
+        "status": "drifted"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [
+          "tool: k8s_delete_resource discovered live, not declared"
+        ],
+        "key": "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+        "status": "drifted"
+      },
+      {
+        "differences": [],
+        "key": "uk8s-support-triage/uk8s-support-tickets-mcp",
+        "status": "match"
+      },
+      {
+        "differences": [
+          "tool server declared, not found live"
+        ],
+        "key": "uk8s-warden-completion/uk8s-k8s-reader-mcp",
+        "status": "missing"
+      },
+      {
+        "differences": [
+          "tool server declared, not found live"
+        ],
+        "key": "uk8s-warden-completion/uk8s-kubernetes-readonly-mcp",
+        "status": "missing"
+      }
+    ]
+  },
+  "liveModeTested": false,
+  "policies": [
+    {
+      "audiences": [
+        "<TOOL_ROUTE_AUDIENCE>"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-support-tickets-jwt",
+      "namespace": "<GATEWAY_NAMESPACE>",
+      "targets": [
+        "HTTPRoute uk8s-support-tickets-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-assay-evaluator",
+      "targets": []
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-nothing",
+      "namespace": "uk8s-assay-evaluator",
+      "targets": []
+    },
+    {
+      "audiences": [
+        "api://uk8s-assay-evaluator-agent"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-assay-evaluator-agent-auth",
+      "namespace": "uk8s-assay-evaluator",
+      "targets": [
+        "HTTPRoute uk8s-assay-evaluator-agent-route"
+      ]
+    },
+    {
+      "audiences": [
+        "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-kubernetes-readonly-mcp-auth",
+      "namespace": "uk8s-assay-evaluator",
+      "targets": [
+        "HTTPRoute uk8s-kubernetes-readonly-mcp-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-kubernetes-readonly-mcp-tools",
+      "namespace": "uk8s-assay-evaluator",
+      "targets": [
+        "AgentgatewayBackend uk8s-kubernetes-readonly-mcp"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-guard-findings",
+      "targets": []
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-nothing",
+      "namespace": "uk8s-guard-findings",
+      "targets": []
+    },
+    {
+      "audiences": [
+        "api://uk8s-guard-findings-agent"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-guard-findings-agent-auth",
+      "namespace": "uk8s-guard-findings",
+      "targets": [
+        "HTTPRoute uk8s-guard-findings-agent-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-lookout-review",
+      "targets": []
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-nothing",
+      "namespace": "uk8s-lookout-review",
+      "targets": []
+    },
+    {
+      "audiences": [
+        "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-gitlab-review-mcp-auth",
+      "namespace": "uk8s-lookout-review",
+      "targets": [
+        "HTTPRoute uk8s-gitlab-review-mcp-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-gitlab-review-mcp-tools",
+      "namespace": "uk8s-lookout-review",
+      "targets": [
+        "AgentgatewayBackend uk8s-gitlab-review-mcp"
+      ]
+    },
+    {
+      "audiences": [
+        "api://uk8s-lookout-review-agent"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-lookout-review-agent-auth",
+      "namespace": "uk8s-lookout-review",
+      "targets": [
+        "HTTPRoute uk8s-lookout-review-agent-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-overseer-health",
+      "targets": []
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-nothing",
+      "namespace": "uk8s-overseer-health",
+      "targets": []
+    },
+    {
+      "audiences": [
+        "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-kubernetes-readonly-mcp-auth",
+      "namespace": "uk8s-overseer-health",
+      "targets": [
+        "HTTPRoute uk8s-kubernetes-readonly-mcp-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-kubernetes-readonly-mcp-tools",
+      "namespace": "uk8s-overseer-health",
+      "targets": [
+        "AgentgatewayBackend uk8s-kubernetes-readonly-mcp"
+      ]
+    },
+    {
+      "audiences": [
+        "api://uk8s-overseer-health-agent"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-overseer-health-agent-auth",
+      "namespace": "uk8s-overseer-health",
+      "targets": [
+        "HTTPRoute uk8s-overseer-health-agent-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-platform-hello",
+      "targets": []
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "targets": []
+    },
+    {
+      "audiences": [
+        "api://uk8s-platform-hello-agent"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-platform-hello-agent-auth",
+      "namespace": "uk8s-platform-hello",
+      "targets": [
+        "HTTPRoute uk8s-platform-hello-agent-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-sentinel-investigator",
+      "targets": []
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-nothing",
+      "namespace": "uk8s-sentinel-investigator",
+      "targets": []
+    },
+    {
+      "audiences": [
+        "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-kubernetes-readonly-mcp-auth",
+      "namespace": "uk8s-sentinel-investigator",
+      "targets": [
+        "HTTPRoute uk8s-kubernetes-readonly-mcp-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-kubernetes-readonly-mcp-tools",
+      "namespace": "uk8s-sentinel-investigator",
+      "targets": [
+        "AgentgatewayBackend uk8s-kubernetes-readonly-mcp"
+      ]
+    },
+    {
+      "audiences": [
+        "api://uk8s-sentinel-investigator-agent"
+      ],
+      "kind": "AgentgatewayPolicy",
+      "name": "uk8s-sentinel-investigator-agent-auth",
+      "namespace": "uk8s-sentinel-investigator",
+      "targets": [
+        "HTTPRoute uk8s-sentinel-investigator-agent-route"
+      ]
+    },
+    {
+      "audiences": [],
+      "kind": "AuthorizationPolicy",
+      "name": "uk8s-allow-gateway",
+      "namespace": "uk8s-support-triage",
+      "targets": []
+    }
+  ],
+  "resources": {
+    "agentTemplates": {
+      "count": 1,
+      "resource": "agenttemplates.api.kagent.dev",
+      "served": true
+    },
+    "agents": {
+      "count": 8,
+      "resource": "agents.api.kagent.dev",
+      "served": true
+    },
+    "authorizationPolicies": {
+      "count": 13,
+      "resource": "authorizationpolicies.security.istio.io",
+      "served": true
+    },
+    "gatewayPolicies": {
+      "count": 15,
+      "resource": "agentgatewaypolicies.agentgateway.dev",
+      "served": true
+    },
+    "modelConfigs": {
+      "count": 8,
+      "resource": "modelconfigs.api.kagent.dev",
+      "served": true
+    },
+    "requestAuthentications": {
+      "count": 0,
+      "resource": "requestauthentications.security.istio.io",
+      "served": false
+    },
+    "routes": {
+      "count": 12,
+      "resource": "httproutes.gateway.networking.k8s.io",
+      "served": true
+    },
+    "sandboxAgents": {
+      "count": 0,
+      "resource": "sandboxagents.api.kagent.dev",
+      "served": false
+    },
+    "toolServers": {
+      "count": 8,
+      "resource": "remotemcpservers.api.kagent.dev",
+      "served": true
+    }
+  },
+  "routes": [
+    {
+      "backends": [
+        "AgentgatewayBackend <GATEWAY_NAMESPACE>/uk8s-model-backend"
+      ],
+      "name": "uk8s-model-route",
+      "namespace": "<GATEWAY_NAMESPACE>",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/uk8s-agent-gateway"
+      ]
+    },
+    {
+      "backends": [
+        "Service uk8s-support-triage/uk8s-support-tickets"
+      ],
+      "name": "uk8s-support-tickets-route",
+      "namespace": "<GATEWAY_NAMESPACE>",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/uk8s-agent-gateway"
+      ]
+    },
+    {
+      "backends": [
+        "Service <KAGENT_NAMESPACE>/<KAGENT_CONTROLLER_SERVICE>"
+      ],
+      "name": "uk8s-assay-evaluator-agent-route",
+      "namespace": "uk8s-assay-evaluator",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "AgentgatewayBackend uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp-route",
+      "namespace": "uk8s-assay-evaluator",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "Service <KAGENT_NAMESPACE>/<KAGENT_CONTROLLER_SERVICE>"
+      ],
+      "name": "uk8s-guard-findings-agent-route",
+      "namespace": "uk8s-guard-findings",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "AgentgatewayBackend uk8s-lookout-review/uk8s-gitlab-review-mcp"
+      ],
+      "name": "uk8s-gitlab-review-mcp-route",
+      "namespace": "uk8s-lookout-review",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "Service <KAGENT_NAMESPACE>/<KAGENT_CONTROLLER_SERVICE>"
+      ],
+      "name": "uk8s-lookout-review-agent-route",
+      "namespace": "uk8s-lookout-review",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "AgentgatewayBackend uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp-route",
+      "namespace": "uk8s-overseer-health",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "Service <KAGENT_NAMESPACE>/<KAGENT_CONTROLLER_SERVICE>"
+      ],
+      "name": "uk8s-overseer-health-agent-route",
+      "namespace": "uk8s-overseer-health",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "Service <KAGENT_NAMESPACE>/<KAGENT_CONTROLLER_SERVICE>"
+      ],
+      "name": "uk8s-platform-hello-agent-route",
+      "namespace": "uk8s-platform-hello",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "AgentgatewayBackend uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp-route",
+      "namespace": "uk8s-sentinel-investigator",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    },
+    {
+      "backends": [
+        "Service <KAGENT_NAMESPACE>/<KAGENT_CONTROLLER_SERVICE>"
+      ],
+      "name": "uk8s-sentinel-investigator-agent-route",
+      "namespace": "uk8s-sentinel-investigator",
+      "parents": [
+        "<GATEWAY_NAMESPACE>/<GATEWAY_NAME>"
+      ]
+    }
+  ],
+  "schema": "agent-live-map/v1",
+  "toolServers": [
+    {
+      "audiences": [
+        "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+      ],
+      "discoveredTools": [
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resources"
+      ],
+      "kroInstance": "SecureAgent uk8s-assay-evaluator",
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-assay-evaluator",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+      ],
+      "discoveredTools": [
+        "lookout_get_file",
+        "lookout_get_mr",
+        "lookout_get_mr_diff",
+        "lookout_get_review_state",
+        "lookout_list_tree",
+        "lookout_post_note",
+        "lookout_search"
+      ],
+      "kroInstance": "SecureAgent uk8s-lookout-review",
+      "name": "uk8s-gitlab-review-mcp",
+      "namespace": "uk8s-lookout-review",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "uk8s-overseer-health/uk8s-k8s-reader-mcp"
+      ],
+      "discoveredTools": [
+        "k8s_describe_resource",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "kroInstance": "SecureAgent uk8s-overseer-health",
+      "name": "uk8s-k8s-reader-mcp",
+      "namespace": "uk8s-overseer-health",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+      ],
+      "discoveredTools": [
+        "k8s_describe_resource",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "kroInstance": "SecureAgent uk8s-overseer-health",
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-overseer-health",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "<TOOL_ROUTE_AUDIENCE>"
+      ],
+      "discoveredTools": [
+        "get_change"
+      ],
+      "kroInstance": null,
+      "name": "uk8s-release-changes-mcp",
+      "namespace": "uk8s-release-notes",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "uk8s-sentinel-investigator/uk8s-k8s-reader-mcp"
+      ],
+      "discoveredTools": [
+        "k8s_describe_resource",
+        "k8s_get_cluster_configuration",
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "kroInstance": "SecureAgent uk8s-sentinel-investigator",
+      "name": "uk8s-k8s-reader-mcp",
+      "namespace": "uk8s-sentinel-investigator",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+      ],
+      "discoveredTools": [
+        "k8s_delete_resource",
+        "k8s_describe_resource",
+        "k8s_get_cluster_configuration",
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "kroInstance": "SecureAgent uk8s-sentinel-investigator",
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-sentinel-investigator",
+      "ready": "True"
+    },
+    {
+      "audiences": [
+        "<TOOL_ROUTE_AUDIENCE>"
+      ],
+      "discoveredTools": [
+        "add_ticket_note",
+        "close_ticket",
+        "get_ticket"
+      ],
+      "kroInstance": null,
+      "name": "uk8s-support-tickets-mcp",
+      "namespace": "uk8s-support-triage",
+      "ready": "True"
+    }
+  ]
+}

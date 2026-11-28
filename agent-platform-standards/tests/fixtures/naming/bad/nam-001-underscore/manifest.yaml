@@ -1,0 +1,7 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: grafana_observability_mcp
+  namespace: uk8s-observability-agents
+spec:
+  url: <MCP_URL>

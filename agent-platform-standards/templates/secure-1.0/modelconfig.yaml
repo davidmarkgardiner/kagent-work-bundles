@@ -1,0 +1,17 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: uk8s-readiness-modern-model
+  namespace: uk8s-readiness-modern
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-modern-model
+    app.kubernetes.io/part-of: uk8s-readiness-modern
+spec:
+  provider: OpenAI
+  model: <MODEL_NAME>
+  openAI:
+    baseUrl: <MODEL_GATEWAY_URL>
+  actorJwt:
+    audiences:
+      - <MODEL_ROUTE_AUDIENCE>
+    expirationSeconds: 900

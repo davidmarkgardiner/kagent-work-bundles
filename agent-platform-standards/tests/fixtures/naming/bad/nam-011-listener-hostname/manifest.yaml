@@ -1,0 +1,10 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: uk8s-agent-gateway
+  namespace: uk8s-observability-agents
+spec:
+  gatewayClassName: <GATEWAY_CLASS>
+  listeners:
+    - name: https
+      hostname: "*.<GATEWAY_DNS_SUFFIX>"

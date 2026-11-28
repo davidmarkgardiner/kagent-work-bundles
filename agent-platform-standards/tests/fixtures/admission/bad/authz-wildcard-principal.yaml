@@ -1,0 +1,15 @@
+# An ALLOW rule for any mesh identity.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-wildcard-principal
+  namespace: uk8s-observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-otel-collector
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["*"]

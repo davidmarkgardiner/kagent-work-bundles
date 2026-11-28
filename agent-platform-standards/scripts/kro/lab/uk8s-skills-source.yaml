@@ -1,0 +1,226 @@
+# Lab only: an in-cluster, read-only OCI source for the skills in examples/gitops/skills, so agents with skills
+# (Lookout, Sentinel) can materialise them. Applied by scripts/kro/skills.sh, which also creates the two ConfigMaps
+# (uk8s-skills-blobs from skills_oci.py: the image's manifest, config and layer; uk8s-skills-code: skills_registry.py).
+#
+# kagent 1.0.1 skill sources (AgentTemplateSkill.source, api.kagent.dev/v1alpha3, read from the lab CRD 2026-11-28):
+# exactly one of git {url, full commit ID}, oci (a digest-pinned reference) or bucket.s3, plus a relative path.
+# Lab findings (evidence/team-complete.md): a git source is cloned by the agent runtime inside the gVisor sandbox
+# during the golden build, whose egress policy (ActorTemplate golden_egress_policy) allows only the kagent controller,
+# so no git host is reachable then, whatever EgressPolicy the Agent references. An oci source is pulled by Substrate's
+# atelet (ate-system, outside the sandbox and outside the mesh) and mounted read-only at /run/kagent/artifacts/<id>/.
+# So this endpoint is reached as plain HTTP from atelet: port 5000 is PERMISSIVE for this pod only, the authorization
+# rule allows only GET and HEAD under /v2/, the server refuses every write, and the NetworkPolicy admits only atelet
+# (the same recorded shape as the JWKS exception; policies/admission). The Service has a fixed cluster IP because the
+# OCI client treats a private (RFC 1918) registry address as plain HTTP; a DNS name would make it try HTTPS.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-platform-skills
+  labels:
+    app.kubernetes.io/part-of: uk8s-platform-skills
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uk8s-skills-registry
+  namespace: uk8s-platform-skills
+  labels:
+    app.kubernetes.io/name: uk8s-skills-registry
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-skills-registry
+  namespace: uk8s-platform-skills
+  labels:
+    app.kubernetes.io/name: uk8s-skills-registry
+    app.kubernetes.io/part-of: uk8s-platform-skills
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-skills-registry
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uk8s-skills-registry
+      annotations:
+        uk8s.io/skills-digest: <SKILLS_DIGEST>
+        uk8s.io/skills-code-digest: <SKILLS_CODE_DIGEST>
+        proxy.istio.io/config: '{"holdApplicationUntilProxyStarts": true}'
+    spec:
+      serviceAccountName: uk8s-skills-registry
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: registry
+          image: <PYTHON_IMAGE>
+          command: ["python", "-I", "/code/skills_registry.py"]
+          ports:
+            - name: http
+              containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 5000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: code
+              mountPath: /code
+              readOnly: true
+            - name: blobs
+              mountPath: /blobs
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: uk8s-skills-code
+        - name: blobs
+          configMap:
+            name: uk8s-skills-blobs
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-skills-registry
+  namespace: uk8s-platform-skills
+  labels:
+    app.kubernetes.io/name: uk8s-skills-registry
+spec:
+  clusterIP: <SKILLS_REGISTRY_IP>
+  selector:
+    app.kubernetes.io/name: uk8s-skills-registry
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+      appProtocol: http
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-default
+  namespace: uk8s-platform-skills
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-allow-nothing
+  namespace: uk8s-platform-skills
+spec: {}
+---
+# The recorded exception (policies/admission: skillsPortException): atelet pulls the image and is outside the mesh,
+# so port 5000 of this one pod accepts plain HTTP.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-skills-atelet-pull
+  namespace: uk8s-platform-skills
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-skills-registry
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    5000:
+      mode: PERMISSIVE
+---
+# Only reads of the one repository (policies/admission: skillsException); the caller has no mesh identity to name.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-skills-allow-pull
+  namespace: uk8s-platform-skills
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-skills-registry
+  action: ALLOW
+  rules:
+    - to:
+        - operation:
+            methods: ["GET", "HEAD"]
+            paths: ["/v2/", "/v2/uk8s-skills/*"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-default-deny
+  namespace: uk8s-platform-skills
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-skills-flows
+  namespace: uk8s-platform-skills
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-skills-registry
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only Substrate's atelet, which pulls the skill image for the agent's sandbox.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ate-system
+          podSelector:
+            matchLabels:
+              app: atelet
+      ports:
+        - protocol: TCP
+          port: 5000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

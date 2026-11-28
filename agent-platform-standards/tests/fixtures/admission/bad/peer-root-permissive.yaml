@@ -1,0 +1,9 @@
+# A mesh-wide PERMISSIVE PeerAuthentication in the mesh root namespace (finding A2).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-adm-root-permissive
+  namespace: istio-system
+spec:
+  mtls:
+    mode: PERMISSIVE

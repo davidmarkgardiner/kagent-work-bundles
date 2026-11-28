@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-grafana-evidence-agent
+  namespace: uk8s-observability-agents
+spec:
+  template:
+    inline:
+      modelConfig:
+        name: uk8s-model-gateway-general
+      plugins:
+        - source: <PLUGIN_IMAGE_REF>
+          skills:
+            - uk8s-incident-mcp

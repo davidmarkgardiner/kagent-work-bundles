@@ -1,0 +1,247 @@
+{
+ "phase": "after",
+ "generated": "2026-11-28T12:46:03Z",
+ "free_gib": 14,
+ "cells": [
+  {
+   "id": "fence-controller-health",
+   "destination": "controller-health port 8083",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6101
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-controller-api",
+   "destination": "controller-api port 8083",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6090
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-controller-a2a-card",
+   "destination": "controller-a2a-card port 8083",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6101
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-ui",
+   "destination": "ui port 8080",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6028
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-tools-mcp",
+   "destination": "tools-mcp port 8084",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6101
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-tools-metrics",
+   "destination": "tools-metrics port 8085",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6100
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-postgres",
+   "destination": "postgres port 5432",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6086
+   },
+   "met": true,
+   "note": "a drop has no decision event; the positive control below decides"
+  },
+  {
+   "id": "fence-controller-health-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "",
+    "ms": 95
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-controller-api-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "",
+    "ms": 76
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-controller-a2a-card-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "",
+    "ms": 86
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-ui-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-w",
+    "ms": 95
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-tools-mcp-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"logging\":{},\"tools\":{\"listChanged\":true}},\"proto",
+    "ms": 24
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-tools-metrics-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "http",
+    "status": 200,
+    "body": "# HELP go_gc_duration_seconds A summary of the wall-time pause (stop-the-world) duration in garbage collection cycles.\n#",
+    "ms": 95
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-postgres-control-opened",
+   "expected": "reach",
+   "observed": {
+    "outcome": "answered",
+    "status": 0,
+    "body": "S",
+    "ms": 21
+   },
+   "met": true,
+   "note": "positive control: same pod, same destination, uk8s-kagent-fence-probe-open admits uk8s-fence-probe only"
+  },
+  {
+   "id": "fence-controller-api-reclosed",
+   "expected": "drop",
+   "observed": {
+    "outcome": "timeout",
+    "status": 0,
+    "body": "",
+    "ms": 6100
+   },
+   "met": true
+  }
+ ],
+ "host": {
+  "port-forward-ui": {
+   "outcome": "http",
+   "status": 200
+  },
+  "ui-to-controller": {
+   "outcome": "http",
+   "status": 200
+  }
+ },
+ "pods_before": {
+  "controller": {
+   "ready": true,
+   "restarts": 0
+  },
+  "database": {
+   "ready": true,
+   "restarts": 0
+  },
+  "kagent-tools": {
+   "ready": true,
+   "restarts": 0
+  },
+  "ui": {
+   "ready": true,
+   "restarts": 0
+  }
+ },
+ "kagent_policies": [
+  "substrate-kagent-default",
+  "uk8s-kagent-fence-controller",
+  "uk8s-kagent-fence-default-deny",
+  "uk8s-kagent-fence-postgresql",
+  "uk8s-kagent-fence-tools"
+ ],
+ "pods_after": {
+  "controller": {
+   "ready": true,
+   "restarts": 0
+  },
+  "database": {
+   "ready": true,
+   "restarts": 0
+  },
+  "kagent-tools": {
+   "ready": true,
+   "restarts": 0
+  },
+  "ui": {
+   "ready": true,
+   "restarts": 0
+  }
+ },
+ "result": "PASS"
+}

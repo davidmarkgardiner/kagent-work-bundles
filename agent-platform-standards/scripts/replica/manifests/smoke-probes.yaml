@@ -1,0 +1,105 @@
+# Short-lived probe pods for smoke.sh: one outside the mesh, one in it. Both
+# try to call uk8s-hello directly, around the gateway. smoke.sh deletes them.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-probe-plain
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-probe-plain
+    app.kubernetes.io/part-of: uk8s-replica
+    uk8s-replica/role: probe
+    sidecar.istio.io/inject: "false"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "3600"]
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-probe-mesh
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-probe-mesh
+    app.kubernetes.io/part-of: uk8s-replica
+    uk8s-replica/role: probe
+    sidecar.istio.io/inject: "true"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "3600"]
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-probe-egress
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-probe-egress
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  podSelector:
+    matchLabels:
+      uk8s-replica/role: probe
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

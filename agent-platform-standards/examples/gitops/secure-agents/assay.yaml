@@ -1,0 +1,25 @@
+# Owner request: Assay tests an agent before it ships with seeded-fault cases
+# Installs through rgd/uk8s-secure-agent.yaml; render offline with tools/kro/render.py.
+apiVersion: kro.run/v1alpha1
+kind: SecureAgent
+metadata:
+  name: uk8s-assay-evaluator
+  labels:
+    app.kubernetes.io/part-of: uk8s-kro  # ownership: scripts/kro/down.sh removes only labelled instances
+spec:
+  team: assay
+  purpose: evaluator
+  description: Runs seeded-fault cases against an agent before it ships and reports the evidence.
+  ownerContact: assay-maintainers@<EMAIL_DOMAIN>
+  systemPrompt: |
+    You diagnose one seeded fault in the namespace named in the request.
+    Read the cluster state with your tools, then report what you observed. Never change anything.
+  model: general
+  tools:
+    - server: uk8s-kubernetes-readonly-mcp
+      tools:
+        - k8s_get_resources
+        - k8s_get_events
+        - k8s_get_pod_logs
+  callers:
+    - system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner

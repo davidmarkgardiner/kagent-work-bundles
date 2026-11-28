@@ -1,0 +1,642 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-support-tickets-jwt",
+        "namespace": "<GATEWAY_NAMESPACE>"
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-support-tickets-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "<TOOL_ROUTE_AUDIENCE>"
+                ],
+                "jwks": {
+                  "remote": {
+                    "jwksPath": "<JWKS_PATH>"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-auth",
+        "namespace": "uk8s-assay-evaluator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-auth",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-kubernetes-readonly-mcp-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<AGENT_JWT_ISSUER>",
+                "audiences": [
+                  "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<AGENT_JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-tools",
+        "namespace": "uk8s-assay-evaluator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-tools",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "agentgateway.dev",
+            "kind": "AgentgatewayBackend",
+            "name": "uk8s-kubernetes-readonly-mcp"
+          }
+        ],
+        "backend": {
+          "mcp": {
+            "authorization": {
+              "action": "Allow",
+              "policy": {
+                "matchExpressions": [
+                  "jwt.sub == \"<AGENT_SUBJECT_PREFIX>uk8s-assay-evaluator/uk8s-assay-evaluator-agent\" && mcp.tool.name in [\"k8s_get_resources\",\"k8s_get_events\",\"k8s_get_pod_logs\"]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-assay-evaluator-agent-auth",
+        "namespace": "uk8s-assay-evaluator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-assay-evaluator-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-assay-evaluator-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-assay-evaluator-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner\"]"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-platform-hello-agent-auth",
+        "namespace": "uk8s-platform-hello",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-platform-hello-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-platform-hello",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-platform-hello"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-platform-hello-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-platform-hello-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke\"]"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-gitlab-review-mcp-auth",
+        "namespace": "uk8s-lookout-review",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-gitlab-review-mcp-auth",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-gitlab-review-mcp-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<AGENT_JWT_ISSUER>",
+                "audiences": [
+                  "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<AGENT_JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-gitlab-review-mcp-tools",
+        "namespace": "uk8s-lookout-review",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-gitlab-review-mcp-tools",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "agentgateway.dev",
+            "kind": "AgentgatewayBackend",
+            "name": "uk8s-gitlab-review-mcp"
+          }
+        ],
+        "backend": {
+          "mcp": {
+            "authorization": {
+              "action": "Allow",
+              "policy": {
+                "matchExpressions": [
+                  "jwt.sub == \"<AGENT_SUBJECT_PREFIX>uk8s-lookout-review/uk8s-lookout-review-agent\" && mcp.tool.name in [\"lookout_get_mr\",\"lookout_get_mr_diff\",\"lookout_get_review_state\",\"lookout_get_file\",\"lookout_list_tree\",\"lookout_search\",\"lookout_post_note\"]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-lookout-review-agent-auth",
+        "namespace": "uk8s-lookout-review",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-lookout-review-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-lookout-review-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-lookout-review-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job\"]"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-auth",
+        "namespace": "uk8s-sentinel-investigator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-auth",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-kubernetes-readonly-mcp-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<AGENT_JWT_ISSUER>",
+                "audiences": [
+                  "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<AGENT_JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-tools",
+        "namespace": "uk8s-sentinel-investigator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-tools",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "agentgateway.dev",
+            "kind": "AgentgatewayBackend",
+            "name": "uk8s-kubernetes-readonly-mcp"
+          }
+        ],
+        "backend": {
+          "mcp": {
+            "authorization": {
+              "action": "Allow",
+              "policy": {
+                "matchExpressions": [
+                  "jwt.sub == \"<AGENT_SUBJECT_PREFIX>uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent\" && mcp.tool.name in [\"k8s_get_resources\",\"k8s_describe_resource\",\"k8s_get_events\",\"k8s_get_pod_logs\",\"k8s_get_resource_yaml\",\"k8s_get_cluster_configuration\"]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-sentinel-investigator-agent-auth",
+        "namespace": "uk8s-sentinel-investigator",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-sentinel-investigator-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-sentinel-investigator-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-sentinel-investigator-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector\"]"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-auth",
+        "namespace": "uk8s-overseer-health",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-auth",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-kubernetes-readonly-mcp-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<AGENT_JWT_ISSUER>",
+                "audiences": [
+                  "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<AGENT_JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-tools",
+        "namespace": "uk8s-overseer-health",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-tools",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "agentgateway.dev",
+            "kind": "AgentgatewayBackend",
+            "name": "uk8s-kubernetes-readonly-mcp"
+          }
+        ],
+        "backend": {
+          "mcp": {
+            "authorization": {
+              "action": "Allow",
+              "policy": {
+                "matchExpressions": [
+                  "jwt.sub == \"<AGENT_SUBJECT_PREFIX>uk8s-overseer-health/uk8s-overseer-health-agent\" && mcp.tool.name in [\"k8s_get_resources\",\"k8s_get_events\",\"k8s_get_pod_logs\"]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-overseer-health-agent-auth",
+        "namespace": "uk8s-overseer-health",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-overseer-health-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-overseer-health-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-overseer-health-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner\"]"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-guard-findings-agent-auth",
+        "namespace": "uk8s-guard-findings",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-guard-findings-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-guard-findings",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-guard-findings"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-guard-findings-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-guard-findings-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke\"]"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

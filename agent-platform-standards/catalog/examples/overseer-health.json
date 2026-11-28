@@ -1,0 +1,16 @@
+{
+  "apiVersion": "kro.run/v1alpha1",
+  "kind": "SecureAgent",
+  "metadata": {"name": "uk8s-overseer-health"},
+  "spec": {
+    "team": "overseer",
+    "purpose": "health",
+    "description": "Summarize health signals for the operator.",
+    "ownerContact": "overseer-maintainers@<EMAIL_DOMAIN>",
+    "purposeText": "Identify the namespace resources relevant to the operator's health question, use the granted read-only tools, and provide a concise summary.",
+    "modelConfig": "general",
+    "skills": ["uk8s-cluster-health-triage"],
+    "tools": [{"entry": "kubernetes-readonly", "tools": ["k8s_get_resources"]}],
+    "callers": ["system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake"]
+  }
+}

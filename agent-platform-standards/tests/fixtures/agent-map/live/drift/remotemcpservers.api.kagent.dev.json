@@ -1,0 +1,449 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-release-changes-mcp",
+        "namespace": "uk8s-release-notes"
+      },
+      "spec": {
+        "protocol": "STREAMABLE_HTTP",
+        "url": "<TOOL_GATEWAY_URL>",
+        "actorJwt": {
+          "audiences": [
+            "<TOOL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "get_change",
+            "description": "Reads one change."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-support-tickets-mcp",
+        "namespace": "uk8s-support-triage"
+      },
+      "spec": {
+        "protocol": "STREAMABLE_HTTP",
+        "url": "<TOOL_GATEWAY_URL>",
+        "actorJwt": {
+          "audiences": [
+            "<TOOL_ROUTE_AUDIENCE>"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "add_ticket_note",
+            "description": "Adds a note."
+          },
+          {
+            "name": "close_ticket",
+            "description": "Closes a ticket."
+          },
+          {
+            "name": "get_ticket",
+            "description": "Reads a ticket."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp",
+        "namespace": "uk8s-assay-evaluator",
+        "annotations": {
+          "agent-map/tools": "k8s_get_resources,k8s_get_events,k8s_get_pod_logs"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp",
+          "app.kubernetes.io/part-of": "uk8s-assay-evaluator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-assay-evaluator"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-kubernetes-readonly-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "k8s_get_events",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_pod_logs",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_resources",
+            "description": "Discovered."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-gitlab-review-mcp",
+        "namespace": "uk8s-lookout-review",
+        "annotations": {
+          "agent-map/tools": "lookout_get_mr,lookout_get_mr_diff,lookout_get_review_state,lookout_get_file,lookout_list_tree,lookout_search,lookout_post_note"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-gitlab-review-mcp",
+          "app.kubernetes.io/part-of": "uk8s-lookout-review",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-lookout-review"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-gitlab-review-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-lookout-review/uk8s-gitlab-review-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "lookout_get_file",
+            "description": "Discovered."
+          },
+          {
+            "name": "lookout_get_mr",
+            "description": "Discovered."
+          },
+          {
+            "name": "lookout_get_mr_diff",
+            "description": "Discovered."
+          },
+          {
+            "name": "lookout_get_review_state",
+            "description": "Discovered."
+          },
+          {
+            "name": "lookout_list_tree",
+            "description": "Discovered."
+          },
+          {
+            "name": "lookout_post_note",
+            "description": "Discovered."
+          },
+          {
+            "name": "lookout_search",
+            "description": "Discovered."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp",
+        "namespace": "uk8s-sentinel-investigator",
+        "annotations": {
+          "agent-map/tools": "k8s_get_resources,k8s_describe_resource,k8s_get_events,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_cluster_configuration"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-kubernetes-readonly-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "k8s_delete_resource",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_describe_resource",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_cluster_configuration",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_events",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_pod_logs",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_resource_yaml",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_resources",
+            "description": "Discovered."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp",
+        "namespace": "uk8s-overseer-health",
+        "annotations": {
+          "agent-map/tools": "k8s_get_resources,k8s_describe_resource,k8s_get_pod_logs,k8s_get_resource_yaml"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-kubernetes-readonly-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-overseer-health/uk8s-kubernetes-readonly-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "k8s_get_resources",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_describe_resource",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_pod_logs",
+            "description": "Discovered."
+          },
+          {
+            "name": "k8s_get_resource_yaml",
+            "description": "Discovered."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-k8s-reader-mcp",
+        "namespace": "uk8s-sentinel-investigator",
+        "annotations": {
+          "agent-map/tools": "k8s_describe_resource,k8s_get_cluster_configuration,k8s_get_events,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-k8s-reader-mcp",
+          "app.kubernetes.io/part-of": "uk8s-sentinel-investigator",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-sentinel-investigator"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-k8s-reader-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-sentinel-investigator/uk8s-k8s-reader-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "k8s_describe_resource",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_cluster_configuration",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_events",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_pod_logs",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_resource_yaml",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_resources",
+            "description": "Reads."
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "RemoteMCPServer",
+      "metadata": {
+        "name": "uk8s-k8s-reader-mcp",
+        "namespace": "uk8s-overseer-health",
+        "annotations": {
+          "agent-map/tools": "k8s_describe_resource,k8s_get_pod_logs,k8s_get_resource_yaml,k8s_get_resources"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-k8s-reader-mcp",
+          "app.kubernetes.io/part-of": "uk8s-overseer-health",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-overseer-health"
+        }
+      },
+      "spec": {
+        "description": "Granted tools only, reached through this agent's gateway tool route.",
+        "protocol": "STREAMABLE_HTTP",
+        "url": "https://uk8s-k8s-reader-mcp.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-overseer-health/uk8s-k8s-reader-mcp",
+        "actorJwt": {
+          "audiences": [
+            "uk8s-overseer-health/uk8s-k8s-reader-mcp"
+          ],
+          "expirationSeconds": 900
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ],
+        "discoveredTools": [
+          {
+            "name": "k8s_describe_resource",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_pod_logs",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_resource_yaml",
+            "description": "Reads."
+          },
+          {
+            "name": "k8s_get_resources",
+            "description": "Reads."
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

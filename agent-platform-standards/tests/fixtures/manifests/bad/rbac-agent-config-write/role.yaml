@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: uk8s-support-triage-editor
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-editor
+    app.kubernetes.io/part-of: uk8s-support-triage
+rules:
+  - apiGroups:
+      - api.kagent.dev
+    resources:
+      - agenttemplates
+    verbs:
+      - patch

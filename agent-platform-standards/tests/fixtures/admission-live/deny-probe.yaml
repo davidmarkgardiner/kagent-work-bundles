@@ -1,0 +1,17 @@
+# A protected DENY policy that denies a principal which does not exist (harmless), so the live cases can show that an
+# update or delete loosening a DENY policy is refused (second review A2). Labelled kro.run/owned=true only so it can be
+# removed by impersonating kro; check.py never creates or removes it. Create once: kubectl create -f this file.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-deny-probe
+  namespace: uk8s-platform-tools
+  labels:
+    kro.run/owned: "true"
+    app.kubernetes.io/part-of: uk8s-admission
+spec:
+  action: DENY
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/uk8s-nowhere/sa/none"]

@@ -1,0 +1,15 @@
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: uk8s-support-triage-backend-tls
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-backend-tls
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  host: tickets.example.com
+  trafficPolicy:
+    tls:
+      mode: SIMPLE
+      caCertificates: /etc/ssl/certs/ca-certificates.crt
+      sni: tickets.example.com

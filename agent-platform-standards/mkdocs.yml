@@ -1,0 +1,50 @@
+# Docs site. Build it with: python3 tools/site/build_site.py (see tools/site/README.md).
+# There is no nav here: build_site.py writes build/mkdocs-site.yml, which inherits this file and adds the nav.
+site_name: Agent Platform Standards
+docs_dir: build/site-docs
+site_dir: build/site
+use_directory_urls: false
+strict: true
+
+theme:
+  name: material
+  font: false
+  # Light only (David, 28 Nov 2026: white background). A dark visitor setting no longer switches the site to dark.
+  palette:
+    scheme: default
+    primary: custom
+    accent: custom
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.highlight
+    - toc.follow
+
+extra_css:
+  - stylesheets/palette.css
+  - stylesheets/catalog.css
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+exclude_docs: |
+  !/templates/
+  /gitops/
+
+markdown_extensions:
+  - tables
+  - admonition
+  - attr_list
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.superfences

@@ -1,0 +1,25 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-grafana-evidence-agent
+  namespace: uk8s-observability-agents
+spec:
+  template:
+    inline:
+      modelConfig:
+        name: uk8s-model-gateway-general
+      skills:
+        - name: uk8s-grafana-incident-evidence
+          source: <SKILL_IMAGE_REF>
+      plugins:
+        - source: <PLUGIN_IMAGE_REF>
+          skills: [uk8s-grafana-alert-triage, "uk8s-grafana-log-search"]
+      tools:
+        - mcp:
+            server:
+              kind: RemoteMCPServer
+              name: uk8s-grafana-observability-mcp
+            tools:
+              - list_datasources
+              - query_loki_logs
+              - admin.tools.list

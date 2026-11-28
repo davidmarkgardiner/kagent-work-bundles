@@ -1,0 +1,16 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: uk8s-support-triage-gateway
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-gateway
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  backend:
+    mcp:
+      authorization:
+        action: Deny
+        policy:
+          matchExpressions:
+            - 'mcp.tool.name == "delete_ticket"'

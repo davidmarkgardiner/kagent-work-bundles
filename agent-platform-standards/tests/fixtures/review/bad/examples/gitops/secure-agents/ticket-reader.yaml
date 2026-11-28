@@ -1,0 +1,25 @@
+# Owner request the review gate must block: wrong name, wildcard and state-changing tools for a read-only purpose,
+# a wildcard audience (the audience is derived and may not be chosen), and a credential value in the prompt. Every value here is synthetic.
+apiVersion: kro.run/v1alpha1
+kind: SecureAgent
+metadata:
+  name: TicketReaderAgent
+spec:
+  team: support
+  purpose: ticketreader
+  description: Read-only helper that looks up the status of one support ticket.
+  ownerContact: support-maintainers@<EMAIL_DOMAIN>
+  systemPrompt: |
+    You look up one ticket and report its status.
+    api_key: <SYNTHETIC_CREDENTIAL>
+  model: general
+  tools:
+    - server: uk8s-support-tickets-mcp
+      tools:
+        - "*"
+        - get_ticket
+        - delete_ticket
+        - update_ticket
+  audience: "api://*"
+  callers:
+    - system:serviceaccount:uk8s-support-callers:uk8s-support-portal

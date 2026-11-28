@@ -1,0 +1,183 @@
+{
+  "at": "2026-11-28T10:07:36Z",
+  "context": "kind-kagent-lab",
+  "steps": {
+    "denylist": {
+      "after_enable": {
+        "attempts": 1,
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "200",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "32153dd862b133ec4913fe1bc3a968db"
+        },
+        "status": 200
+      },
+      "before": {
+        "attempts": 1,
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "200",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "e83d77de0573acc59054b24729847acb"
+        },
+        "status": 200
+      },
+      "disabled": {
+        "attempts": 1,
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "9b1490e79f114f2f9a26a98931d9096c"
+        },
+        "status": 403
+      },
+      "listed": [
+        "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke"
+      ],
+      "other_agent_while_disabled": {
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "200",
+          "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+          "trace.id": "a92dcbc6ecc8492aface44bc15b6767e"
+        },
+        "status": 200
+      },
+      "pass": true,
+      "subject": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke"
+    },
+    "egress": {
+      "pass": true,
+      "tool label set": {
+        "DNS (allowed control)": "resolved",
+        "internet (a public HTTPS site, port 443)": "error-OSError",
+        "kagent controller service (8083)": "timeout",
+        "kube-apiserver Service (port 443)": "timeout",
+        "metadata endpoint (link-local, port 80)": "timeout",
+        "observability pod IP (Grafana 3000)": "timeout"
+      },
+      "tool label set + uk8s.io/tool-egress=external": {
+        "DNS (allowed control)": "resolved",
+        "internet (a public HTTPS site, port 443)": "http",
+        "kagent controller service (8083)": "timeout",
+        "kube-apiserver Service (port 443)": "timeout",
+        "metadata endpoint (link-local, port 80)": "timeout",
+        "observability pod IP (Grafana 3000)": "timeout"
+      }
+    },
+    "failover": {
+      "before": true,
+      "calls_after_delete": "15/15 ok over 16 s",
+      "deleted_pod_suffix": "vjcv6",
+      "failures": [],
+      "pass": true,
+      "pdb": "1",
+      "ready_after": 2,
+      "ready_before": 2,
+      "tolerated_pinned_session_failures": 0
+    },
+    "logs": {
+      "access_lines": 55,
+      "fields_logged": [
+        "duration",
+        "endpoint",
+        "error",
+        "gateway",
+        "gen_ai.tool.name",
+        "http.host",
+        "http.method",
+        "http.path",
+        "http.status",
+        "http.version",
+        "jwt.sub",
+        "listener",
+        "mcp.method.name",
+        "mcp.resource.type",
+        "mcp.session.id",
+        "mcp.target",
+        "protocol",
+        "reason",
+        "route",
+        "span.id",
+        "src.addr",
+        "trace.id"
+      ],
+      "jwt_shaped_strings": 0,
+      "lines_with_trace_id": 55,
+      "minted_tokens_checked": 14,
+      "minted_tokens_found": 0,
+      "pass": true
+    },
+    "ratelimit": {
+      "first_429_decision": {
+        "authenticated": "yes",
+        "correlation": "trace id",
+        "error": "rate limit exceeded",
+        "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+        "http.status": "429",
+        "reason": "RateLimit",
+        "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+        "trace.id": "9f209f2f855726b8de28a80fce46ee9c"
+      },
+      "limit_rendered": "3",
+      "limit_restored": "120",
+      "pass": true,
+      "statuses": [
+        200,
+        200,
+        200,
+        429,
+        429,
+        429,
+        429,
+        429
+      ]
+    },
+    "replica-body": {
+      "2MiB": {
+        "decision": {
+          "authenticated": "yes",
+          "http.path": "/uk8s-hello/",
+          "http.status": "413",
+          "reason": "DirectResponse",
+          "route": "uk8s-agents/uk8s-hello-route",
+          "trace.id": "844b4daf16f605acc8543f1be10ad804"
+        },
+        "status": 413,
+        "trace": "844b4daf16f605acc8543f1be10ad804"
+      },
+      "pass": true,
+      "small": {
+        "decision": {
+          "authenticated": "yes",
+          "http.path": "/uk8s-hello/",
+          "http.status": "400",
+          "route": "uk8s-agents/uk8s-hello-route",
+          "trace.id": "da6c1b7c7fc35a80abfb03fb99f345ee"
+        },
+        "status": 400,
+        "trace": "da6c1b7c7fc35a80abfb03fb99f345ee"
+      }
+    },
+    "tokens": {
+      "actor_ttl_seconds": [
+        300
+      ],
+      "agent_namespaces": 7,
+      "lab_caller_default_ttl": 300
+    }
+  },
+  "failover_rerun_at": "2026-11-28T10:10:16Z"
+}

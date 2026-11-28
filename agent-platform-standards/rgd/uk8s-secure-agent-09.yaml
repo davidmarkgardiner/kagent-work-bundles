@@ -1,0 +1,449 @@
+# ClassicSecureAgent: one owner request becomes a secure kagent 0.9-style Deployment agent, no Substrate.
+# Rules: rules/kro.md. Guide: docs/KRO.md. Offline renderer: tools/kro/render.py.
+# <UPPER_SNAKE_CASE> values are platform settings that scripts/kro/install.sh fills in before applying.
+# kro v0.10.0 (https://github.com/kubernetes-sigs/kro/releases/tag/v0.10.0), checked 2026-11-27.
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: uk8s-secure-agent-classic
+  labels:
+    app.kubernetes.io/name: uk8s-secure-agent-classic
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: ClassicSecureAgent
+    scope: Cluster
+    metadata:
+      validation:
+        name: maxLength=38 pattern="^uk8s-[a-z][a-z0-9]*(-[a-z0-9]+)+$"
+    types:
+      ToolName: string | pattern="^[A-Za-z0-9_.-]{1,128}$" description="One MCP tool name, exactly as its server exposes it; no wildcard"
+      ToolGrant:
+        server: string | required=true maxLength=50 pattern="^uk8s-[a-z0-9]+(-[a-z0-9]+)*-mcp$" description="A platform tool server"
+        # RT-01 (2026-11-28): the namespace the tool server's Service lives in, named per grant so a real server outside
+        # the stub tool namespace (uk8s-tools-k8s/uk8s-k8s-reader-mcp) is granted through the SecureAgent itself. Optional
+        # and additive (kro v0.10.0 refuses breaking CRD changes); when absent the backend selects <TOOL_NAMESPACE>, the
+        # platform tool namespace every grant used before. Only tool namespaces match the pattern, so a grant can never
+        # select a Service in an agent's namespace, and policies/kro/uk8s-grant-matrix.yaml requires the namespace the
+        # reviewed grant matrix records for this agent and server (examples/grant-matrix.json server_namespace).
+        namespace: string | maxLength=63 pattern="^uk8s-([a-z0-9]+-)?tools(-[a-z0-9]+)*$" description="The tool server's namespace; default the platform tool namespace. Must equal the grant matrix server_namespace"
+        tools: '[]ToolName | required=true minItems=1 maxItems=50 listType=set description="The tools this agent may call on that server"'
+      Caller: string | pattern="^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,252}$" description="A JWT subject allowed to call this agent; no wildcard"
+    spec:
+      team: string | required=true immutable=true maxLength=12 pattern="^[a-z][a-z0-9]{1,11}$"
+      purpose: string | required=true immutable=true maxLength=20 pattern="^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      description: string | required=true minLength=1 maxLength=200
+      ownerContact: string | required=true minLength=3 maxLength=128 pattern="^[A-Za-z0-9][A-Za-z0-9._%+@<>-]{2,127}$"
+      systemPrompt: string | required=true minLength=1 maxLength=4096
+      model: string | required=true enum="general,reasoning"
+      tools: '[]ToolGrant | required=true maxItems=8 listType=map listMapKey=server description="The explicit tool grant list; [] grants no tools"'
+      # KRO-003: the route audience is not an owner choice. The RGD derives it as api://uk8s-<team>-<purpose>-agent and
+      # never reads this field; policies/kro/uk8s-secure-agent-identity.yaml requires metadata.name ==
+      # uk8s-<team>-<purpose> (so the API server's name uniqueness makes the audience unique: kro cannot see other
+      # instances, the API server can) and refuses any audience value other than the derived one. The field stays
+      # optional only because kro v0.10.0 refuses to remove a property from a live CRD ("breaking changes detected").
+      audience: 'string | maxLength=100 pattern="^api://uk8s-[a-z0-9]+(-[a-z0-9]+)*$" description="Deprecated and ignored, the route audience is always api://<metadata.name>-agent and admission refuses any other value"'
+      callers: '[]Caller | required=true minItems=1 maxItems=16 listType=set'
+      podSecurity: string | default="restricted" enum="restricted" description="Pod Security level; nothing else is accepted"
+    status:
+      namespace: ${agentNamespace.metadata.name}
+      agent: ${agent.metadata.name}
+      route: ${agentRoute.metadata.name}
+  resources:
+  - id: agentNamespace
+    template:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+          pod-security.kubernetes.io/enforce: ${schema.spec.podSecurity}
+          pod-security.kubernetes.io/audit: ${schema.spec.podSecurity}
+          pod-security.kubernetes.io/warn: ${schema.spec.podSecurity}
+          istio.io/rev: <ASM_REVISION>
+          # istiod discovers only namespaces with this label (scripts/replica/istiod-values.yaml).
+          uk8s.io/mesh: enabled
+  - id: serviceAccount
+    template:
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      automountServiceAccountToken: false
+  - id: modelConfig
+    template:
+      apiVersion: kagent.dev/v1alpha2
+      kind: ModelConfig
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-model
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-model
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        provider: OpenAI
+        model: ${schema.spec.model}
+        apiKeySecret: uk8s-${schema.spec.team}-${schema.spec.purpose}-model-gateway
+        apiKeySecretKey: authorization
+        openAI:
+          baseUrl: <MODEL_GATEWAY_URL>
+  - id: toolServers
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: kagent.dev/v1alpha2
+      kind: RemoteMCPServer
+      metadata:
+        name: ${grant.server}
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        annotations:
+          agent-map/tools: ${grant.tools.join(",")}
+        labels:
+          app.kubernetes.io/name: ${grant.server}
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        description: Granted tools only, reached through this agent's gateway tool route.
+        protocol: STREAMABLE_HTTP
+        url: https://uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+        headersFrom:
+          - name: Authorization
+            valueFrom:
+              kind: Secret
+              name: ${grant.server}-token
+              key: authorization
+  - id: agent
+    template:
+      apiVersion: kagent.dev/v1alpha2
+      kind: Agent
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        annotations:
+          uk8s/owner-contact: ${schema.spec.ownerContact}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        type: Declarative
+        declarative:
+          modelConfig: ${modelConfig.metadata.name}
+          systemMessage: ${schema.spec.systemPrompt}
+          deployment:
+            replicas: 1
+            serviceAccountName: ${serviceAccount.metadata.name}
+            podSecurityContext:
+              runAsNonRoot: true
+              seccompProfile:
+                type: RuntimeDefault
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+          tools: '${schema.spec.tools.map(g, {"type": "McpServer", "mcpServer": {"name": g.server, "kind": "RemoteMCPServer", "apiGroup": "kagent.dev", "toolNames": g.tools}})}'
+    readyWhen:
+      - '${agent.status.conditions.exists(c, c.type == "Accepted" && c.status == "True" && c.observedGeneration == agent.metadata.generation)}'
+      - '${agent.status.conditions.exists(c, c.type == "Ready" && c.status == "True" && c.observedGeneration == agent.metadata.generation)}'
+  - id: toolBackends
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayBackend
+      metadata:
+        name: ${grant.server}
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        mcp:
+          failureMode: FailClosed
+          targets:
+            - name: ${grant.server}
+              static:
+                host: '${grant.server + "." + (has(grant.namespace) ? grant.namespace : "<TOOL_NAMESPACE>") + ".svc.cluster.local"}'
+                port: 80
+                protocol: StreamableHTTP
+  - id: toolRoutes
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: ${grant.server}-route
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}-route
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        parentRefs:
+          - name: <GATEWAY_NAME>
+            namespace: <GATEWAY_NAMESPACE>
+        hostnames:
+          - uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /mcp/uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+            backendRefs:
+              - group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: ${grant.server}
+    readyWhen:
+      - '${each.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True") && p.conditions.exists(c, c.type == "ResolvedRefs" && c.status == "True"))}'
+  - id: toolAuth
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayPolicy
+      metadata:
+        name: ${grant.server}-auth
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}-auth
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        targetRefs:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+            name: ${grant.server}-route
+        traffic:
+          jwtAuthentication:
+            mode: Strict
+            providers:
+              - issuer: <AGENT_JWT_ISSUER>
+                audiences:
+                  - uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+                jwks:
+                  remote:
+                    url: <AGENT_JWKS_URL>
+    readyWhen:
+      - '${each.status.ancestors.exists(a, a.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}'
+  - id: toolAccess
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayPolicy
+      metadata:
+        name: ${grant.server}-tools
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}-tools
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        targetRefs:
+          - group: agentgateway.dev
+            kind: AgentgatewayBackend
+            name: ${grant.server}
+        backend:
+          mcp:
+            authorization:
+              action: Allow
+              policy:
+                matchExpressions:
+                  - 'jwt.sub == "<AGENT_SUBJECT_PREFIX>uk8s-${schema.spec.team}-${schema.spec.purpose}/uk8s-${schema.spec.team}-${schema.spec.purpose}-agent" && mcp.tool.name in ${json.marshal(grant.tools)}'
+    readyWhen:
+      - '${each.status.ancestors.exists(a, a.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}'
+  - id: agentRoute
+    template:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-route
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-route
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        parentRefs:
+          - name: <GATEWAY_NAME>
+            namespace: <GATEWAY_NAMESPACE>
+        hostnames:
+          - uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /agents/uk8s-${schema.spec.team}-${schema.spec.purpose}/uk8s-${schema.spec.team}-${schema.spec.purpose}-agent/
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path:
+                    type: ReplacePrefixMatch
+                    replacePrefixMatch: /api/a2a/uk8s-${schema.spec.team}-${schema.spec.purpose}/uk8s-${schema.spec.team}-${schema.spec.purpose}-agent/
+            backendRefs:
+              - name: <KAGENT_CONTROLLER_SERVICE>
+                namespace: <KAGENT_NAMESPACE>
+                port: 8083
+    readyWhen:
+      - '${agentRoute.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True") && p.conditions.exists(c, c.type == "ResolvedRefs" && c.status == "True"))}'
+  - id: agentAuth
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayPolicy
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-auth
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-auth
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        targetRefs:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+            name: ${agentRoute.metadata.name}
+        traffic:
+          jwtAuthentication:
+            mode: Strict
+            providers:
+              - issuer: <JWT_ISSUER>
+                audiences:
+                  - ${"api://uk8s-" + schema.spec.team + "-" + schema.spec.purpose + "-agent"}
+                jwks:
+                  remote:
+                    url: <JWKS_URL>
+          authorization:
+            action: Allow
+            policy:
+              matchExpressions:
+                - ${"jwt.sub in " + json.marshal(schema.spec.callers)}
+    readyWhen:
+      - '${agentAuth.status.ancestors.exists(a, a.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}'
+  - id: peerAuthentication
+    template:
+      apiVersion: security.istio.io/v1
+      kind: PeerAuthentication
+      metadata:
+        name: uk8s-default
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-default
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        mtls:
+          mode: STRICT
+  - id: allowNothing
+    template:
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata:
+        name: uk8s-allow-nothing
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-nothing
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec: {}
+  - id: allowGateway
+    template:
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata:
+        name: uk8s-allow-gateway
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-gateway
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        action: ALLOW
+        rules:
+          - from:
+              - source:
+                  principals:
+                    - <TRUST_DOMAIN>/ns/<GATEWAY_NAMESPACE>/sa/<GATEWAY_SERVICE_ACCOUNT>
+  - id: allowController
+    template:
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata:
+        name: uk8s-allow-controller
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-controller
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        selector:
+          matchLabels:
+            app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+        action: ALLOW
+        rules:
+          - from:
+              - source:
+                  principals:
+                    - <TRUST_DOMAIN>/ns/<KAGENT_NAMESPACE>/sa/<KAGENT_CONTROLLER_SERVICE_ACCOUNT>
+  - id: networkDeny
+    template:
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: uk8s-default-deny
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-default-deny
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        podSelector: {}
+        policyTypes:
+          - Ingress
+          - Egress
+  - id: networkAllow
+    template:
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: uk8s-allow-gateway-and-dns
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-gateway-and-dns
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        podSelector: {}
+        policyTypes:
+          - Ingress
+          - Egress
+        ingress:
+          - from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: <GATEWAY_POD_LABEL>
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: <KAGENT_NAMESPACE>
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: <CONTROLLER_POD_LABEL>
+        egress:
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: <GATEWAY_POD_LABEL>
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: kube-system
+                podSelector:
+                  matchLabels:
+                    k8s-app: kube-dns
+            ports:
+              - protocol: UDP
+                port: 53
+              - protocol: TCP
+                port: 53

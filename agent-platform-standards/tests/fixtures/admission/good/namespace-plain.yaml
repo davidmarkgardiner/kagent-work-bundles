@@ -1,0 +1,10 @@
+# A uk8s namespace with the required mesh and Pod Security labels and no agent label.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-adm-plain
+  labels:
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/enforce: restricted

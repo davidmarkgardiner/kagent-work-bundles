@@ -1,0 +1,33 @@
+{
+  "chromium": "Chromium 155.0.8059.84 Arch Linux",
+  "flags": [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--window-size=1280,900",
+    "--remote-debugging-pipe",
+    "--disable-background-networking",
+    "--no-proxy-server",
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
+  ],
+  "image_sha256": {
+    "dark": "633ec3f3610034c21fa3448e5e35398eb7d260a77910b5c457fc7457f66082a5",
+    "light": "633ec3f3610034c21fa3448e5e35398eb7d260a77910b5c457fc7457f66082a5"
+  },
+  "images": {
+    "dark": "site-dark.png",
+    "light": "site-light.png"
+  },
+  "mkdocs": "1.6.1",
+  "mkdocs_material": "9.8.2",
+  "palette_css_sha256": "2355c6ff8bae778f91edfce5c05e3281b105031075d0337d52d1af3a39a31474",
+  "scheme_flags": {
+    "dark": [
+      "--force-dark-mode"
+    ],
+    "light": []
+  },
+  "served_by": "python3 -m http.server on 127.0.0.1",
+  "window": "1280x900"
+}

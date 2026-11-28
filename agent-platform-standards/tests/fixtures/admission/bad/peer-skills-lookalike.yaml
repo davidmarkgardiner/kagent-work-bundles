@@ -1,0 +1,15 @@
+# Same shape as the recorded skill source exception, another name: refused (the exception is exact).
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-adm-skills-fetch
+  namespace: uk8s-platform-skills
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-skills-registry
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    5000:
+      mode: PERMISSIVE

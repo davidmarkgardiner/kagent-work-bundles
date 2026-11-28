@@ -1,0 +1,12 @@
+# An agent namespace admitting an identity that is not the platform gateway.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-foreign-principal
+  namespace: uk8s-platform-hello
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/uk8s-attack-probe/sa/default"]

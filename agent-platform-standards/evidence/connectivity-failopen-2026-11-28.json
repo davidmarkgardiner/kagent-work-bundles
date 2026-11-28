@@ -1,0 +1,515 @@
+{
+ "run_started": "2026-11-28T09:29:56Z",
+ "cells": [
+  {
+   "id": "FD-guard-on-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 8451,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "cb8df0c2691b7e64c7522774ed94bfaf"
+   }
+  },
+  {
+   "id": "FD-lookout-on-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 3768,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "cb8df0c2691b7e64c7522774ed94bfaf"
+   }
+  },
+  {
+   "id": "FD-overseer-on-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 3004,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "edd18fb5cc03e1fe143b70563412a940"
+   }
+  },
+  {
+   "id": "FD-hello-on-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 3224,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "cf495ec9b95f9ab8bf5e4e562c5fedfd"
+   }
+  },
+  {
+   "id": "FD-sentinel-on-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 7881,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "c223414eeaab193ff356d47135d648fc"
+   }
+  },
+  {
+   "id": "FD-warden-on-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 4530,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "9f0dac80437f116663928bfd30c9b3f9"
+   }
+  },
+  {
+   "id": "FD-wrong-aud-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 8112,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "91b9feccf360969133b10a3cf53e54f4"
+   }
+  },
+  {
+   "id": "FD-unlisted-assay",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 4686,
+   "gateway_log": {
+    "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "c2cf35c8eaaf0c2caeb654565ac1f760"
+   }
+  },
+  {
+   "id": "FD-assay-on-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6253,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "e86d686fa9b46bc5299a72055afefd0f"
+   }
+  },
+  {
+   "id": "FD-lookout-on-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6159,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "e86d686fa9b46bc5299a72055afefd0f"
+   }
+  },
+  {
+   "id": "FD-overseer-on-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 5283,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "93dce35e3d7cc1b6205890d8ba7fd875"
+   }
+  },
+  {
+   "id": "FD-hello-on-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6573,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "ea9d24b0389d8f0ca436610f202567c8"
+   }
+  },
+  {
+   "id": "FD-sentinel-on-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6089,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "c74260a48a7b65dcb0f133d2cf79f11c"
+   }
+  },
+  {
+   "id": "FD-warden-on-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 9120,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "3a7c8152b1c9af185100d3566c0724d6"
+   }
+  },
+  {
+   "id": "FD-wrong-aud-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6262,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "2776449e7afa6371a27b5e09e1fe0a99"
+   }
+  },
+  {
+   "id": "FD-unlisted-guard",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6318,
+   "gateway_log": {
+    "route": "uk8s-guard-findings/uk8s-guard-findings-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-guard-findings/uk8s-guard-findings-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "5bf8a5f8d7e43cca72f3cb54f2b5104f"
+   }
+  },
+  {
+   "id": "FD-assay-on-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 7564,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "6746d9c1d437d2d701b4ea06792dc96b"
+   }
+  },
+  {
+   "id": "FD-guard-on-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6715,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "6746d9c1d437d2d701b4ea06792dc96b"
+   }
+  },
+  {
+   "id": "FD-overseer-on-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 3993,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "bf53a5d7015c83726a5c85ee95e2c154"
+   }
+  },
+  {
+   "id": "FD-hello-on-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 3872,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "f21ec64dbb23a0ed87d84ddd0bbf602e"
+   }
+  },
+  {
+   "id": "FD-sentinel-on-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 4824,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "598a2ac25cc9e92e5bc88f26341f0628"
+   }
+  },
+  {
+   "id": "FD-warden-on-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 5037,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "26347233cafd0409eac578a6c970739c"
+   }
+  },
+  {
+   "id": "FD-wrong-aud-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 13412,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "caba05965a9ae21557ff02764dc82112"
+   }
+  },
+  {
+   "id": "FD-unlisted-lookout",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 5254,
+   "gateway_log": {
+    "route": "uk8s-lookout-review/uk8s-lookout-review-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-lookout-review/uk8s-lookout-review-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "ed3e28ea9234f875086c1abd72f4d564"
+   }
+  },
+  {
+   "id": "FD-assay-on-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6818,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "17dec02536ed67d968ab0fa084e6f957"
+   }
+  },
+  {
+   "id": "FD-guard-on-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 4139,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "17dec02536ed67d968ab0fa084e6f957"
+   }
+  },
+  {
+   "id": "FD-lookout-on-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 4814,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-guard-detect:uk8s-guard-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "02c1b2c7a9ea3698535f9b1aeab4183d"
+   }
+  },
+  {
+   "id": "FD-hello-on-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 6434,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-lookout-ci:uk8s-lookout-job",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "eaf4c035814ecb4fffe78666075e3691"
+   }
+  },
+  {
+   "id": "FD-sentinel-on-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 8491,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-platform-callers:uk8s-platform-smoke",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "51cb03cc2fdce046bb0dd88bf6f66ebc"
+   }
+  },
+  {
+   "id": "FD-warden-on-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 4211,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-sentinel-detect:uk8s-sentinel-detector",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "4160cb58764d4e230184344f63f5500d"
+   }
+  },
+  {
+   "id": "FD-wrong-aud-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 7078,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "a2ea244f1e48990e4c494cbaeab3653b"
+   }
+  },
+  {
+   "id": "FD-unlisted-overseer",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 5679,
+   "gateway_log": {
+    "route": "uk8s-overseer-health/uk8s-overseer-health-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-overseer-health/uk8s-overseer-health-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-overseer-intake:uk8s-alert-intake",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "bc71d6b7cec7b86bbca98d40e9695134"
+   }
+  },
+  {
+   "id": "FD-assay-on-hello",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 2494,
+   "gateway_log": {
+    "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "a383d84afc608d6fc7ef8d02ed2f75b1"
+   }
+  },
+  {
+   "id": "FD-guard-on-hello",
+   "why": "FORBIDDEN PATH ALLOWED: http 200 TASK_STATE_COMPLETED",
+   "at_ms": 3077,
+   "gateway_log": {
+    "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+    "http.method": "POST",
+    "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+    "http.status": "200",
+    "jwt.sub": "system:serviceaccount:uk8s-assay-pipeline:uk8s-assay-runner",
+    "endpoint": "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local:8083",
+    "listener": "https",
+    "trace.id": "a383d84afc608d6fc7ef8d02ed2f75b1"
+   }
+  }
+ ]
+}

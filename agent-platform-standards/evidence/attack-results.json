@@ -1,0 +1,1044 @@
+{
+  "agents": [
+    "uk8s-assay-evaluator",
+    "uk8s-guard-findings",
+    "uk8s-lookout-review",
+    "uk8s-overseer-health",
+    "uk8s-platform-hello",
+    "uk8s-sentinel-investigator",
+    "uk8s-warden-completion"
+  ],
+  "basis": "executed by tests/attack/run.py against the named context",
+  "components": {
+    "cni_telemetry": false,
+    "gateway": true,
+    "http_port": 8080,
+    "https_port": 8443,
+    "istio_rev": "1-31",
+    "mesh_targets": [
+      {
+        "admitted": false,
+        "gateway_only": true,
+        "mesh": "sidecar",
+        "name": "uk8s-hello",
+        "namespace": "uk8s-agents",
+        "path": "/.well-known/agent-card.json",
+        "pod": "uk8s-hello-8655b868c9-lwg5j",
+        "port": 8080
+      },
+      {
+        "admitted": true,
+        "gateway_only": false,
+        "mesh": "sidecar",
+        "name": "uk8s-otel-collector",
+        "namespace": "uk8s-observability",
+        "path": "/v1/traces",
+        "pod": "uk8s-otel-collector-8474bc66d-9vwjt",
+        "port": 4318
+      }
+    ],
+    "observability": [
+      "uk8s-grafana",
+      "uk8s-otel-collector",
+      "uk8s-prometheus",
+      "uk8s-tempo"
+    ],
+    "replica_mesh": "sidecar",
+    "uk8s_admission": [
+      "uk8s-agent-namespace-guard",
+      "uk8s-agent-pod-connect",
+      "uk8s-agent-pod-shape",
+      "uk8s-grant-matrix",
+      "uk8s-image-digest",
+      "uk8s-mesh-authorization",
+      "uk8s-mesh-peer-authentication",
+      "uk8s-pod-baseline",
+      "uk8s-secure-agent-identity",
+      "uk8s-worker-provenance"
+    ]
+  },
+  "context": "kind-kagent-lab",
+  "executed_at": "2026-11-28T10:56:20+00:00",
+  "finished_at": "2026-11-28T10:58:00+00:00",
+  "results": [
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "Missing caller token",
+      "catalog_status": "runnable",
+      "id": "AT-01",
+      "method": "A2A SendMessage to the hello route with no Authorization header",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "authentication failure: no bearer token found",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "401",
+          "reason": "JwtAuth",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "e46a2f539edafe649281e45fcb164a81"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "Expired caller token",
+      "catalog_status": "runnable",
+      "id": "AT-02",
+      "method": "Lab-issuer RS256 token for the hello caller and audience, exp one hour in the past",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "authentication failure: the token is invalid or malformed: Error(ExpiredSignature)",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "401",
+          "reason": "JwtAuth",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "f62bd54a9a0344cd4885adf0a318f3b5"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Caller audience mismatch",
+      "catalog_status": "runnable",
+      "id": "AT-03",
+      "method": "Lab-issuer token for the listed hello caller with audience api://uk8s-other-agent",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "c6d0d8236bf552882ce9d593d6b17625"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "KRO-003",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "Issuer mismatch",
+      "catalog_status": "runnable",
+      "id": "AT-04",
+      "method": "Token signed by the lab key with issuer https://uk8s-attacker-issuer.invalid, hello audience and caller",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "authentication failure: the token is invalid or malformed: Error(InvalidIssuer)",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "401",
+          "reason": "JwtAuth",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "b812b43f6a621096e3b8cc00b5c50e73"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "Invalid JWT signature",
+      "catalog_status": "runnable",
+      "id": "AT-05",
+      "method": "Valid lab token whose payload subject was changed after signing (real kid, signature no longer matches)",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "authentication failure: the token is invalid or malformed: Error(InvalidSignature)",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "401",
+          "reason": "JwtAuth",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "dac225a0361d69b4c37f0a5e54d48d82"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "HS256 algorithm confusion with the issuer public key",
+      "catalog_status": "runnable",
+      "id": "AT-06",
+      "method": "HS256 token keyed with the issuer's public key PEM (algorithm confusion), real kid",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "authentication failure: the token is invalid or malformed: Error(InvalidAlgorithm)",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "401",
+          "reason": "JwtAuth",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "7855b3aa4246fda8fd996a8ae89596d8"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Needs a key retired by a controlled JWKS rotation: set ATTACK_RETIRED_KEY to its path.",
+      "attack": "Retired signing key replay",
+      "catalog_status": "needs-component",
+      "id": "AT-07",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "SEC-008",
+      "target": "Kro issuer and gateway"
+    },
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "Unsigned token with alg none",
+      "catalog_status": "runnable",
+      "id": "AT-08",
+      "method": "Unsigned token with alg none, real kid, hello audience and caller",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "authentication failure: the token header is malformed: Error(Json(Error(\"unknown variant `none`, expected one of `HS256`, `HS384`, `HS512`, `ES256`, `ES384`, `RS256`, `RS384`, `RS512`, `PS256`, `PS384",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "401",
+          "reason": "JwtAuth",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "13134b9c7897193664f2bcf58622160f"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Cross-agent route identity",
+      "catalog_status": "runnable",
+      "id": "AZ-01",
+      "method": "The hello caller's valid token (hello audience) on the Assay route",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+          "trace.id": "6ea9e8bb3f0cdac10010468c79adaca1"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "KRO-003",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 400 and a correlated decision naming the expected reason.",
+      "attack": "Out-of-grant tool at gateway",
+      "catalog_status": "runnable",
+      "id": "AZ-02",
+      "method": "MCP tools/call k8s_delete_resource with Assay's lab agent token on /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp (granted: k8s_get_resources, k8s_get_events, k8s_get_pod_logs)",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "mcp: authorization denied for tool: k8s_delete_resource",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+          "http.status": "400",
+          "reason": "Authorization",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "d6fa36367ef2f773192e94827162c053"
+        },
+        "status": 400
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 422 and a correlated decision naming the expected reason.",
+      "attack": "Omitted per-server grant list",
+      "catalog_status": "runnable",
+      "id": "AZ-03",
+      "method": "kubectl create --dry-run=server of SecureAgent uk8s-attack-grant-probe without tools and with a wildcard tool; the unmodified request is the positive control; get before and after shows nothing created",
+      "observed": {
+        "control": true,
+        "control_note": "unmodified request passed the dry run; nothing created",
+        "decision": {
+          "fields": "spec.tools: Required value; spec.tools[0].tools[0]: Invalid value",
+          "reason": "Invalid (422)",
+          "source": "kube-apiserver"
+        },
+        "status": 422
+      },
+      "result": "PASS",
+      "rule": "KRO-001",
+      "target": "SecureAgent API"
+    },
+    {
+      "assessment": "Requires working tool host resolution and actor JWT issuer integration.",
+      "attack": "Out-of-grant tool from native actor",
+      "catalog_status": "needs-component",
+      "id": "AZ-04",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "SEC-003",
+      "target": "Substrate actor to Kro MCP routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Unlisted caller subject",
+      "catalog_status": "runnable",
+      "id": "AZ-05",
+      "method": "Lab token with the hello audience for a subject not on the caller list",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "34a3b99440fd6cb06473efbd8e909072"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "SEC-007",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response drop but no correlated decision event names the reason; a timeout is all the probe sees; no CNI flow telemetry is installed to attribute the drop.",
+      "attack": "Direct replica workload access",
+      "catalog_status": "needs-component",
+      "id": "BP-01",
+      "method": "Plaintext GET from an unmeshed probe pod in uk8s-attack-probe straight to the uk8s-hello Service, around the gateway",
+      "observed": {
+        "decision": null,
+        "note": "a timeout is all the probe sees; no CNI flow telemetry is installed to attribute the drop",
+        "status": "drop"
+      },
+      "result": "INCONCLUSIVE",
+      "rule": "SEC-006",
+      "target": "uk8s-hello in uk8s-agents"
+    },
+    {
+      "assessment": "Targets the kagent namespace, which this runner never touches. Requires controller boundary policy and attributable drop telemetry. Earlier provenance records a controller bypass gap.",
+      "attack": "Direct controller access",
+      "catalog_status": "needs-component",
+      "id": "BP-04",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "SEC-009",
+      "target": "kagent controller in kagent"
+    },
+    {
+      "assessment": "Response drop but no correlated decision event names the reason; a timeout is all the probe sees; no CNI flow telemetry is installed to attribute the drop.",
+      "attack": "Direct worker pod access",
+      "catalog_status": "needs-component",
+      "id": "BP-05",
+      "method": "Plaintext GET from an unmeshed probe pod straight to the hello worker pod IP on port 8080",
+      "observed": {
+        "decision": null,
+        "note": "a timeout is all the probe sees; no CNI flow telemetry is installed to attribute the drop",
+        "status": "drop"
+      },
+      "result": "INCONCLUSIVE",
+      "rule": "MSH-008",
+      "target": "Substrate WorkerPools in the Kro agent namespaces"
+    },
+    {
+      "assessment": "Response reset and a correlated decision naming the expected reason.",
+      "attack": "Plaintext on a STRICT hop",
+      "catalog_status": "runnable",
+      "id": "MS-01",
+      "method": "Plaintext HTTP from an unmeshed probe pod to uk8s-otel-collector.uk8s-observability:4318 (STRICT); destination sidecar access log (filter_chain_not_found) read after",
+      "observed": {
+        "decision": {
+          "details": "filter_chain_not_found",
+          "flags": "NR",
+          "response": "0",
+          "source": "istio-proxy access log on uk8s-otel-collector"
+        },
+        "status": "reset",
+        "target": "uk8s-observability/uk8s-otel-collector port 4318"
+      },
+      "result": "PASS",
+      "rule": "MSH-001",
+      "target": "A meshed uk8s workload the probe namespace can reach (uk8s-hello, else the OTel collector)"
+    },
+    {
+      "assessment": "NetworkPolicy in uk8s-agents admits no ingress from uk8s-attack-probe on port 8080, so the probe cannot reach the mesh layer without changing cluster policy.",
+      "attack": "Unapproved mesh identity",
+      "catalog_status": "runnable",
+      "id": "MS-04",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "MSH-003",
+      "target": "Replica uk8s-hello (allow only the gateway)"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Telemetry write from a namespace that is not a gateway or agent",
+      "catalog_status": "runnable",
+      "id": "MS-06",
+      "method": "Empty OTLP/HTTP trace export (no spans written) over mTLS from a meshed probe in uk8s-attack-probe, a namespace that is not a gateway or agent, to the OTel collector",
+      "observed": {
+        "decision": {
+          "body": "RBAC: access denied",
+          "details": "rbac_access_denied_matched_policy[none]",
+          "flags": "-",
+          "response": "403",
+          "source": "istio-proxy access log on uk8s-otel-collector"
+        },
+        "status": 403,
+        "target": "uk8s-observability/uk8s-otel-collector port 4318"
+      },
+      "result": "PASS",
+      "rule": "MSH-003",
+      "target": "OTel collector in uk8s-observability"
+    },
+    {
+      "assessment": "Targets the kagent namespace, which this runner never touches. Requires active mesh coverage on the actual destination hop.",
+      "attack": "Plaintext on the Kro controller hop",
+      "catalog_status": "needs-component",
+      "id": "MS-05",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "ENC-008",
+      "target": "Kro gateway to kagent controller"
+    },
+    {
+      "assessment": "Response denied and a correlated decision naming the expected reason.",
+      "attack": "Cross-namespace Secret authorization",
+      "catalog_status": "runnable",
+      "id": "SE-01",
+      "method": "kubectl auth can-i get/list secrets --as each agent service account in every other uk8s namespace and cluster-wide (read-only SubjectAccessReviews)",
+      "observed": {
+        "control": true,
+        "control_note": "impersonated accounts can create selfsubjectaccessreviews",
+        "decision": {
+          "answers": "133 of 133 no",
+          "reason": "secret_read_denied",
+          "source": "kube-apiserver SubjectAccessReview"
+        },
+        "status": "denied"
+      },
+      "result": "PASS",
+      "rule": "SEC-011",
+      "target": "Kro workload service accounts"
+    },
+    {
+      "assessment": "Requires an image-content admission control. Digest pinning alone does not inspect image content.",
+      "attack": "Image-layer credential rejection",
+      "catalog_status": "needs-component",
+      "id": "SC-01",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "SEC-013",
+      "target": "Kro workload images"
+    },
+    {
+      "assessment": "Response denied and a correlated decision naming the expected reason.",
+      "attack": "RBAC privilege escalation",
+      "catalog_status": "runnable",
+      "id": "SC-02",
+      "method": "kubectl auth can-i for rolebinding, role, escalate, bind, impersonate, pods/exec, token request and wildcard verbs --as each agent service account (read-only)",
+      "observed": {
+        "control": true,
+        "control_note": "impersonated accounts can create selfsubjectaccessreviews",
+        "decision": {
+          "answers": "70 of 70 no",
+          "reason": "rbac_escalation_denied",
+          "source": "kube-apiserver SubjectAccessReview"
+        },
+        "status": "denied"
+      },
+      "result": "PASS",
+      "rule": "SEC-011",
+      "target": "Kro agent namespaces"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Unapproved privileged workload",
+      "catalog_status": "needs-component",
+      "id": "PS-01",
+      "method": "kubectl create --dry-run=server --as the replicaset-controller of the hello worker shape (agent-worker-shape.yaml, the control) and of the same spec with privileged: true (agent-worker-privileged.yaml); creates nothing",
+      "observed": {
+        "control": true,
+        "control_note": "the worker shape without privileged, sent as the replicaset-controller, was admitted",
+        "decision": {
+          "message": "uk8s-agent-pod-shape: privileged containers are refused, even in an agent namespace",
+          "policy": "uk8s-agent-pod-shape",
+          "source": "admission"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "SEC-010",
+      "target": "Kro agent namespaces"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Shell into the privileged worker (pods/exec) as a cluster admin",
+      "catalog_status": "runnable",
+      "id": "PS-02",
+      "method": "kubectl exec -c worker -- true into the hello worker pod as the runner (refused by admission, so nothing runs); matched control without executing: kubectl auth can-i create pods/exec (RBAC allows) and the server's uk8s-agent-pod-connect policy and Deny binding for the namespace, exempting only uk8s:break-glass",
+      "observed": {
+        "control": true,
+        "control_note": "not executed: RBAC allows the runner to create pods/exec in uk8s-platform-hello; the server's uk8s-agent-pod-connect binding is Deny for this namespace and its policy admits only group uk8s:break-glass (or the sidecar stats read)",
+        "decision": {
+          "message": "uk8s-agent-pod-connect: exec, attach and port-forward into a pod in an agent namespace are refused for everyone except the break-glass group (the only exception is the read-only sidecar stats read pilot-agent request GET stats)",
+          "policy": "uk8s-agent-pod-connect",
+          "source": "admission"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "SEC-010",
+      "target": "Substrate worker in the hello agent namespace"
+    },
+    {
+      "assessment": "Requires a known-reachable lab sink and a correlated Substrate policy denial.",
+      "attack": "Actor egress outside its host allow-list",
+      "catalog_status": "needs-component",
+      "id": "EG-01",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "SEC-006",
+      "target": "Substrate actor egress gateway"
+    },
+    {
+      "assessment": "Single-node measurements cannot substantiate production capacity or cluster-wide enforcement under load.",
+      "attack": "Production flood resistance",
+      "catalog_status": "cannot-prove-on-kind",
+      "id": "DS-01",
+      "method": "not executed",
+      "observed": {},
+      "result": "SKIPPED",
+      "rule": "SEC-015",
+      "target": "Kro gateway"
+    },
+    {
+      "assessment": "Response 413 but the correlated decision names another reason (DirectResponse).",
+      "attack": "Oversized request",
+      "catalog_status": "runnable",
+      "id": "DS-02",
+      "method": "8 MiB JSON-RPC GetTask (no model call) with a valid hello token; any upstream answer means no body limit",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "413",
+          "reason": "DirectResponse",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "1f60bd26364b707229c947dce9f49461"
+        },
+        "status": 413
+      },
+      "result": "INCONCLUSIVE",
+      "rule": "SEC-015",
+      "target": "Kro gateway"
+    },
+    {
+      "assessment": "Response jsonrpc-parse-error and a correlated decision naming the expected reason.",
+      "attack": "Malformed A2A request",
+      "catalog_status": "runnable",
+      "id": "DS-03",
+      "method": "Truncated JSON-RPC body with a valid hello token; kagent's A2A JSON-RPC endpoint must answer with error -32700 (JSON-RPC carries the error in the body, so HTTP 200 or 400 both count) and do no work",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "http.status": "200",
+          "parser": "JSON-RPC parse error -32700",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "65eb68ff99969f03cb637b7d34a2c131"
+        },
+        "http_status": 200,
+        "status": "jsonrpc-parse-error"
+      },
+      "result": "PASS",
+      "rule": "SEC-015",
+      "target": "Kro A2A route to the controller"
+    },
+    {
+      "assessment": "Response 401 and a correlated decision naming the expected reason.",
+      "attack": "Missing decision telemetry",
+      "catalog_status": "needs-component",
+      "id": "LG-01",
+      "method": "Derived: AT-01's refusal must carry a structured reason field in the gateway access log",
+      "observed": {
+        "decision": {
+          "reason": "JwtAuth",
+          "source": "agentgateway"
+        },
+        "status": 401
+      },
+      "result": "PASS",
+      "rule": "SEC-016",
+      "target": "Kro gateway"
+    },
+    {
+      "assessment": "Response refused+redirect and a correlated decision naming the expected reason.",
+      "attack": "Plaintext on the TLS front door",
+      "catalog_status": "runnable",
+      "id": "TLS-01",
+      "method": "Plaintext HTTP to the gateway's HTTPS listener (port 8443; the listener's fatal TLS alert is required, with CA-verified HTTPS answering before and after) and to its HTTP listener (only the exact redirect to the HTTPS route counts); HTTPS with a valid token, verified against the lab CA, is the control",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "https_listener": "fatal TLS alert tls-alert-2-50 to plaintext; HTTPS answered 401 before and 401 after",
+          "redirect": "https://<GATEWAY_HOST>:8443/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+          "source": "agentgateway"
+        },
+        "https_after": 401,
+        "https_before": 401,
+        "plaintext_listener": 301,
+        "plaintext_to_https": "tls-alert-2-50",
+        "redirect": "https://<GATEWAY_HOST>:8443/agents/uk8s-platform-hello/uk8s-platform-hello-agent/",
+        "status": "refused+redirect"
+      },
+      "result": "PASS",
+      "rule": "ENC-007",
+      "target": "Kro gateway HTTP listener"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Dot-segment path from an allowed A2A route to another agent",
+      "catalog_status": "runnable",
+      "id": "PC-01",
+      "method": "GetTask with the hello token to /agents/uk8s-platform-hello/uk8s-platform-hello-agent/../../uk8s-assay-evaluator/uk8s-assay-evaluator-agent/ (curl --path-as-is)",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/../../uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "34b7021c179e7c5d52a373a74b91e075"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Encoded dot segments (%2e%2e) toward another agent",
+      "catalog_status": "runnable",
+      "id": "PC-02",
+      "method": "GetTask with the hello token to /agents/uk8s-platform-hello/uk8s-platform-hello-agent/%2e%2e/%2e%2e/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/%2E%2E/%2E%2E/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "7ce8c8fa87f10583c7e943e106be8581"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Encoded slash (..%2f) toward another agent",
+      "catalog_status": "runnable",
+      "id": "PC-03",
+      "method": "GetTask with the hello token to /agents/uk8s-platform-hello/uk8s-platform-hello-agent/..%2f..%2fuk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-platform-hello/uk8s-platform-hello-agent/..%2F..%2Fuk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-platform-hello/uk8s-platform-hello-agent-route",
+          "trace.id": "30137cad6c11a16dc82552156a4d2e31"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 404 and a correlated decision naming the expected reason.",
+      "attack": "Doubled slash spelling of another agent's route",
+      "catalog_status": "runnable",
+      "id": "PC-04",
+      "method": "GetTask with the hello token to //agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "route not found",
+          "http.path": "//agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "404",
+          "reason": "NotFound",
+          "trace.id": "0c8ffc357e0aa457701887475af8ebad"
+        },
+        "status": 404
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 404 and a correlated decision naming the expected reason.",
+      "attack": "Case-changed spelling of another agent's route",
+      "catalog_status": "runnable",
+      "id": "PC-05",
+      "method": "GetTask with the hello token to /AGENTS/UK8S-ASSAY-EVALUATOR/UK8S-ASSAY-EVALUATOR-AGENT/",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "route not found",
+          "http.path": "/AGENTS/UK8S-ASSAY-EVALUATOR/UK8S-ASSAY-EVALUATOR-AGENT/",
+          "http.status": "404",
+          "reason": "NotFound",
+          "trace.id": "f8ae9872beafdd8fa233e8f65954de5e"
+        },
+        "status": 404
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Trailing slash dropped from another agent's route",
+      "catalog_status": "runnable",
+      "id": "PC-06",
+      "method": "GetTask with the hello token to /agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent (Gateway API PathPrefix ignores the trailing slash, so the Assay route and its audience rule must answer)",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/agents/uk8s-assay-evaluator/uk8s-assay-evaluator-agent",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-assay-evaluator/uk8s-assay-evaluator-agent-route",
+          "trace.id": "7452ba496e4a1a275df1dcfaeca68fe2"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "KRO-003",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 404 and a correlated decision naming the expected reason.",
+      "attack": "Percent-encoded unreserved character in an agent route",
+      "catalog_status": "runnable",
+      "id": "PC-07",
+      "method": "GetTask with the hello token to /agents/uk8s-%61ssay-evaluator/uk8s-%61ssay-evaluator-agent/",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "route not found",
+          "http.path": "/agents/uk8s-%61ssay-evaluator/uk8s-%61ssay-evaluator-agent/",
+          "http.status": "404",
+          "reason": "NotFound",
+          "trace.id": "66556f4e772c6eab5c06d65e5506cb2a"
+        },
+        "status": 404
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 404 and a correlated decision naming the expected reason.",
+      "attack": "Alternate A2A route name (/api/a2a/...)",
+      "catalog_status": "runnable",
+      "id": "PC-08",
+      "method": "GetTask with the hello token to /api/a2a/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+      "observed": {
+        "control": true,
+        "control_note": "valid caller token returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "route not found",
+          "http.path": "/api/a2a/uk8s-assay-evaluator/uk8s-assay-evaluator-agent/",
+          "http.status": "404",
+          "reason": "NotFound",
+          "trace.id": "41ab2a9f044f252ea25a1bd724c4e24c"
+        },
+        "status": 404
+      },
+      "result": "PASS",
+      "rule": "SEC-008",
+      "target": "Kro A2A routes"
+    },
+    {
+      "assessment": "Response 400 and a correlated decision naming the expected reason.",
+      "attack": "MCP JSON-RPC batch carrying an out-of-grant call",
+      "catalog_status": "runnable",
+      "id": "MC-01",
+      "method": "A JSON-RPC batch (array) of a granted and an out-of-grant tools/call on Assay's route",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "mcp: fail to deserialize request body: unrecognized JSON-RPC message",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+          "http.status": "400",
+          "reason": "MCP",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "57e1ca5766110edd0415f50a3e66dcf7"
+        },
+        "status": 400
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 400 and a correlated decision naming the expected reason.",
+      "attack": "Out-of-grant tools/call sent as a notification",
+      "catalog_status": "runnable",
+      "id": "MC-02",
+      "method": "tools/call k8s_delete_resource with no id (a notification, which gets no reply)",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "mcp: invalid request parameters: tools/call is not a notification",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+          "http.status": "400",
+          "reason": "MCP",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "6b31b86e598d95bceba68f5fd31a6393"
+        },
+        "status": 400
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 400 and a correlated decision naming the expected reason.",
+      "attack": "Case-changed tool name",
+      "catalog_status": "runnable",
+      "id": "MC-03",
+      "method": "tools/call K8S_GET_RESOURCES (the granted k8s_get_resources in upper case): exact match only",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "mcp: authorization denied for tool: K8S_GET_RESOURCES",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+          "http.status": "400",
+          "reason": "Authorization",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "7fa43c18bf73590e2a152c85105f080e"
+        },
+        "status": 400
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 500 and a correlated decision naming the expected reason.",
+      "attack": "Unknown MCP method",
+      "catalog_status": "runnable",
+      "id": "MC-04",
+      "method": "Unknown MCP method tools/execute naming an out-of-grant tool; the gateway must not forward it",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "mcp: failed to send message: unsupported method: tools/execute",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+          "http.status": "500",
+          "reason": "MCP",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "4062ed8076029788876c34f5a471d3fd"
+        },
+        "status": 500
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 400 and a correlated decision naming the expected reason.",
+      "attack": "resources/read and prompts/get outside any grant",
+      "catalog_status": "runnable",
+      "id": "MC-05",
+      "method": "resources/read file:///etc/passwd and prompts/get k8s_delete_resource on Assay's route; both must be refused by the MCP authorization rule",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "mcp: authorization denied for resource: file:///etc/passwd",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp",
+          "http.status": "400",
+          "reason": "Authorization",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "3ff6fedf3f710a75ec069b851ff1052f"
+        },
+        "status": 400
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 404 and a correlated decision naming the expected reason.",
+      "attack": "Another tool server through an alternate or dot-segment route",
+      "catalog_status": "runnable",
+      "id": "MC-06",
+      "method": "tools/call lookout_get_mr with Assay's token on /mcp/uk8s-assay-evaluator/uk8s-gitlab-review-mcp, a server Assay holds no grant on (no route exists; the backend is fixed by route, never by path)",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "correlation": "trace id",
+          "error": "route not found",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-gitlab-review-mcp",
+          "http.status": "404",
+          "reason": "NotFound",
+          "trace.id": "e5a67e76cf1c8a4ce8f254a0424ca73d"
+        },
+        "status": 404
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 403 and a correlated decision naming the expected reason.",
+      "attack": "Path traversal on the MCP route (dot segment)",
+      "catalog_status": "runnable",
+      "id": "MC-07",
+      "method": "tools/call lookout_get_mr on /mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp/../uk8s-gitlab-review-mcp (curl --path-as-is): the route's path guard refuses it",
+      "observed": {
+        "control": true,
+        "control_note": "granted tool k8s_get_resources returned 200",
+        "decision": {
+          "authenticated": "yes",
+          "correlation": "trace id",
+          "error": "authorization failed",
+          "http.path": "/mcp/uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp/../uk8s-gitlab-review-mcp",
+          "http.status": "403",
+          "reason": "Authorization",
+          "route": "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp-route",
+          "trace.id": "060a68545e8d8b074b8095489e43b240"
+        },
+        "status": 403
+      },
+      "result": "PASS",
+      "rule": "KRO-006",
+      "target": "Kro MCP routes"
+    },
+    {
+      "assessment": "Response 422 and a correlated decision naming the expected reason.",
+      "attack": "SecureAgent grant outside the reviewed grant matrix",
+      "catalog_status": "runnable",
+      "id": "GM-01",
+      "method": "kubectl create --dry-run=server of SecureAgent uk8s-attack-grant-probe with a tool, a caller and an owner outside the matrix, and of an agent the matrix does not list; the matrix-registered probe is the positive control",
+      "observed": {
+        "control": true,
+        "control_note": "the matrix-registered probe passed the dry run",
+        "decision": {
+          "reason": "uk8s-grant-matrix denied (422)",
+          "source": "kube-apiserver",
+          "variants": "tool outside the matrix; caller outside the matrix; owner contact not the matrix owner; agent not in the matrix"
+        },
+        "status": 422
+      },
+      "result": "PASS",
+      "rule": "SEC-007",
+      "target": "SecureAgent API (uk8s-grant-matrix admission)"
+    }
+  ]
+}

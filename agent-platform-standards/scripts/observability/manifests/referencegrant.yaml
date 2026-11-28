@@ -1,0 +1,17 @@
+# Lets the gateway tracing policies send to the collector Service. scripts/observability/up.sh replaces the marker
+# comment below with one "from" entry per uk8s-* namespace that has an agentgateway Gateway.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: uk8s-otel-collector-from-gateways
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-otel-collector-from-gateways
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  from:
+    # FROM_ENTRIES
+  to:
+    - group: ""
+      kind: Service
+      name: uk8s-otel-collector

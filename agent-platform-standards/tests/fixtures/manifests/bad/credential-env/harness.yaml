@@ -1,0 +1,18 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: uk8s-support-triage-harness
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-harness
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: uk8s-support-triage-workers
+    snapshotPolicy:
+      location: <SNAPSHOT_LOCATION>
+  env:
+    - name: MODEL_API_KEY
+      value: <MODEL_API_KEY>

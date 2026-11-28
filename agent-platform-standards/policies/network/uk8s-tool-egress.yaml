@@ -1,0 +1,39 @@
+# Tool server egress (Sol P4, Kimi 8, scan-fixes 2026-11-28). The tool namespace is default-deny for ingress and
+# egress (uk8s-default-deny) and its flows policy allows only DNS and istiod, so a tool pod can reach nothing else: no
+# metadata endpoint, no pod and no Service (including the kube-apiserver). A tool that needs the outside world (a
+# GitLab MCP server calling its GitLab) opts in with the label uk8s.io/tool-egress=external and gets TCP 443 to any
+# address EXCEPT link-local and metadata (RFC 3927), loopback, the pod CIDR and the Service CIDR, so it can never
+# be turned into an SSRF probe of the cluster (Service traffic is DNATed to pod IPs before the policy is applied, so the
+# pod CIDR exception covers ClusterIPs as well). scripts/kro/tool-egress.sh fills the placeholders: the pod and Service
+# CIDRs read from the cluster's own controller-manager and API server flags, link-local and loopback from RFC 3927 and
+# RFC 1122 (docs/PRODUCTION-READINESS.md for AKS). A tool that needs the kube-apiserver (a real Kubernetes MCP
+# server) gets its own narrow allow rule for the API server endpoint, not this policy. NetworkPolicy is L3/L4: DNS
+# rebinding to a public IP and redirects stay the tool's own job (validate every resolved address); a dedicated egress
+# proxy with a host allow-list is the production control. Lab-proven with probe pods of the same label set:
+# evidence/scan-fixes.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-tool-egress-external
+  namespace: uk8s-platform-tools
+  labels:
+    app.kubernetes.io/name: uk8s-tool-egress-external
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  podSelector:
+    matchLabels:
+      uk8s.io/tool-egress: external
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - <LINK_LOCAL_CIDR>
+              - <LOOPBACK_CIDR>
+              - <POD_CIDR>
+              - <SERVICE_CIDR>
+      ports:
+        - protocol: TCP
+          port: 443

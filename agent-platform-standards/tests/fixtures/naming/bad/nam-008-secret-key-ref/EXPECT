@@ -1,0 +1,2 @@
+NAM-008
+secretKeyRef.name "uk8s-shared-token"

@@ -1,0 +1,53 @@
+# Prometheus may scrape the Istio sidecars (15090 Envoy, 15020 merged). Added by scripts/observability/up.sh only where every pod of
+# the namespace is already isolated for ingress, so it never changes which pods are isolated. Sources: docs/OBSERVABILITY.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-allow-prometheus-scrape
+  namespace: <NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-allow-prometheus-scrape
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      security.istio.io/tlsMode: istio
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-prometheus
+      ports:
+        - protocol: TCP
+          port: 15020
+        - protocol: TCP
+          port: 15090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-allow-prometheus-scrape-gateway
+  namespace: <NAMESPACE>
+  labels:
+    app.kubernetes.io/name: uk8s-allow-prometheus-scrape-gateway
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-class-name: agentgateway
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-prometheus
+      ports:
+        - protocol: TCP
+          port: 15020

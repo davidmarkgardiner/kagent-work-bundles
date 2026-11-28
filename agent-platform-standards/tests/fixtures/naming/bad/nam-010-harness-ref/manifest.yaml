@@ -1,0 +1,8 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-grafana-evidence-agent
+  namespace: uk8s-observability-agents
+spec:
+  harnessRef:
+    name: grafana-evidence-harness

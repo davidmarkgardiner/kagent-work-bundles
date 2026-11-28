@@ -1,0 +1,14 @@
+{
+  "general": {
+    "reviewed": true,
+    "reviewEvidence": "docs/CLUSTER.md",
+    "provider": "OpenAI",
+    "model": "<MODEL_NAME>",
+    "route": "<MODEL_GATEWAY_URL>",
+    "audience": "<MODEL_ROUTE_AUDIENCE>",
+    "limits": {
+      "maxRequestBytes": 1048576,
+      "maxRequestsPerMinute": 120
+    }
+  }
+}

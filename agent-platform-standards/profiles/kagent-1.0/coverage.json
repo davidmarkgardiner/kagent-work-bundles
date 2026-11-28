@@ -1,0 +1,435 @@
+{
+  "profile": "kagent-1.0",
+  "rules": [
+    {
+      "rule": "NAM-001",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Every metadata.name and metadata.namespace of a document with apiVersion and kind, every skill name, tool server binding name and namespace and secret reference name that NAM-004, NAM-005, NAM-007 and NAM-008 check, the name and any set namespace of each typed reference, and the front-matter name and directory of each GitOps skill (examples/gitops/skills/<dir>/SKILL.md) MUST fully match ^[a-z]([a-z0-9]*(-[a-z0-9]+)*)?$ and be at most 63 characters. The typed references are: kagent Agent spec.harnessRef and spec.template.ref; Harness spec.substrate.workerPoolRef; modelConfig and tools[].subAgent.templateRef of an inline template or an AgentTemplate; HTTPRoute spec.rules[].backendRefs[] of kind Service in the core group (both the defaults) or of any kind in group api.kagent.dev, and spec.parentRefs[] of kind Gateway in group gateway.networking.k8s.io (both the defaults); and Gateway spec.listeners[].tls.certificateRefs[] of kind Secret in the core group (both the defaults). A reference of another group or kind is not checked. A manifest value that is exactly an <UPPER_SNAKE_CASE> placeholder, empty or a block scalar is skipped; for a GitOps skill's directory and front-matter name only an empty or absent value is skipped, and a placeholder-shaped value fails this rule. A value that fails this rule gets no NAM-002, NAM-003, NAM-004, NAM-005, NAM-007, NAM-008, NAM-009 or NAM-010 finding, and MCP tool names are left to NAM-006. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "GitOps and naming"
+    },
+    {
+      "rule": "NAM-002",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: A manifest name that NAM-001 checks MUST NOT have a hyphen-separated segment equal to dev, development, test, testing, qa, uat, stage, staging, preprod, prod, production, live, tmp, temp, new or old, or matching ^v[0-9]+$, or contain, in any letter case, a term from the local denylist; placeholders are skipped, a value that fails NAM-001 is not tested, and neither MCP tool names nor GitOps skill files are checked. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/tree/385716a18a31/agent-platform-naming-plan",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "GitOps and naming"
+    },
+    {
+      "rule": "NAM-003",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: The metadata.name of a kind Agent in group api.kagent.dev MUST have at least three hyphen-separated segments with agent last (uk8s-{purpose}-agent with NAM-010; uk8s-agent has no purpose); a placeholder is skipped and a value that fails NAM-001 is not tested. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/tree/385716a18a31/agent-platform-naming-plan",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "NAM-004",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: In kagent (api.kagent.dev) manifests, each spec.template.inline.skills[].name and spec.template.inline.plugins[].skills[] of an Agent, and each spec.skills[].name and spec.plugins[].skills[] of an AgentTemplate, MUST have at least two hyphen-separated segments (uk8s-{purpose} with NAM-010), not end in agent or mcp, and appear only once among those fields of one object (the later occurrence of a well-shaped name is reported); placeholders are skipped, a value that fails NAM-001 is not tested, and the bundle's own skills under skills/ are named by REP-001 (Agent Skills name rule, name equals directory), not by NAM-004. Static declarations do not establish effective runtime behavior.",
+      "source": "https://agentskills.io/specification",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Agent-friendly repository"
+    },
+    {
+      "rule": "NAM-005",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: The metadata.name of a kind RemoteMCPServer in group api.kagent.dev, and each server.name in a tools[].mcp binding of an Agent inline template (spec.template.inline.tools[]) or an AgentTemplate (spec.tools[]), MUST have at least three hyphen-separated segments with mcp last (uk8s-{purpose}-mcp with NAM-010; uk8s-mcp has no purpose); placeholders are skipped and a value that fails NAM-001 is not tested. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/tree/385716a18a31/agent-platform-naming-plan",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "NAM-006",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Each string in tools[].mcp.tools of an Agent inline template or an AgentTemplate in group api.kagent.dev MUST fully match ^[A-Za-z0-9_.-]{1,128}$ and appear only once, compared case-sensitively, in that binding's list; placeholders and empty values are skipped, and NAM-001 and NAM-002 do not apply to tool names. Static declarations do not establish effective runtime behavior.",
+      "source": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "NAM-007",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: A v1 Namespace name, the metadata.namespace of every object in group api.kagent.dev and of every HTTPRoute in group gateway.networking.k8s.io, a server.namespace set in a tools[].mcp binding of an Agent inline template or an AgentTemplate, and a namespace set on a typed reference listed in NAM-001 MUST NOT be default or start with kube-; a missing or empty metadata.namespace on those kagent objects and HTTPRoutes is a break, reported at the metadata: line (the document's first line without one) with an empty name; placeholders are skipped, a value that fails NAM-001 is not tested, and other kinds, Gateway included, are not required to set a namespace. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "NAM-008",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: A referenced secret name, meaning name inside a secretKeyRef or secretRef mapping, secretName inside a secret mapping or name of a mapping that also has type: Secret (each at any depth), spec.apiKeySecret of a kind ModelConfig in group api.kagent.dev, or a spec.listeners[].tls.certificateRefs[] name of kind Secret (the default) on a Gateway, whose consumer is the Gateway, MUST start with the consumer (the document's metadata.name) and a hyphen, followed by at least one more segment ({consumer}-{purpose}); placeholders are skipped, a value that fails NAM-001 is not tested, and nothing is reported when the consumer is missing, empty or a placeholder. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "NAM-009",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: The metadata.name of an HTTPRoute in group gateway.networking.k8s.io MUST have at least two hyphen-separated segments with route last, MUST NOT be uk8s-route (no purpose), and, when the distinct non-empty spec.rules[].backendRefs[].name values are exactly one name B that is not a placeholder, MUST start with B- ({backend}-route or {backend}-{purpose}-route, without a second uk8s-); with two or more distinct backends no prefix is required, a placeholder route name is skipped and a value that fails NAM-001 is not tested. Static declarations do not establish effective runtime behavior.",
+      "source": "https://gateway-api.sigs.k8s.io/api-types/httproute/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "NAM-010",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Every name that NAM-001 checks, GitOps skill names and directories included, MUST start with exact lowercase uk8s- followed by at least one more character; the rule applies to each secret reference even when its consumer is a placeholder, empty or absent, it applies in addition to the other name rules, placeholders are skipped, a value that fails NAM-001 is not tested, and MCP tool names are not checked. Bare uk8s-agent, uk8s-mcp and uk8s-route carry the prefix but no purpose, and are reported by NAM-003, NAM-005 and NAM-009 in those roles. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/tree/385716a18a31/agent-platform-naming-plan",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "GitOps and naming"
+    },
+    {
+      "rule": "NAM-011",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: In group gateway.networking.k8s.io at any version, each set spec.listeners[].hostname of a Gateway and each spec.hostnames[] entry of an HTTPRoute MUST be the exact literal uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>, plain or quoted. A present empty value, a mapping, a sequence, a block scalar, a hostnames that is not a list, a wildcard, a whole-value placeholder and a concrete environment label all break it. Omitting these optional fields adds no finding and changes nothing about route matching, and hostnames: [] has no entry to check. A rejected value is only previewed in the output. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.0/apis/v1/gateway_types.go",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "PUB-001",
+      "state": "applicable",
+      "rationale": "Public-safety scanning checks known categories; absence of findings is not proof that sensitive data is absent.",
+      "source": "https://github.com/agentsmd/agents.md/tree/d001185d792e",
+      "version": "commit d001185d792e",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "GitOps and naming"
+    },
+    {
+      "rule": "SEC-001",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: a secret MUST appear only as a reference to a secret store (for example a secretKeyRef or an external secret store), never as a value in manifests, examples or docs. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "SEC-002",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Every tools[].mcp binding in an Agent inline template or an AgentTemplate MUST list in tools only the tools the agent's job needs, by name, and never leave tools empty or omitted. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/kagent-dev/kagent/tree/v1.0.1",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-003",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Every MCP backend that serves agents MUST have an AgentgatewayPolicy spec.backend.mcp.authorization with Allow rules matching the caller identity and mcp.tool.name; a Deny rule is never the control. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/agentgateway/agentgateway/tree/v1.7.0",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-004",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: A credential MUST NOT reach the agent runtime: Harness and runtime env hold literal non-secret values only, and credentials are referenced only through ModelConfig.apiKeySecret, RemoteMCPServer headersFrom[].valueFrom of type Secret, or EgressPolicy authentication (secretKeyRef or actorJwt), which the egress gateway injects outside the sandbox. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/kagent-dev/kagent/tree/v1.0.1",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-005",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: A ModelConfig or RemoteMCPServer used by an agent MUST reference only a scoped gateway credential or actorJwt, never the upstream provider key; the gateway attaches the provider key from a Secret (spec.backend.auth.secretRef), never an inline key. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/agentgateway/agentgateway/tree/v1.7.0",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-006",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: An agent's ModelConfig and RemoteMCPServer URLs MUST point at gateway routes and its egressPolicyRefs MUST name only EgressPolicies whose destinations are gateway origins (<GATEWAY_ORIGIN>; no provider, internet or wildcard origin). Its namespace MUST have a default-deny ingress and egress NetworkPolicy allowing only the gateway and DNS, on a CNI that enforces NetworkPolicy. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/kagent-dev/kagent/tree/v1.0.1",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-007",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Each agent's grants (gateway authorization subjects, actorJwt audiences, mesh principals per MSH-003) MUST name that agent's own identity, never a shared or namespace-wide one, and agents with different egress or credential needs MUST run in different namespaces. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/agent-substrate/substrate/tree/v1.0.1",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-008",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Every agent route MUST require a JWT (jwtAuthentication mode Strict) with an audience specific to that route and MUST allow only listed subjects; a missing token, wrong audience or other subject is refused. Static declarations do not establish effective runtime behavior.",
+      "source": "https://agentgateway.dev/docs/kubernetes/latest/documentation/security/jwt/about/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-009",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: The kagent controller MUST accept connections only from the gateway and listed platform callers, enforced by NetworkPolicy and a mesh ALLOW policy (MSH-003). Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-security-lab/evidence/2026-11-25-home-lab.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "SEC-010",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Every namespace that runs agents, gateways or tool servers MUST carry pod-security.kubernetes.io/enforce: restricted; a namespace whose Substrate workers need host privileges is listed as an exception with its reason. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "SEC-011",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Roles bound to agent, gateway or tool-server identities MUST NOT use * in verbs, resources or apiGroups, grant escalate, bind or impersonate, or bind cluster-admin, unless the review records why; install-time permissions are kept apart from steady-state ones. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "MSH-001",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: every namespace that runs agents, gateways or tool servers in the mesh MUST be covered by a PeerAuthentication with mtls.mode: STRICT (mesh-wide in the root namespace, or namespace-wide). PERMISSIVE is allowed only during a migration recorded with an end date, and DISABLE never. Static declarations do not establish effective runtime behavior.",
+      "source": "https://istio.io/latest/docs/reference/config/security/peer_authentication/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-002",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: every namespace that runs agents, gateways or tool servers in the mesh MUST have an allow-nothing AuthorizationPolicy (empty spec), and traffic is allowed only by ALLOW policies that use positive matching. Static declarations do not establish effective runtime behavior.",
+      "source": "https://istio.io/latest/docs/reference/config/security/authorization-policy/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-003",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: every ALLOW rule for an agent, gateway or tool server MUST name exact caller principals <TRUST_DOMAIN>/ns/<AGENT_NAMESPACE>/sa/<SERVICE_ACCOUNT>, never * or a namespace-only source. It depends on MSH-001, because principals need mTLS. Static declarations do not establish effective runtime behavior.",
+      "source": "https://istio.io/latest/docs/reference/config/security/authorization-policy/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-004",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: manifests for the work platform MUST use sidecar mode and MUST NOT use ambient labels (istio.io/dataplane-mode: ambient, istio.io/use-waypoint), because the add-on does not support ambient. The replica uses sidecar mode too so that it matches. Static declarations do not establish effective runtime behavior.",
+      "source": "https://learn.microsoft.com/en-us/azure/aks/istio-about",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-005",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: a mesh namespace for the add-on MUST carry istio.io/rev: <ASM_REVISION> and MUST NOT carry istio-injection, and no namespace carries both sidecar and ambient labels. Static declarations do not establish effective runtime behavior.",
+      "source": "https://learn.microsoft.com/en-us/azure/aks/istio-deploy-addon",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-006",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: <ASM_REVISION> MUST be on Microsoft's supported list on the check date (asm-1-29, asm-1-30 and asm-1-31 on 2026-11-27), and the replica's open-source Istio MUST be the same minor as the newest supported revision, with that pin recorded in versions.lock.json with the reason. Static declarations do not establish effective runtime behavior.",
+      "source": "https://learn.microsoft.com/en-us/azure/aks/istio-support-policy",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-007",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: a design MUST NOT rely on outboundTrafficPolicy: REGISTRY_ONLY or sidecar capture alone to keep traffic on approved paths. Egress is also enforced by NetworkPolicy on a CNI that enforces it, and for agents by SEC-006. Static declarations do not establish effective runtime behavior.",
+      "source": "https://istio.io/latest/docs/ops/best-practices/security/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "MSH-008",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: every workload in an agent namespace MUST be either in the mesh or listed in the agent's review as outside it, with how each of its connections is protected. Substrate workers and actors are never assumed to be in the mesh. Static declarations do not establish effective runtime behavior.",
+      "source": "https://istio.io/latest/docs/ops/best-practices/security/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "ENC-001",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: An encryption review MUST report one row per actual connection and direction, callbacks included, covering the hop list H1 to H10 (H1 application or caller to load balancer or ingress; H2 ingress to gateway; H3 gateway to agent or controller; H4 agent to gateway (tool route); H5 gateway to MCP server; H6 MCP server to its backend (one row per backend); H7 agent to model gateway; H8 model gateway to model provider; H9 agent to agent (A2A); H10 identity, token and telemetry connections (one row per path)); a hop that does not exist is NOT APPLICABLE, never left out. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-002",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Each row MUST record effective configuration evidence and existing runtime observation in separate fields, each with its source and time; OBSERVED needs an attributable runtime observation, and configuration alone gives at most CONFIGURED / EXPECTED. Each status is one of OBSERVED, CONFIGURED / EXPECTED, PLAINTEXT CONFIRMED, UNKNOWN or NOT APPLICABLE. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-003",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Missing or inaccessible evidence MUST be reported UNKNOWN with the exact access or observation that would close it; PLAINTEXT CONFIRMED needs affirmative evidence, and an application http:// URL alone proves neither plaintext nor encryption. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-004",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Each row MUST give separate statuses for encryption, peer and certificate validation, and plaintext rejection; a JWT, workload identity, NetworkPolicy, private endpoint, port 443, VirtualService, Ready status or successful authorization MUST NOT be counted as encryption evidence. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-005",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Every TLS termination and re-origination point MUST be named, with what can read plaintext there and whether telemetry there can retain prompts, tool output or tokens; transit encryption is reported apart from storage encryption and retention. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-006",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: A lab receipt, diagram, documentation page, Ready status or authenticated response MUST NOT be reported as evidence for a work-cluster hop; any lab result quoted is labelled with the lab and its versions. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-007",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: The caller to gateway hop (H2 or H3) MUST use HTTPS where the caller validates the gateway certificate chain and hostname, so an unrelated CA fails. Static declarations do not establish effective runtime behavior.",
+      "source": "https://example.org/source-bundles/blob/7a0401b6d676946f64e3699110e0b28653da5fb9/agent-traffic-encryption-review/WORK-AGENT-REVIEW.md",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Kubernetes security and encryption"
+    },
+    {
+      "rule": "ENC-008",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Gateway to agent, controller or in-cluster tool and model hops MUST be mesh mTLS to a STRICT destination (MSH-001) whose ALLOW policy names the gateway identity (MSH-003), or TLS with validation per ENC-009. Static declarations do not establish effective runtime behavior.",
+      "source": "https://istio.io/latest/docs/reference/config/security/peer_authentication/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "Istio and mesh"
+    },
+    {
+      "rule": "ENC-009",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: When the gateway or the Substrate egress gateway originates TLS to a backend outside the mesh (model provider, external MCP server, model gateway), it MUST validate the backend hostname and CA (BackendTLSPolicy validation.hostname and validation.caCertificateRefs, or AgentgatewayPolicy tls.caCertificateRefs); until proven, the Substrate egress to model gateway hop is reported as an open gap. Static declarations do not establish effective runtime behavior.",
+      "source": "https://agentgateway.dev/docs/kubernetes/latest/documentation/security/backendtls/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway"
+    },
+    {
+      "rule": "MAN-001",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: Every manifest document in group api.kagent.dev or ate.dev MUST use a kind and version that exist in kagent v1.0.1 or Substrate v1.0.1 and MUST validate against that CRD's OpenAPI v3 schema, with no field the schema does not declare. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/kagent-dev/kagent/tree/v1.0.1/helm/kagent-crds/templates",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway; Upstream researcher"
+    },
+    {
+      "rule": "MAN-002",
+      "state": "applicable",
+      "rationale": "Applicable to this reference: Every manifest document MUST have a non-empty metadata.name, a namespaced document MUST have a non-empty metadata.namespace, and every document MUST carry non-empty labels app.kubernetes.io/name and app.kubernetes.io/part-of. Static declarations do not establish effective runtime behavior.",
+      "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "GitOps and naming"
+    },
+    {
+      "rule": "MAN-003",
+      "state": "manual/conditional",
+      "rationale": "Manual/conditional: An agent directory MUST hold exactly one Namespace, with every namespaced document in that namespace, and every Agent harnessRef, inline modelConfig, tools[].mcp.server and egressPolicyRefs[] entry, and every Harness substrate.workerPoolRef, MUST name a document of the right kind in the same directory. Static declarations do not establish effective runtime behavior.",
+      "source": "https://github.com/kagent-dev/kagent/tree/v1.0.1",
+      "version": "bundle rule checked 2026-11-27; kagent v1.0.1",
+      "checked": "2026-11-27",
+      "evidence": "upstream-recommended, work-unverified",
+      "specialist": "kagent, Substrate and agentgateway; GitOps and naming"
+    }
+  ]
+}

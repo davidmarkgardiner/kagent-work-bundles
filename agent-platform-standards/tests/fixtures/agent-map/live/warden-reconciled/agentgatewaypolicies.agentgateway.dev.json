@@ -1,0 +1,134 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-auth",
+        "namespace": "uk8s-warden-completion",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-auth",
+          "app.kubernetes.io/part-of": "uk8s-warden-completion",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-warden-completion"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-kubernetes-readonly-mcp-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<AGENT_JWT_ISSUER>",
+                "audiences": [
+                  "uk8s-warden-completion/uk8s-kubernetes-readonly-mcp"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<AGENT_JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-kubernetes-readonly-mcp-tools",
+        "namespace": "uk8s-warden-completion",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-kubernetes-readonly-mcp-tools",
+          "app.kubernetes.io/part-of": "uk8s-warden-completion",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-warden-completion"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "agentgateway.dev",
+            "kind": "AgentgatewayBackend",
+            "name": "uk8s-kubernetes-readonly-mcp"
+          }
+        ],
+        "backend": {
+          "mcp": {
+            "authorization": {
+              "action": "Allow",
+              "policy": {
+                "matchExpressions": [
+                  "jwt.sub == \"<AGENT_SUBJECT_PREFIX>uk8s-warden-completion/uk8s-warden-completion-agent\" && mcp.tool.name in [\"k8s_get_resources\",\"k8s_get_resource_yaml\",\"k8s_get_events\"]"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "name": "uk8s-warden-completion-agent-auth",
+        "namespace": "uk8s-warden-completion",
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-warden-completion-agent-auth",
+          "app.kubernetes.io/part-of": "uk8s-warden-completion",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-warden-completion"
+        }
+      },
+      "spec": {
+        "targetRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "HTTPRoute",
+            "name": "uk8s-warden-completion-agent-route"
+          }
+        ],
+        "traffic": {
+          "jwtAuthentication": {
+            "mode": "Strict",
+            "providers": [
+              {
+                "issuer": "<JWT_ISSUER>",
+                "audiences": [
+                  "api://uk8s-warden-completion-agent"
+                ],
+                "jwks": {
+                  "remote": {
+                    "url": "<JWKS_URL>"
+                  }
+                }
+              }
+            ]
+          },
+          "authorization": {
+            "action": "Allow",
+            "policy": {
+              "matchExpressions": [
+                "jwt.sub in [\"system:serviceaccount:uk8s-warden-gate:uk8s-warden-gate\"]"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

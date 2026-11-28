@@ -1,0 +1,13 @@
+# A WorkerPool in an agent namespace from an identity other than kro (finding A1).
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: uk8s-adm-workerpool-forged
+  namespace: uk8s-platform-hello
+spec:
+  replicas: 1
+  workerImage: ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.1@sha256:97ca74cd2cabc3fd28ac67790ed3b1f25b7b4247709a316ff374a428822c420e
+  sandboxClasses:
+    - name: gvisor
+      configRef:
+        name: gvisor-default

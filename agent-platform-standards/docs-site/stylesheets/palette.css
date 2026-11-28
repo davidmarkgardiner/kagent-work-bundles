@@ -1,0 +1,85 @@
+/*
+ * Red, white and black for the docs site, in light and dark. Sources, checked 2026-11-27, from the public repository
+ * https://example.org/source-bundles at commit 7a0401b6d676:
+ *
+ * D1 (light colours and fonts): kagent-a2a-eval-pipeline/presentation/launch-deck.html (last changed 4210f59b7089,
+ *    2026-11-25) and helper-crew-deck.html in the same folder (last changed 202665bcbdbb, 2026-11-26).
+ * D2 (dark neutrals): the night tokens of agent-platform-mkdocs/custom_theme/assets/fieldnotes.css (last changed
+ *    0a541811c780, 2026-11-18). Nothing else from that file is used.
+ *
+ * In dark, the red accent is a mark only (the header bar), never text.
+ * Keep this sheet flat (no nesting or at-rules): tests/test_site_palette.py reads it.
+ */
+
+:root {
+  /* D1 */
+  --aps-surface: #ffffff;
+  --aps-text: #141414;
+  --aps-body-text: #383838;
+  --aps-muted: #666462;
+  --aps-border: #e3e1dc;
+  --aps-panel: #f6f5f2;
+  --aps-accent: #e60000;
+  --aps-accent-dark: #c90000;
+  --aps-link: #1f5fa6;
+  /* D2 */
+  --aps-night-canvas: #171a1e;
+  --aps-night-paper: #202328;
+  --aps-night-ink: #eee9df;
+  --aps-night-muted: #b4afa7;
+  --aps-night-rule: #4c4b4b;
+  --aps-night-code: #131519;
+  /* D1 font stacks; theme.font is false, so nothing is fetched */
+  --md-text-font: system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --md-code-font: ui-monospace, Consolas, monospace;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--aps-surface);
+  --md-primary-bg-color: var(--aps-text);
+  /* the search placeholder in the header */
+  --md-primary-bg-color--light: var(--aps-text);
+  --md-default-bg-color: var(--aps-surface);
+  --md-default-fg-color: var(--aps-text);
+  --md-default-fg-color--light: var(--aps-muted);
+  --md-default-fg-color--lighter: var(--aps-border);
+  --md-default-fg-color--lightest: var(--aps-border);
+  --md-typeset-color: var(--aps-body-text);
+  --md-typeset-a-color: var(--aps-link);
+  --md-accent-fg-color: var(--aps-accent-dark);
+  --md-accent-fg-color--transparent: rgba(201, 0, 0, 0.1);
+  --md-code-bg-color: var(--aps-panel);
+  --md-code-fg-color: var(--aps-text);
+  --md-footer-bg-color: var(--aps-text);
+  --md-footer-fg-color: var(--aps-surface);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: var(--aps-night-paper);
+  --md-primary-bg-color: var(--aps-night-ink);
+  --md-primary-bg-color--light: var(--aps-night-ink);
+  --md-default-bg-color: var(--aps-night-paper);
+  --md-default-fg-color: var(--aps-night-ink);
+  --md-default-fg-color--light: var(--aps-night-muted);
+  --md-default-fg-color--lighter: var(--aps-night-rule);
+  --md-default-fg-color--lightest: var(--aps-night-rule);
+  --md-typeset-color: var(--aps-night-ink);
+  --md-typeset-a-color: var(--aps-night-ink);
+  --md-accent-fg-color: var(--aps-night-muted);
+  --md-accent-fg-color--transparent: rgba(180, 175, 167, 0.1);
+  --md-code-bg-color: var(--aps-night-code);
+  --md-code-fg-color: var(--aps-night-ink);
+  --md-footer-bg-color: var(--aps-night-canvas);
+  --md-footer-fg-color: var(--aps-night-ink);
+}
+
+/* The accent bar, as on the map page. */
+.md-header { border-top: 4px solid #e60000; }
+
+/* Dark links share the text colour, so the underline marks them. */
+[data-md-color-scheme="slate"] .md-typeset a { text-decoration: underline; }
+/* The same for the current page in the side navigation, which has no other cue there. */
+[data-md-color-scheme="slate"] .md-nav__link--active { font-weight: 700; }
+
+/* Material draws the heading permalink in the decorative colour; it is a glyph to read. */
+.md-typeset .headerlink { color: var(--md-default-fg-color--light); }

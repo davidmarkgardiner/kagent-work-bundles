@@ -1,0 +1,20 @@
+{
+  "mesh_root": "uk8s-mesh",
+  "namespaces": ["uk8s-support-triage"],
+  "gateway": {
+    "namespace": "uk8s-edge",
+    "name": "uk8s-ingress",
+    "principal": "<TRUST_DOMAIN>/ns/uk8s-edge/sa/uk8s-ingress",
+    "pod_labels": {"app": "uk8s-ingress"}
+  },
+  "grants": [
+    {
+      "namespace": "uk8s-support-triage",
+      "agent": "uk8s-support-triage-agent",
+      "server": "uk8s-support-tickets-mcp",
+      "backend": "uk8s-ticket-backend",
+      "subject": "<AGENT_SUBJECT>",
+      "tools": ["get_ticket"]
+    }
+  ]
+}

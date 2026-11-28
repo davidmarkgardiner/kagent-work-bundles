@@ -1,0 +1,5 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-grafana-evidence
+  namespace: uk8s-observability-agents

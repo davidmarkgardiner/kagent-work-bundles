@@ -1,0 +1,611 @@
+# SecureAgent: one owner request becomes a secure kagent 1.x agent on Agent Substrate.
+# Rules: rules/kro.md. Guide: docs/KRO.md. Offline renderer: tools/kro/render.py.
+# <UPPER_SNAKE_CASE> values are platform settings that scripts/kro/install.sh fills in before applying.
+# kro v0.10.0 (https://github.com/kubernetes-sigs/kro/releases/tag/v0.10.0), checked 2026-11-27.
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: uk8s-secure-agent
+  labels:
+    app.kubernetes.io/name: uk8s-secure-agent
+    app.kubernetes.io/part-of: uk8s-kro
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: SecureAgent
+    scope: Cluster
+    metadata:
+      validation:
+        name: maxLength=38 pattern="^uk8s-[a-z][a-z0-9]*(-[a-z0-9]+)+$"
+    types:
+      ToolName: string | pattern="^[A-Za-z0-9_.-]{1,128}$" description="One MCP tool name, exactly as its server exposes it; no wildcard"
+      ToolGrant:
+        server: string | required=true maxLength=50 pattern="^uk8s-[a-z0-9]+(-[a-z0-9]+)*-mcp$" description="A platform tool server"
+        # RT-01 (2026-11-28): the namespace the tool server's Service lives in, named per grant so a real server outside
+        # the stub tool namespace (uk8s-tools-k8s/uk8s-k8s-reader-mcp) is granted through the SecureAgent itself. Optional
+        # and additive (kro v0.10.0 refuses breaking CRD changes); when absent the backend selects <TOOL_NAMESPACE>, the
+        # platform tool namespace every grant used before. Only tool namespaces match the pattern, so a grant can never
+        # select a Service in an agent's namespace, and policies/kro/uk8s-grant-matrix.yaml requires the namespace the
+        # reviewed grant matrix records for this agent and server (examples/grant-matrix.json server_namespace).
+        namespace: string | maxLength=63 pattern="^uk8s-([a-z0-9]+-)?tools(-[a-z0-9]+)*$" description="The tool server's namespace; default the platform tool namespace. Must equal the grant matrix server_namespace"
+        tools: '[]ToolName | required=true minItems=1 maxItems=50 listType=set description="The tools this agent may call on that server"'
+      Skill:
+        name: string | required=true maxLength=63 pattern="^uk8s-[a-z0-9]+(-[a-z0-9]+)*$"
+        path: string | required=true maxLength=256 pattern="^skills/uk8s-[a-z0-9]+(-[a-z0-9]+)*$" description="The committed skill directory in the GitOps repository"
+      Caller: string | pattern="^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,252}$" description="A JWT subject allowed to call this agent; no wildcard"
+    spec:
+      team: string | required=true immutable=true maxLength=12 pattern="^[a-z][a-z0-9]{1,11}$"
+      purpose: string | required=true immutable=true maxLength=20 pattern="^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      description: string | required=true minLength=1 maxLength=200
+      ownerContact: string | required=true minLength=3 maxLength=128 pattern="^[A-Za-z0-9][A-Za-z0-9._%+@<>-]{2,127}$"
+      systemPrompt: string | required=true minLength=1 maxLength=4096
+      model: string | required=true enum="general,reasoning"
+      skills: '[]Skill | default=[] maxItems=8 listType=map listMapKey=name'
+      tools: '[]ToolGrant | required=true maxItems=8 listType=map listMapKey=server description="The explicit tool grant list; [] grants no tools"'
+      # KRO-003: the route audience is not an owner choice. The RGD derives it as api://uk8s-<team>-<purpose>-agent and
+      # never reads this field; policies/kro/uk8s-secure-agent-identity.yaml requires metadata.name ==
+      # uk8s-<team>-<purpose> (so the API server's name uniqueness makes the audience unique: kro cannot see other
+      # instances, the API server can) and refuses any audience value other than the derived one. The field stays
+      # optional only because kro v0.10.0 refuses to remove a property from a live CRD ("breaking changes detected").
+      audience: 'string | maxLength=100 pattern="^api://uk8s-[a-z0-9]+(-[a-z0-9]+)*$" description="Deprecated and ignored, the route audience is always api://<metadata.name>-agent and admission refuses any other value"'
+      callers: '[]Caller | required=true minItems=1 maxItems=16 listType=set'
+      podSecurity: string | default="restricted" enum="restricted" description="Pod Security level; nothing else is accepted"
+      maxRequestBytes: integer | default=1048576 minimum=1024 maximum=4194304 description="Largest request body the gateway accepts on this agent's routes (bytes); larger bodies get 413. Hard cap 4 MiB"
+      maxRequestsPerMinute: integer | default=120 minimum=1 maximum=600 description="Requests per minute per JWT subject on each of this agent's routes, per gateway replica; more get 429 (Sol 8)"
+    status:
+      namespace: ${agentNamespace.metadata.name}
+      agent: ${agent.metadata.name}
+      route: ${agentRoute.metadata.name}
+  resources:
+  - id: agentNamespace
+    template:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        annotations:
+          # The one recorded exception to SEC-010 (tools/check_manifests.py accepts enforce=privileged only with this
+          # annotation and audit and warn at restricted).
+          uk8s.io/pod-security-exception: substrate-worker
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+          # Lab finding 2026-11-27: the Substrate v1.0.1 gVisor worker (WorkerPool below) runs as root with SYS_ADMIN,
+          # NET_ADMIN, a hostPath volume and Unconfined seccomp, and a Harness can only use a WorkerPool in its own
+          # namespace, so restricted (or baseline) enforcement refuses every worker pod. Enforcement is privileged;
+          # audit and warn stay at the requested level so any other pod is reported (docs/KRO.md, BACKLOG.md).
+          pod-security.kubernetes.io/enforce: privileged
+          pod-security.kubernetes.io/audit: ${schema.spec.podSecurity}
+          pod-security.kubernetes.io/warn: ${schema.spec.podSecurity}
+          istio.io/rev: <ASM_REVISION>
+          # istiod discovers a namespace only when it carries this label (scripts/replica/istiod-values.yaml), so
+          # every agent namespace is in the mesh by default; scripts/replica/mesh-check.sh fails without it.
+          uk8s.io/mesh: enabled
+          ate.dev/api-access: "true"
+          uk8s.io/secure-agent: "true"
+  - id: serviceAccount
+    template:
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      automountServiceAccountToken: false
+  - id: modelConfig
+    template:
+      apiVersion: api.kagent.dev/v1alpha3
+      kind: ModelConfig
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-model
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-model
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        provider: OpenAI
+        model: ${schema.spec.model}
+        openAI:
+          baseUrl: <MODEL_GATEWAY_URL>
+        # Sol 6 (scan-fixes 2026-11-28): actor JWTs live five minutes, down from 900 s; a stolen token is replayable
+        # only inside that window (bearer tokens, no sender binding: docs/PRODUCTION-READINESS.md).
+        actorJwt:
+          audiences:
+            - <MODEL_ROUTE_AUDIENCE>
+          expirationSeconds: 300
+  - id: workerPool
+    template:
+      apiVersion: ate.dev/v1
+      kind: WorkerPool
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-workers
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-workers
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+          # Lab finding 2026-11-27: kagent 1.0.1 places an agent's golden actor only on workers carrying these labels
+          # (Substrate copies WorkerPool labels to the worker); without them Substrate reports "no worker has room".
+          kagent.dev/worker-pool-name: uk8s-${schema.spec.team}-${schema.spec.purpose}-workers
+          kagent.dev/worker-pool-namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        replicas: 1
+        workerImage: <WORKER_IMAGE>
+        sandboxClasses:
+          - name: gvisor
+            configRef:
+              name: gvisor-default
+        template:
+          serviceAccountName: ${serviceAccount.metadata.name}
+          # Sol 8 (scan-fixes 2026-11-28): explicit requests and a memory limit on the worker (idle working set measured
+          # 31-66 MiB on 2026-11-28; the limit leaves room for the sandboxed actors). Substrate WorkerPool
+          # spec.template.resources (ate.dev/v1, Substrate v1.0.1).
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 2Gi
+          # Lab-proven 2026-11-27 (evidence/mesh-tls.md): the gVisor worker runs with an Istio sidecar. Its atunnel
+          # ports 443 and 8443 are left out of inbound capture: Substrate's router (outside the mesh, in the Substrate
+          # namespace) reaches them over Substrate's own mutual TLS (pod certificates, client identity pinned to the
+          # router), which a STRICT sidecar would refuse. Every other inbound port is STRICT mTLS and allow-nothing;
+          # all outbound traffic goes through the sidecar.
+          labels:
+            sidecar.istio.io/inject: "true"
+          annotations:
+            traffic.sidecar.istio.io/excludeInboundPorts: "443,8443"
+            proxy.istio.io/config: '{"holdApplicationUntilProxyStarts": true}'
+  - id: harness
+    template:
+      apiVersion: api.kagent.dev/v1alpha3
+      kind: Harness
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-harness
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-harness
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        kagent: {}
+        substrate:
+          workerPoolRef:
+            name: ${workerPool.metadata.name}
+          snapshotPolicy:
+            location: <SNAPSHOT_LOCATION>
+  - id: toolServers
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: api.kagent.dev/v1alpha3
+      kind: RemoteMCPServer
+      metadata:
+        name: ${grant.server}
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        annotations:
+          agent-map/tools: ${grant.tools.join(",")}
+        labels:
+          app.kubernetes.io/name: ${grant.server}
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        description: Granted tools only, reached through this agent's gateway tool route.
+        protocol: STREAMABLE_HTTP
+        # RT-01 lab finding 2026-11-28: kagent 1.0.1 injects actor JWT credentials per URL host, and an agent with two
+        # tool servers on one host is refused (Agent Compatible=False "conflicting credentials for
+        # https://uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>:443 header authorization"). Each tool server therefore gets its own gateway host,
+        # <server>.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>. The tool route still declares only the approved literal host
+        # (NAM-011, naming convention approved by David), so the agent's own call on this URL also needs David to
+        # approve per-server gateway hosts (docs/PRODUCTION-READINESS.md); the agent's own call path was already blocked
+        # (docs/REAL-TOOLS.md). Calls with an agent token on the literal host are unchanged and proven.
+        url: https://${grant.server}.uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>/mcp/uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+        actorJwt:
+          audiences:
+            - uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+          expirationSeconds: 300
+  - id: agent
+    template:
+      apiVersion: api.kagent.dev/v1alpha3
+      kind: Agent
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        annotations:
+          uk8s/owner-contact: ${schema.spec.ownerContact}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        harnessRef:
+          name: ${harness.metadata.name}
+        template:
+          inline:
+            description: ${schema.spec.description}
+            systemPrompt: ${schema.spec.systemPrompt}
+            modelConfig:
+              name: ${modelConfig.metadata.name}
+            # Lab finding 2026-11-28 (evidence/team-complete.md): a git skill source is cloned inside the sandbox during
+            # the golden build, whose egress policy allows only the kagent controller, so it can never be fetched there;
+            # an oci source is pulled by Substrate outside the sandbox and mounted. <SKILLS_OCI_REF> is the platform's
+            # digest-pinned skills image holding skills/<name>/ (lab: scripts/kro/skills.sh).
+            skills: '${schema.spec.skills.map(s, {"name": s.name, "source": {"oci": "<SKILLS_OCI_REF>", "path": s.path}})}'
+            tools: '${schema.spec.tools.map(g, {"mcp": {"server": {"kind": "RemoteMCPServer", "name": g.server}, "tools": g.tools}})}'
+    readyWhen:
+      - '${agent.status.conditions.exists(c, c.type == "Accepted" && c.status == "True" && c.observedGeneration == agent.metadata.generation)}'
+      - '${agent.status.conditions.exists(c, c.type == "ResolvedRefs" && c.status == "True" && c.observedGeneration == agent.metadata.generation)}'
+      - '${agent.status.conditions.exists(c, c.type == "Ready" && c.status == "True" && c.observedGeneration == agent.metadata.generation)}'
+  - id: toolBackends
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayBackend
+      metadata:
+        name: ${grant.server}
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        mcp:
+          failureMode: FailClosed
+          # Lab finding 2026-11-27 (evidence/mesh-tls.md): a static host target is not a mesh service to agentgateway,
+          # so it sent plaintext, which the tool server's STRICT sidecar refused (filter_chain_not_found). Selecting
+          # the tool Service lets agentgateway's Istio integration originate mesh mTLS with the gateway identity.
+          # The platform's tool Service must carry app.kubernetes.io/name: <server> and a port with
+          # appProtocol: agentgateway.dev/mcp.
+          targets:
+            - name: ${grant.server}
+              selector:
+                namespaces:
+                  matchLabels:
+                    kubernetes.io/metadata.name: '${has(grant.namespace) ? grant.namespace : "<TOOL_NAMESPACE>"}'
+                services:
+                  matchLabels:
+                    app.kubernetes.io/name: ${grant.server}
+  - id: toolRoutes
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: ${grant.server}-route
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}-route
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        parentRefs:
+          # The platform Gateway's TLS listener must be named https; its plain HTTP listener only redirects.
+          - name: <GATEWAY_NAME>
+            namespace: <GATEWAY_NAMESPACE>
+            sectionName: https
+        hostnames:
+          - uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /mcp/uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+            backendRefs:
+              - group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: ${grant.server}
+    readyWhen:
+      - '${each.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True") && p.conditions.exists(c, c.type == "ResolvedRefs" && c.status == "True"))}'
+  - id: toolAuth
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayPolicy
+      metadata:
+        name: ${grant.server}-auth
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}-auth
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        targetRefs:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+            name: ${grant.server}-route
+        traffic:
+          # DS-02 (evidence/hardening2.md): agentgateway v1.7.0 spec.traffic.buffer.request.maxBytes; FailClosed answers
+          # 413 for a larger body instead of streaming it to the tool server.
+          buffer:
+            request:
+              maxBytes: ${schema.spec.maxRequestBytes}
+              failureMode: FailClosed
+          # Sol 8 (scan-fixes 2026-11-28): agentgateway v1.7.0 spec.traffic.rateLimit (local), one bucket per JWT subject
+          # (key jwt.sub) per gateway replica; over the limit the gateway answers 429. Global (cross-replica) limits need
+          # a rate-limit service (docs/PRODUCTION-READINESS.md).
+          rateLimit:
+            local:
+              - requests: ${schema.spec.maxRequestsPerMinute}
+                unit: Minutes
+                key: jwt.sub
+          jwtAuthentication:
+            mode: Strict
+            providers:
+              - issuer: <AGENT_JWT_ISSUER>
+                audiences:
+                  - uk8s-${schema.spec.team}-${schema.spec.purpose}/${grant.server}
+                jwks:
+                  remote:
+                    url: <AGENT_JWKS_URL>
+          # Kimi 3 (scan-fixes 2026-11-28): the tool server received no caller identity at all (the gateway ends the JWT
+          # and every agent arrives as the same gateway mesh identity). The gateway now sets the verified JWT subject in
+          # x-uk8s-agent-subject, overwriting anything the client sent; only the gateway's mesh identity may reach a tool
+          # server (uk8s-allow-gateway), so the tool can attribute and authorise per agent. Proof: scripts/kro/canary.py.
+          transformation:
+            request:
+              set:
+                - name: x-uk8s-agent-subject
+                  value: jwt.sub
+          # The same path guard as the agent route (scan-fixes 2026-11-28): no dot, empty or encoded separator segments.
+          authorization:
+            action: Require
+            policy:
+              matchExpressions:
+                - "!(request.path.contains('/../') || request.path.endsWith('/..') || request.path.contains('/./') || request.path.endsWith('/.') || request.path.contains('//') || request.path.contains('%2e') || request.path.contains('%2E') || request.path.contains('%2f') || request.path.contains('%2F') || request.path.contains('%5c') || request.path.contains('%5C'))"
+    readyWhen:
+      - '${each.status.ancestors.exists(a, a.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}'
+  - id: toolAccess
+    forEach:
+      - grant: ${schema.spec.tools}
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayPolicy
+      metadata:
+        name: ${grant.server}-tools
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: ${grant.server}-tools
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        targetRefs:
+          - group: agentgateway.dev
+            kind: AgentgatewayBackend
+            name: ${grant.server}
+        backend:
+          mcp:
+            authorization:
+              action: Allow
+              policy:
+                matchExpressions:
+                  - 'jwt.sub == "<AGENT_SUBJECT_PREFIX>uk8s-${schema.spec.team}-${schema.spec.purpose}/uk8s-${schema.spec.team}-${schema.spec.purpose}-agent" && mcp.tool.name in ${json.marshal(grant.tools)}'
+    readyWhen:
+      - '${each.status.ancestors.exists(a, a.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}'
+  # Lab finding 2026-11-27: a Service backendRef into the kagent namespace needs a ReferenceGrant there, which an
+  # additive install may not create; a static AgentgatewayBackend in the agent namespace reaches the same A2A endpoint.
+  - id: agentBackend
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayBackend
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        static:
+          host: <KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>.svc.cluster.local
+          port: 8083
+  - id: agentRoute
+    template:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-route
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-route
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        parentRefs:
+          # The platform Gateway's TLS listener must be named https; its plain HTTP listener only redirects.
+          - name: <GATEWAY_NAME>
+            namespace: <GATEWAY_NAMESPACE>
+            sectionName: https
+        hostnames:
+          - uk8s-<ENV>.<GATEWAY_DNS_SUFFIX>
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /agents/uk8s-${schema.spec.team}-${schema.spec.purpose}/uk8s-${schema.spec.team}-${schema.spec.purpose}-agent/
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path:
+                    type: ReplacePrefixMatch
+                    # Lab finding 2026-11-27: kagent 1.0.1 serves A2A v1 (SendMessage, header A2A-Version: 1.0) at
+                    # /agents/<namespace>/<agent>/; /api/a2a/... answers 200 with an empty body.
+                    replacePrefixMatch: /agents/uk8s-${schema.spec.team}-${schema.spec.purpose}/uk8s-${schema.spec.team}-${schema.spec.purpose}-agent/
+            backendRefs:
+              - group: agentgateway.dev
+                kind: AgentgatewayBackend
+                name: ${agentBackend.metadata.name}
+    readyWhen:
+      - '${agentRoute.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True") && p.conditions.exists(c, c.type == "ResolvedRefs" && c.status == "True"))}'
+  - id: agentAuth
+    template:
+      apiVersion: agentgateway.dev/v1alpha1
+      kind: AgentgatewayPolicy
+      metadata:
+        name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-auth
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-${schema.spec.team}-${schema.spec.purpose}-agent-auth
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        targetRefs:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+            name: ${agentRoute.metadata.name}
+        traffic:
+          # Lab finding 2026-11-27: with the audience in the provider, agentgateway v1.7.0 answers a token minted for
+          # another agent with 401; binding the audience in the authorization rule instead (SEC-008, as the replica
+          # does) authenticates any token from the issuer, then refuses another audience with 403.
+          # DS-02 (evidence/hardening2.md): agentgateway v1.7.0 spec.traffic.buffer.request.maxBytes; FailClosed answers
+          # 413 for a larger body instead of streaming it to kagent. The owner sets maxRequestBytes within the 4 MiB cap.
+          buffer:
+            request:
+              maxBytes: ${schema.spec.maxRequestBytes}
+              failureMode: FailClosed
+          # Sol 8 (scan-fixes 2026-11-28): agentgateway v1.7.0 spec.traffic.rateLimit (local), one bucket per JWT subject
+          # (key jwt.sub) per gateway replica; over the limit the gateway answers 429. Global (cross-replica) limits need
+          # a rate-limit service (docs/PRODUCTION-READINESS.md).
+          rateLimit:
+            local:
+              - requests: ${schema.spec.maxRequestsPerMinute}
+                unit: Minutes
+                key: jwt.sub
+          jwtAuthentication:
+            mode: Strict
+            providers:
+              - issuer: <JWT_ISSUER>
+                jwks:
+                  remote:
+                    url: <JWKS_URL>
+          authorization:
+            action: Allow
+            policy:
+              matchExpressions:
+                # One expression on purpose: agentgateway v1.7.0 ORs the entries of matchExpressions on an Allow rule (lab
+                # finding 2026-11-28, scan-fixes: a second entry made every valid token pass AT-03, AZ-01 and AZ-05), so
+                # every condition is joined with && here. tests/test_scan_fixes.py fails on a second entry.
+                # GLM 6 / Kimi 4 (PC-01..PC-03): agentgateway v1.7.0 matches PathPrefix on the raw path without resolving
+                # dot segments, so /agents/<this agent>/../../<other agent>/ matched this route and was forwarded; only
+                # kagent's 307 redirect stopped it. The rule also refuses (403) any path with a dot segment, an empty
+                # segment or an encoded dot, slash or backslash before it reaches the backend.
+                - ${"jwt.aud == " + json.marshal("api://uk8s-" + schema.spec.team + "-" + schema.spec.purpose + "-agent") + " && jwt.sub in " + json.marshal(schema.spec.callers) + " && !(request.path.contains('/../') || request.path.endsWith('/..') || request.path.contains('/./') || request.path.endsWith('/.') || request.path.contains('//') || request.path.contains('%2e') || request.path.contains('%2E') || request.path.contains('%2f') || request.path.contains('%2F') || request.path.contains('%5c') || request.path.contains('%5C'))"}
+    readyWhen:
+      - '${agentAuth.status.ancestors.exists(a, a.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}'
+  - id: peerAuthentication
+    template:
+      apiVersion: security.istio.io/v1
+      kind: PeerAuthentication
+      metadata:
+        name: uk8s-default
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-default
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        mtls:
+          mode: STRICT
+  - id: allowNothing
+    template:
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata:
+        name: uk8s-allow-nothing
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-nothing
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec: {}
+  - id: allowGateway
+    template:
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata:
+        name: uk8s-allow-gateway
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-gateway
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        action: ALLOW
+        rules:
+          - from:
+              - source:
+                  principals:
+                    - <TRUST_DOMAIN>/ns/<GATEWAY_NAMESPACE>/sa/<GATEWAY_SERVICE_ACCOUNT>
+  - id: networkDeny
+    template:
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: uk8s-default-deny
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-default-deny
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        podSelector: {}
+        policyTypes:
+          - Ingress
+          - Egress
+  - id: networkAllow
+    template:
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: uk8s-allow-gateway-and-dns
+        namespace: uk8s-${schema.spec.team}-${schema.spec.purpose}
+        labels:
+          app.kubernetes.io/name: uk8s-allow-gateway-and-dns
+          app.kubernetes.io/part-of: uk8s-${schema.spec.team}-${schema.spec.purpose}
+      spec:
+        podSelector: {}
+        policyTypes:
+          - Ingress
+          - Egress
+        ingress:
+          - from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: <GATEWAY_POD_LABEL>
+        egress:
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: <GATEWAY_POD_LABEL>
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: <SUBSTRATE_NAMESPACE>
+                # Lab finding 2026-11-27: Substrate v1.0.1 labels its pods "app", and the sandboxed agent reaches the
+                # kagent controller and model gateway only through atenet-egress; without it the golden actor crashes.
+                podSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - <SUBSTRATE_GATEWAY_POD_LABEL>
+                        - <SUBSTRATE_EGRESS_POD_LABEL>
+          # Lab finding 2026-11-27: the worker's sidecar must reach istiod for its certificate and configuration
+          # (XDS and CA on 15012); without this the sidecar never becomes ready and the worker never starts.
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: istio-system
+                podSelector:
+                  matchLabels:
+                    app: istiod
+                    istio.io/rev: <ASM_REVISION>
+            ports:
+              - protocol: TCP
+                port: 15012
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: kube-system
+                podSelector:
+                  matchLabels:
+                    k8s-app: kube-dns
+            ports:
+              - protocol: UDP
+                port: 53
+              - protocol: TCP
+                port: 53

@@ -1,0 +1,15 @@
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: uk8s-support-triage-workers
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-workers
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  replicas: 1
+  workerImage: registry.example.com/substrate/ateworker-gvisor:v1.0.1
+  sandboxClasses:
+    - name: gvisor
+      configRef:
+        name: gvisor-default

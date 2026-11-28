@@ -1,0 +1,31 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-default-deny
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-default-deny
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-allow-gateway-and-dns
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-allow-gateway-and-dns
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0

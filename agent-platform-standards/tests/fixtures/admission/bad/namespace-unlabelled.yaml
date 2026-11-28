@@ -1,0 +1,5 @@
+# A uk8s namespace without the required labels would escape the mesh (finding GLM/Kimi): refused, fail closed.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-adm-unlabelled

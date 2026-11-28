@@ -1,0 +1,21 @@
+# A restricted, harmless pod is still not the worker: nothing else runs in an agent namespace.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-adm-plain
+  namespace: uk8s-platform-hello
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: c
+      image: docker.io/library/python:3.14.10-alpine3.23@sha256:f6a7dec95e6205059dccfcb07faca3ca38729ea35df01231caf1d127bacedec8
+      command: ["python", "-I", "-c", "import time; time.sleep(60)"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 65534
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault

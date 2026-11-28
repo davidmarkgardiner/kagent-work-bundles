@@ -1,0 +1,126 @@
+/*
+ * Agent catalog pages (tools/site/catalog_pages.py) and a lighter, calmer page overall. Light only.
+ * Access colours meet 4.5:1 for their text on their own background.
+ */
+
+:root {
+  --aps-read: #0b6b43;
+  --aps-read-bg: #e7f5ee;
+  --aps-write: #8a4b00;
+  --aps-write-bg: #fff1dc;
+  --aps-destructive: #a3160d;
+  --aps-destructive-bg: #fde7e5;
+  --aps-off: #6b6b6b;
+  --aps-off-bg: #f1f1ef;
+  --aps-card-shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 4px 16px rgba(20, 20, 20, 0.04);
+  --aps-card-shadow-hover: 0 2px 4px rgba(20, 20, 20, 0.06), 0 12px 32px rgba(20, 20, 20, 0.08);
+}
+
+/* ------------------------------------------------------------- the whole site: calmer header and type */
+
+.md-header { box-shadow: 0 1px 0 var(--aps-border); }
+.md-header[data-md-state="shadow"] { box-shadow: 0 1px 0 var(--aps-border), 0 4px 12px rgba(20, 20, 20, 0.05); }
+.md-typeset { font-size: 0.78rem; line-height: 1.65; }
+.md-typeset h1 { font-weight: 700; color: var(--aps-text); letter-spacing: -0.02em; margin-bottom: 0.4em; }
+.md-typeset h2 { font-weight: 650; color: var(--aps-text); letter-spacing: -0.01em; margin-top: 2em; }
+.md-typeset table:not([class]) { border: 1px solid var(--aps-border); border-radius: 10px; box-shadow: none; font-size: 0.72rem; }
+.md-typeset table:not([class]) th { background: var(--aps-panel); color: var(--aps-text); font-weight: 600; }
+.md-typeset code { border-radius: 6px; }
+.md-nav__title { color: var(--aps-text); }
+
+/* ------------------------------------------------------------- shared pieces */
+
+.md-typeset .aps-lead { font-size: 1.02rem; line-height: 1.55; color: var(--aps-body-text); max-width: 46rem; margin-top: 0; }
+.md-typeset .aps-ident { margin-top: -0.4rem; }
+.md-typeset .aps-ident code { background: transparent; color: var(--aps-muted); padding: 0; font-size: 0.7rem; }
+.md-typeset .aps-crumb { font-size: 0.68rem; color: var(--aps-muted); margin-bottom: 0.2rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.md-typeset .aps-crumb a { color: var(--aps-muted); }
+
+.md-typeset .aps-badge {
+  display: inline-block; padding: 0.1em 0.65em; border-radius: 999px; font-size: 0.66rem; font-weight: 650;
+  line-height: 1.6; white-space: nowrap; border: 1px solid transparent;
+}
+.md-typeset .aps-badge--read { color: var(--aps-read); background: var(--aps-read-bg); }
+.md-typeset .aps-badge--write { color: var(--aps-write); background: var(--aps-write-bg); }
+.md-typeset .aps-badge--destructive { color: var(--aps-destructive); background: var(--aps-destructive-bg); }
+.md-typeset .aps-badge--none { color: var(--aps-destructive); background: #fff; border-color: var(--aps-destructive); }
+.md-typeset .aps-badge--off { color: var(--aps-off); background: var(--aps-off-bg); }
+.md-typeset .aps-badge.aps-badge--off:not(:only-child) { text-decoration: line-through; }
+
+.md-typeset .aps-chip {
+  display: inline-block; padding: 0.1em 0.6em; border-radius: 6px; font-size: 0.64rem; color: var(--aps-muted);
+  background: var(--aps-panel); border: 1px solid var(--aps-border); margin-right: 0.3rem; white-space: nowrap;
+}
+.md-typeset .aps-chip--ok { color: var(--aps-read); background: var(--aps-read-bg); border-color: transparent; }
+
+/* ------------------------------------------------------------- overview: stats and cards */
+
+.md-typeset .aps-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.7rem; margin: 1.4rem 0 1.8rem; }
+.md-typeset .aps-stat {
+  display: flex; flex-direction: column; padding: 0.8rem 1rem; border: 1px solid var(--aps-border); border-radius: 12px; background: #fff;
+}
+.md-typeset .aps-stat__n { font-size: 1.6rem; font-weight: 700; color: var(--aps-text); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.md-typeset .aps-stat__l { font-size: 0.66rem; color: var(--aps-muted); margin-top: 0.2rem; }
+.md-typeset .aps-stat--warn .aps-stat__n { color: var(--aps-write); }
+
+.md-typeset .aps-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.9rem; margin-bottom: 2rem; }
+.md-typeset a.aps-card {
+  display: flex; flex-direction: column; gap: 0.45rem; padding: 1.05rem 1.1rem 1rem; border: 1px solid var(--aps-border);
+  border-radius: 14px; background: #fff; color: var(--aps-body-text); box-shadow: var(--aps-card-shadow);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease; text-decoration: none;
+}
+.md-typeset a.aps-card:hover, .md-typeset a.aps-card:focus-visible {
+  border-color: #cfccc5; box-shadow: var(--aps-card-shadow-hover); transform: translateY(-1px); color: var(--aps-body-text);
+}
+.md-typeset a.aps-card:focus-visible { outline: 2px solid var(--aps-link); outline-offset: 2px; }
+.md-typeset .aps-card__team { font-size: 0.6rem; font-weight: 700; color: var(--aps-accent-dark); text-transform: uppercase; letter-spacing: 0.08em; }
+.md-typeset .aps-card__title { font-size: 0.95rem; font-weight: 700; color: var(--aps-text); letter-spacing: -0.01em; }
+.md-typeset .aps-card__desc { font-size: 0.7rem; line-height: 1.5; color: var(--aps-body-text); flex: 1; }
+.md-typeset .aps-card__chips { display: flex; flex-wrap: wrap; gap: 0.3rem 0; padding-top: 0.55rem; border-top: 1px solid var(--aps-border); }
+
+/* ------------------------------------------------------------- agent page: tiles, diagram, steps */
+
+.md-typeset .aps-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.7rem; margin: 1.2rem 0 0.5rem; }
+.md-typeset .aps-tile { display: flex; flex-direction: column; padding: 0.8rem 1rem; border: 1px solid var(--aps-border); border-radius: 12px; background: #fff; }
+.md-typeset .aps-tile__l { font-size: 0.6rem; font-weight: 700; color: var(--aps-muted); text-transform: uppercase; letter-spacing: 0.07em; }
+.md-typeset .aps-tile__v { font-size: 1.05rem; font-weight: 700; color: var(--aps-text); margin-top: 0.25rem; }
+.md-typeset .aps-tile__s { font-size: 0.64rem; color: var(--aps-muted); margin-top: 0.1rem; }
+
+.md-typeset .aps-diagram {
+  display: block; width: 100%; height: auto; border: 1px solid var(--aps-border); border-radius: 14px;
+  background: #fcfcfb; padding: 0.4rem;
+}
+.aps-d-box { fill: #fff; stroke: #d9d6cf; stroke-width: 1; }
+.aps-d-agent { fill: #fff; stroke: var(--aps-text); stroke-width: 1.6; }
+.aps-d-gate { stroke: var(--aps-accent-dark); }
+.aps-d-model { fill: #f5f7fb; stroke: #b9c4d6; }
+.aps-d-server { fill: #fbfaf8; }
+.aps-d-muted { fill: #fafaf9; stroke-dasharray: 4 3; }
+.aps-d-title { font: 600 13px system-ui, "Segoe UI", sans-serif; fill: #141414; }
+.aps-d-sub { font: 12px system-ui, "Segoe UI", sans-serif; fill: #666462; }
+.aps-d-tool { font: 12px ui-monospace, Consolas, monospace; fill: #141414; }
+.aps-d-access { font: 600 11px system-ui, sans-serif; fill: #383838; }
+.aps-d-wire { fill: none; stroke: #9a978f; stroke-width: 1.3; }
+.aps-d-arrow { fill: #9a978f; }
+.aps-d-pill { stroke-width: 1; }
+.aps-d-pill--read { fill: var(--aps-read-bg); stroke: #a8d8bf; }
+.aps-d-pill--write { fill: var(--aps-write-bg); stroke: #f0c27f; }
+.aps-d-pill--destructive { fill: var(--aps-destructive-bg); stroke: #f0a39c; }
+.aps-d-pill--none { fill: #fff; stroke: var(--aps-destructive); stroke-dasharray: 3 2; }
+.aps-d-pill--off { fill: var(--aps-off-bg); stroke: #d4d2cc; stroke-dasharray: 3 2; }
+.md-typeset .aps-legend { display: flex; gap: 0.4rem; flex-wrap: wrap; font-size: 0.66rem; margin-top: 0.5rem; }
+
+.md-typeset ol.aps-steps { counter-reset: step; list-style: none; padding-left: 0; margin-left: 0; }
+.md-typeset ol.aps-steps li { counter-increment: step; position: relative; padding-left: 2.2rem; margin: 0 0 0.7rem; }
+.md-typeset ol.aps-steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0.05rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--aps-text); color: #fff; font-size: 0.66rem; font-weight: 700; display: grid; place-items: center;
+}
+
+@media print {
+  .md-typeset a.aps-card { box-shadow: none; break-inside: avoid; }
+}
+
+/* A lighter search box on the white header. */
+.md-search__form { background-color: var(--aps-panel); border: 1px solid var(--aps-border); border-radius: 8px; }
+.md-search__form:hover { background-color: #efede8; }

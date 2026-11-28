@@ -1,0 +1,11 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: uk8s-support-triage-egress
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-egress
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  destinations:
+    - origin: "https://*.example.com"

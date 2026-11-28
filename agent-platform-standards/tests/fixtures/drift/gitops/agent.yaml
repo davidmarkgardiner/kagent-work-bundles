@@ -1,0 +1,61 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-support-triage-agent
+  namespace: uk8s-support-triage
+spec:
+  template:
+    ref:
+      name: uk8s-support-triage-template
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: uk8s-support-triage-template
+  namespace: uk8s-support-triage
+spec:
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: uk8s-support-tickets-mcp
+        tools: [get_ticket]
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: uk8s-support-tickets-mcp
+  namespace: uk8s-support-triage
+spec:
+  url: <MCP_URL>
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: uk8s-ticket-backend
+  namespace: uk8s-support-triage
+spec:
+  mcp:
+    targets:
+      - name: uk8s-tickets
+        static:
+          host: <MCP_HOST>
+          port: 443
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: uk8s-ticket-grants
+  namespace: uk8s-support-triage
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: uk8s-ticket-backend
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - 'jwt.sub == "<AGENT_SUBJECT>" && mcp.tool.name == "get_ticket"'

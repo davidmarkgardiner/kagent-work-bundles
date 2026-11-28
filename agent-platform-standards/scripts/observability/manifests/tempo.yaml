@@ -1,0 +1,142 @@
+# Grafana Tempo <TEMPO_VERSION> as one binary (-target=all), local storage on an emptyDir: traces are lost when the pod
+# restarts. Configuration follows upstream example/docker-compose/single-binary/tempo.yaml at the same tag.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uk8s-tempo
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-tempo
+    app.kubernetes.io/part-of: uk8s-observability-stack
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uk8s-tempo-config
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-tempo-config
+    app.kubernetes.io/part-of: uk8s-observability-stack
+data:
+  tempo.yaml: |
+    stream_over_http_enabled: true
+    server:
+      http_listen_port: 3200
+      log_level: warn
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:4317
+            http:
+              endpoint: 0.0.0.0:4318
+    storage:
+      trace:
+        backend: local
+        wal:
+          path: /var/tempo/wal
+        local:
+          path: /var/tempo/blocks
+    usage_report:
+      reporting_enabled: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-tempo
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-tempo
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-tempo
+  template:
+    metadata:
+      annotations:
+        # In the mesh; Istio merges these app metrics into the sidecar's 15020/stats/prometheus, which Prometheus scrapes.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3200"
+        prometheus.io/path: /metrics
+      labels:
+        app.kubernetes.io/name: uk8s-tempo
+        app.kubernetes.io/part-of: uk8s-observability-stack
+    spec:
+      serviceAccountName: uk8s-tempo
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tempo
+          image: <TEMPO_IMAGE>
+          args:
+            - "-target=all"
+            - "-config.file=/etc/tempo/tempo.yaml"
+          ports:
+            - name: http
+              containerPort: 3200
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 3200
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tempo
+            - name: data
+              mountPath: /var/tempo
+      volumes:
+        - name: config
+          configMap:
+            name: uk8s-tempo-config
+        - name: data
+          emptyDir:
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-tempo
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-tempo
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  selector:
+    app.kubernetes.io/name: uk8s-tempo
+  ports:
+    - name: http
+      port: 3200
+      targetPort: 3200
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318

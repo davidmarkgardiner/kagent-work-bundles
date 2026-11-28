@@ -1,0 +1,26 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-stack-telemetry-strict
+  namespace: uk8s-observability
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-stack-app-otlp
+  namespace: uk8s-observability
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-otel-collector
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["<TRUST_DOMAIN>/ns/<GATEWAY_NAMESPACE>/sa/<GATEWAY_SERVICE_ACCOUNT>"]
+      to:
+        - operation:
+            ports: ["4317"]

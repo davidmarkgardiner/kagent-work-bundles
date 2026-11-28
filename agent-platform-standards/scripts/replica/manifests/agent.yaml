@@ -1,0 +1,160 @@
+# uk8s-hello, the replica's test agent, with its route and gateway policy. The
+# controls follow templates/secure-1.0/gateway.yaml: Strict JWT with a route
+# audience, then an allowlisted subject. Sources: scripts/replica/README.md.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uk8s-hello
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello
+    app.kubernetes.io/part-of: uk8s-replica
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-hello
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-hello
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uk8s-hello
+        app.kubernetes.io/part-of: uk8s-replica
+    spec:
+      serviceAccountName: uk8s-hello
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: <PYTHON_IMAGE>
+          command: ["python", "-I", "-u", "/agent/hello_agent.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: agent
+              mountPath: /agent
+              readOnly: true
+      volumes:
+        - name: agent
+          configMap:
+            name: uk8s-hello-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-hello
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  selector:
+    app.kubernetes.io/name: uk8s-hello
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: uk8s-hello-route
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello-route
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: uk8s-replica-gateway
+      namespace: uk8s-gateway
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /uk8s-hello
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: uk8s-hello
+          port: 8080
+          weight: 1
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: uk8s-hello-auth
+  namespace: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-hello-auth
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: uk8s-hello-route
+  traffic:
+    # Sol 8 (scan-fixes 2026-11-28): the replica route had no body ceiling. agentgateway v1.7.0 buffers at most 1 MiB
+    # and answers 413 above it (FailClosed), as the SecureAgent routes do; and one local rate-limit bucket per JWT
+    # subject (120 requests a minute per gateway replica, 429 above it).
+    buffer:
+      request:
+        maxBytes: 1048576
+        failureMode: FailClosed
+    rateLimit:
+      local:
+        - requests: 120
+          unit: Minutes
+          key: jwt.sub
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: <JWT_ISSUER>
+          # Every audience the replica issuer signs for; authorization below binds
+          # this route to its own audience and caller.
+          audiences:
+            - uk8s-hello
+            - uk8s-other
+          jwks:
+            inline: '<JWKS_JSON>'
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - 'jwt.aud == "uk8s-hello" && jwt.sub == "uk8s-smoke-caller"'

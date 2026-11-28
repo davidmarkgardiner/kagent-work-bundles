@@ -1,0 +1,94 @@
+# Grafana OSS for the replica, reached only by kubectl port-forward. The admin
+# password is a generated in-cluster Secret. Sources: scripts/replica/README.md.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uk8s-grafana
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana
+    app.kubernetes.io/part-of: uk8s-replica
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s-grafana
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-grafana
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uk8s-grafana
+        app.kubernetes.io/part-of: uk8s-replica
+    spec:
+      serviceAccountName: uk8s-grafana
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        fsGroup: 472
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: grafana
+          image: <GRAFANA_IMAGE>
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+              value: "false"
+            - name: GF_SECURITY_ADMIN_USER
+              value: admin
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: uk8s-grafana-admin
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+          resources:
+            requests:
+              cpu: 20m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/grafana
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-grafana
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  selector:
+    app.kubernetes.io/name: uk8s-grafana
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000

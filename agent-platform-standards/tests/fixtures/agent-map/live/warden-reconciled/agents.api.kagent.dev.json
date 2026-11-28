@@ -1,0 +1,79 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "api.kagent.dev/v1alpha3",
+      "kind": "Agent",
+      "metadata": {
+        "name": "uk8s-warden-completion-agent",
+        "namespace": "uk8s-warden-completion",
+        "annotations": {
+          "uk8s/owner-contact": "warden-maintainers@<EMAIL_DOMAIN>"
+        },
+        "labels": {
+          "app.kubernetes.io/name": "uk8s-warden-completion-agent",
+          "app.kubernetes.io/part-of": "uk8s-warden-completion",
+          "kro.run/instance-kind": "SecureAgent",
+          "kro.run/instance-name": "uk8s-warden-completion"
+        }
+      },
+      "spec": {
+        "harnessRef": {
+          "name": "uk8s-warden-completion-harness"
+        },
+        "template": {
+          "inline": {
+            "description": "Checks a finished run against the controller history and signs it off or rejects it.",
+            "systemPrompt": "You judge whether one finished run is complete.\nCompare the claimed result with the controller history you can read. Answer PASS or FAIL with the evidence.",
+            "modelConfig": {
+              "name": "uk8s-warden-completion-model"
+            },
+            "skills": [],
+            "tools": [
+              {
+                "mcp": {
+                  "server": {
+                    "kind": "RemoteMCPServer",
+                    "name": "uk8s-kubernetes-readonly-mcp"
+                  },
+                  "tools": [
+                    "k8s_get_resources",
+                    "k8s_get_resource_yaml",
+                    "k8s_get_events"
+                  ]
+                }
+              },
+              {
+                "mcp": {
+                  "server": {
+                    "kind": "RemoteMCPServer",
+                    "name": "uk8s-k8s-reader-mcp"
+                  },
+                  "tools": [
+                    "k8s_get_events",
+                    "k8s_get_resource_yaml",
+                    "k8s_get_resources"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True",
+            "reason": "Reconciled",
+            "message": ""
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

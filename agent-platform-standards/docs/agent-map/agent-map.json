@@ -1,0 +1,890 @@
+{
+  "agents": [
+    {
+      "description": "Runs seeded-fault cases against an agent before it ships and reports the evidence.",
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+          ],
+          "declaredTools": [
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-assay-evaluator",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/assay.yaml"
+          },
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/assay.yaml"
+          },
+          "tools": [
+            "k8s_get_resources",
+            "k8s_get_events",
+            "k8s_get_pod_logs"
+          ]
+        }
+      ],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-assay-evaluator",
+        "source": {
+          "line": 3,
+          "path": "secure-agents/assay.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "general",
+        "name": "uk8s-assay-evaluator-model",
+        "namespace": "uk8s-assay-evaluator",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 3,
+          "path": "secure-agents/assay.yaml"
+        },
+        "source": {
+          "line": 3,
+          "path": "secure-agents/assay.yaml"
+        }
+      },
+      "name": "uk8s-assay-evaluator-agent",
+      "namespace": "uk8s-assay-evaluator",
+      "skills": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/assay.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": [
+        "uk8s-assay-evaluator/uk8s-kubernetes-readonly-mcp"
+      ]
+    },
+    {
+      "description": "Turns one Guard findings report into ticket text for a human. No tools, no write access.",
+      "grants": [],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-guard-findings",
+        "source": {
+          "line": 4,
+          "path": "secure-agents/guard.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "general",
+        "name": "uk8s-guard-findings-model",
+        "namespace": "uk8s-guard-findings",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 4,
+          "path": "secure-agents/guard.yaml"
+        },
+        "source": {
+          "line": 4,
+          "path": "secure-agents/guard.yaml"
+        }
+      },
+      "name": "uk8s-guard-findings-agent",
+      "namespace": "uk8s-guard-findings",
+      "skills": [],
+      "source": {
+        "line": 4,
+        "path": "secure-agents/guard.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": []
+    },
+    {
+      "description": "Reads one merge request through a read-only review tool server, guided by its review skill, and leaves one advisory note.",
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+          ],
+          "declaredTools": [
+            "lookout_get_file",
+            "lookout_get_mr",
+            "lookout_get_mr_diff",
+            "lookout_get_review_state",
+            "lookout_list_tree",
+            "lookout_post_note",
+            "lookout_search"
+          ],
+          "namespace": "uk8s-lookout-review",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/lookout.yaml"
+          },
+          "server": "uk8s-gitlab-review-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/lookout.yaml"
+          },
+          "tools": [
+            "lookout_get_mr",
+            "lookout_get_mr_diff",
+            "lookout_get_review_state",
+            "lookout_get_file",
+            "lookout_list_tree",
+            "lookout_search",
+            "lookout_post_note"
+          ]
+        }
+      ],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-lookout-review",
+        "source": {
+          "line": 3,
+          "path": "secure-agents/lookout.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "general",
+        "name": "uk8s-lookout-review-model",
+        "namespace": "uk8s-lookout-review",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 3,
+          "path": "secure-agents/lookout.yaml"
+        },
+        "source": {
+          "line": 3,
+          "path": "secure-agents/lookout.yaml"
+        }
+      },
+      "name": "uk8s-lookout-review-agent",
+      "namespace": "uk8s-lookout-review",
+      "skills": [
+        {
+          "description": "Reviews one merge request for security problems and leaves one advisory note; use when a merge request pointer arrives.",
+          "name": "uk8s-merge-request-review",
+          "path": "skills/uk8s-merge-request-review/SKILL.md",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/lookout.yaml"
+          }
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": [
+        "uk8s-lookout-review/uk8s-gitlab-review-mcp"
+      ]
+    },
+    {
+      "description": "Investigates one agent-health alert with read-only tools and drafts an issue with a recommendation for a human.",
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-overseer-health/uk8s-k8s-reader-mcp"
+          ],
+          "declaredTools": [
+            "k8s_describe_resource",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-overseer-health",
+          "ref": {
+            "line": 4,
+            "path": "secure-agents/overseer.yaml"
+          },
+          "server": "uk8s-k8s-reader-mcp",
+          "serverSource": {
+            "line": 4,
+            "path": "secure-agents/overseer.yaml"
+          },
+          "tools": [
+            "k8s_describe_resource",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        },
+        {
+          "audiences": [
+            "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+          ],
+          "declaredTools": [
+            "k8s_describe_resource",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-overseer-health",
+          "ref": {
+            "line": 4,
+            "path": "secure-agents/overseer.yaml"
+          },
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "serverSource": {
+            "line": 4,
+            "path": "secure-agents/overseer.yaml"
+          },
+          "tools": [
+            "k8s_get_resources",
+            "k8s_describe_resource",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml"
+          ]
+        }
+      ],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-overseer-health",
+        "source": {
+          "line": 4,
+          "path": "secure-agents/overseer.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "general",
+        "name": "uk8s-overseer-health-model",
+        "namespace": "uk8s-overseer-health",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 4,
+          "path": "secure-agents/overseer.yaml"
+        },
+        "source": {
+          "line": 4,
+          "path": "secure-agents/overseer.yaml"
+        }
+      },
+      "name": "uk8s-overseer-health-agent",
+      "namespace": "uk8s-overseer-health",
+      "skills": [],
+      "source": {
+        "line": 4,
+        "path": "secure-agents/overseer.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": [
+        "uk8s-overseer-health/uk8s-k8s-reader-mcp",
+        "uk8s-overseer-health/uk8s-kubernetes-readonly-mcp"
+      ]
+    },
+    {
+      "description": "Answers a greeting; proves the secure install path end to end.",
+      "grants": [],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-platform-hello",
+        "source": {
+          "line": 3,
+          "path": "secure-agents/hello.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "general",
+        "name": "uk8s-platform-hello-model",
+        "namespace": "uk8s-platform-hello",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 3,
+          "path": "secure-agents/hello.yaml"
+        },
+        "source": {
+          "line": 3,
+          "path": "secure-agents/hello.yaml"
+        }
+      },
+      "name": "uk8s-platform-hello-agent",
+      "namespace": "uk8s-platform-hello",
+      "skills": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/hello.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": []
+    },
+    {
+      "description": "Summarises merged changes into draft release notes.",
+      "grants": [
+        {
+          "audiences": [
+            "<TOOL_ROUTE_AUDIENCE>"
+          ],
+          "declaredTools": [
+            "get_change",
+            "list_merged_changes"
+          ],
+          "namespace": "uk8s-release-notes",
+          "ref": {
+            "line": 27,
+            "path": "agents/release-notes/agenttemplate.yaml"
+          },
+          "server": "uk8s-release-changes-mcp",
+          "serverSource": {
+            "line": 1,
+            "path": "agents/release-notes/remotemcpserver.yaml"
+          },
+          "tools": [
+            "list_merged_changes"
+          ]
+        }
+      ],
+      "instance": null,
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "<MODEL_NAME>",
+        "name": "uk8s-release-notes-model",
+        "namespace": "uk8s-release-notes",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 13,
+          "path": "agents/release-notes/agenttemplate.yaml"
+        },
+        "source": {
+          "line": 1,
+          "path": "agents/release-notes/modelconfig.yaml"
+        }
+      },
+      "name": "uk8s-release-notes-agent",
+      "namespace": "uk8s-release-notes",
+      "skills": [
+        {
+          "description": "Turns merged changes into a short draft of release notes; use when a release needs notes.",
+          "name": "uk8s-release-change-summary",
+          "path": "skills/uk8s-release-change-summary/SKILL.md",
+          "ref": {
+            "line": 16,
+            "path": "agents/release-notes/agenttemplate.yaml"
+          }
+        }
+      ],
+      "source": {
+        "line": 1,
+        "path": "agents/release-notes/agent.yaml"
+      },
+      "subAgents": [],
+      "template": {
+        "name": "uk8s-release-notes-template",
+        "namespace": "uk8s-release-notes",
+        "source": {
+          "line": 1,
+          "path": "agents/release-notes/agenttemplate.yaml"
+        }
+      },
+      "toolServers": [
+        "uk8s-release-notes/uk8s-release-changes-mcp"
+      ]
+    },
+    {
+      "description": "Investigates one detected cluster health finding with read-only tools and its triage skill, and reports the evidence.",
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-sentinel-investigator/uk8s-k8s-reader-mcp"
+          ],
+          "declaredTools": [
+            "k8s_describe_resource",
+            "k8s_get_cluster_configuration",
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-sentinel-investigator",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/sentinel.yaml"
+          },
+          "server": "uk8s-k8s-reader-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/sentinel.yaml"
+          },
+          "tools": [
+            "k8s_describe_resource",
+            "k8s_get_cluster_configuration",
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        },
+        {
+          "audiences": [
+            "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+          ],
+          "declaredTools": [
+            "k8s_describe_resource",
+            "k8s_get_cluster_configuration",
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-sentinel-investigator",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/sentinel.yaml"
+          },
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/sentinel.yaml"
+          },
+          "tools": [
+            "k8s_get_resources",
+            "k8s_describe_resource",
+            "k8s_get_events",
+            "k8s_get_pod_logs",
+            "k8s_get_resource_yaml",
+            "k8s_get_cluster_configuration"
+          ]
+        }
+      ],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-sentinel-investigator",
+        "source": {
+          "line": 3,
+          "path": "secure-agents/sentinel.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "general",
+        "name": "uk8s-sentinel-investigator-model",
+        "namespace": "uk8s-sentinel-investigator",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 3,
+          "path": "secure-agents/sentinel.yaml"
+        },
+        "source": {
+          "line": 3,
+          "path": "secure-agents/sentinel.yaml"
+        }
+      },
+      "name": "uk8s-sentinel-investigator-agent",
+      "namespace": "uk8s-sentinel-investigator",
+      "skills": [
+        {
+          "description": "Investigates one cluster health finding with read-only tools and reports evidence; use when a detector raises a finding.",
+          "name": "uk8s-cluster-health-triage",
+          "path": "skills/uk8s-cluster-health-triage/SKILL.md",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/sentinel.yaml"
+          }
+        }
+      ],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/sentinel.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": [
+        "uk8s-sentinel-investigator/uk8s-k8s-reader-mcp",
+        "uk8s-sentinel-investigator/uk8s-kubernetes-readonly-mcp"
+      ]
+    },
+    {
+      "description": "Reads a support ticket and adds a triage note.",
+      "grants": [
+        {
+          "audiences": [
+            "<TOOL_ROUTE_AUDIENCE>"
+          ],
+          "declaredTools": [
+            "add_ticket_note",
+            "close_ticket",
+            "get_ticket"
+          ],
+          "namespace": "uk8s-support-triage",
+          "ref": {
+            "line": 31,
+            "path": "agents/support-triage/agent.yaml"
+          },
+          "server": "uk8s-support-tickets-mcp",
+          "serverSource": {
+            "line": 1,
+            "path": "agents/support-triage/remotemcpserver.yaml"
+          },
+          "tools": [
+            "get_ticket",
+            "add_ticket_note"
+          ]
+        }
+      ],
+      "instance": null,
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "<MODEL_NAME>",
+        "name": "uk8s-support-triage-model",
+        "namespace": "uk8s-support-triage",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 17,
+          "path": "agents/support-triage/agent.yaml"
+        },
+        "source": {
+          "line": 1,
+          "path": "agents/support-triage/modelconfig.yaml"
+        }
+      },
+      "name": "uk8s-support-triage-agent",
+      "namespace": "uk8s-support-triage",
+      "skills": [
+        {
+          "description": "Sorts one support ticket and writes a short triage note; use when a new ticket needs triage.",
+          "name": "uk8s-support-ticket-triage",
+          "path": "skills/uk8s-support-ticket-triage/SKILL.md",
+          "ref": {
+            "line": 20,
+            "path": "agents/support-triage/agent.yaml"
+          }
+        }
+      ],
+      "source": {
+        "line": 1,
+        "path": "agents/support-triage/agent.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": [
+        "uk8s-support-triage/uk8s-support-tickets-mcp"
+      ]
+    },
+    {
+      "description": "Checks a finished run against the controller history and signs it off or rejects it.",
+      "grants": [
+        {
+          "audiences": [
+            "uk8s-warden-completion/uk8s-k8s-reader-mcp"
+          ],
+          "declaredTools": [
+            "k8s_get_events",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-warden-completion",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/warden.yaml"
+          },
+          "server": "uk8s-k8s-reader-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/warden.yaml"
+          },
+          "tools": [
+            "k8s_get_events",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ]
+        },
+        {
+          "audiences": [
+            "uk8s-warden-completion/uk8s-kubernetes-readonly-mcp"
+          ],
+          "declaredTools": [
+            "k8s_get_events",
+            "k8s_get_resource_yaml",
+            "k8s_get_resources"
+          ],
+          "namespace": "uk8s-warden-completion",
+          "ref": {
+            "line": 3,
+            "path": "secure-agents/warden.yaml"
+          },
+          "server": "uk8s-kubernetes-readonly-mcp",
+          "serverSource": {
+            "line": 3,
+            "path": "secure-agents/warden.yaml"
+          },
+          "tools": [
+            "k8s_get_resources",
+            "k8s_get_resource_yaml",
+            "k8s_get_events"
+          ]
+        }
+      ],
+      "instance": {
+        "kind": "SecureAgent",
+        "name": "uk8s-warden-completion",
+        "source": {
+          "line": 3,
+          "path": "secure-agents/warden.yaml"
+        }
+      },
+      "model": {
+        "audiences": [
+          "<MODEL_ROUTE_AUDIENCE>"
+        ],
+        "model": "reasoning",
+        "name": "uk8s-warden-completion-model",
+        "namespace": "uk8s-warden-completion",
+        "provider": "OpenAI",
+        "ref": {
+          "line": 3,
+          "path": "secure-agents/warden.yaml"
+        },
+        "source": {
+          "line": 3,
+          "path": "secure-agents/warden.yaml"
+        }
+      },
+      "name": "uk8s-warden-completion-agent",
+      "namespace": "uk8s-warden-completion",
+      "skills": [],
+      "source": {
+        "line": 3,
+        "path": "secure-agents/warden.yaml"
+      },
+      "subAgents": [],
+      "template": null,
+      "toolServers": [
+        "uk8s-warden-completion/uk8s-k8s-reader-mcp",
+        "uk8s-warden-completion/uk8s-kubernetes-readonly-mcp"
+      ]
+    }
+  ],
+  "schema": "agent-map/v1",
+  "skills": [
+    {
+      "description": "Investigates one cluster health finding with read-only tools and reports evidence; use when a detector raises a finding.",
+      "name": "uk8s-cluster-health-triage",
+      "path": "skills/uk8s-cluster-health-triage/SKILL.md",
+      "usedBy": [
+        "uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent"
+      ]
+    },
+    {
+      "description": "Reviews one merge request for security problems and leaves one advisory note; use when a merge request pointer arrives.",
+      "name": "uk8s-merge-request-review",
+      "path": "skills/uk8s-merge-request-review/SKILL.md",
+      "usedBy": [
+        "uk8s-lookout-review/uk8s-lookout-review-agent"
+      ]
+    },
+    {
+      "description": "Turns merged changes into a short draft of release notes; use when a release needs notes.",
+      "name": "uk8s-release-change-summary",
+      "path": "skills/uk8s-release-change-summary/SKILL.md",
+      "usedBy": [
+        "uk8s-release-notes/uk8s-release-notes-agent"
+      ]
+    },
+    {
+      "description": "Sorts one support ticket and writes a short triage note; use when a new ticket needs triage.",
+      "name": "uk8s-support-ticket-triage",
+      "path": "skills/uk8s-support-ticket-triage/SKILL.md",
+      "usedBy": [
+        "uk8s-support-triage/uk8s-support-triage-agent"
+      ]
+    }
+  ],
+  "toolServers": [
+    {
+      "declaredTools": [
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-assay-evaluator",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/assay.yaml"
+      },
+      "usedBy": [
+        "uk8s-assay-evaluator/uk8s-assay-evaluator-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "lookout_get_file",
+        "lookout_get_mr",
+        "lookout_get_mr_diff",
+        "lookout_get_review_state",
+        "lookout_list_tree",
+        "lookout_post_note",
+        "lookout_search"
+      ],
+      "name": "uk8s-gitlab-review-mcp",
+      "namespace": "uk8s-lookout-review",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/lookout.yaml"
+      },
+      "usedBy": [
+        "uk8s-lookout-review/uk8s-lookout-review-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "k8s_describe_resource",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-k8s-reader-mcp",
+      "namespace": "uk8s-overseer-health",
+      "source": {
+        "line": 4,
+        "path": "secure-agents/overseer.yaml"
+      },
+      "usedBy": [
+        "uk8s-overseer-health/uk8s-overseer-health-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "k8s_describe_resource",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-overseer-health",
+      "source": {
+        "line": 4,
+        "path": "secure-agents/overseer.yaml"
+      },
+      "usedBy": [
+        "uk8s-overseer-health/uk8s-overseer-health-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "get_change",
+        "list_merged_changes"
+      ],
+      "name": "uk8s-release-changes-mcp",
+      "namespace": "uk8s-release-notes",
+      "source": {
+        "line": 1,
+        "path": "agents/release-notes/remotemcpserver.yaml"
+      },
+      "usedBy": [
+        "uk8s-release-notes/uk8s-release-notes-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "k8s_describe_resource",
+        "k8s_get_cluster_configuration",
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-k8s-reader-mcp",
+      "namespace": "uk8s-sentinel-investigator",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/sentinel.yaml"
+      },
+      "usedBy": [
+        "uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "k8s_describe_resource",
+        "k8s_get_cluster_configuration",
+        "k8s_get_events",
+        "k8s_get_pod_logs",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-sentinel-investigator",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/sentinel.yaml"
+      },
+      "usedBy": [
+        "uk8s-sentinel-investigator/uk8s-sentinel-investigator-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "add_ticket_note",
+        "close_ticket",
+        "get_ticket"
+      ],
+      "name": "uk8s-support-tickets-mcp",
+      "namespace": "uk8s-support-triage",
+      "source": {
+        "line": 1,
+        "path": "agents/support-triage/remotemcpserver.yaml"
+      },
+      "usedBy": [
+        "uk8s-support-triage/uk8s-support-triage-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "k8s_get_events",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-k8s-reader-mcp",
+      "namespace": "uk8s-warden-completion",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/warden.yaml"
+      },
+      "usedBy": [
+        "uk8s-warden-completion/uk8s-warden-completion-agent"
+      ]
+    },
+    {
+      "declaredTools": [
+        "k8s_get_events",
+        "k8s_get_resource_yaml",
+        "k8s_get_resources"
+      ],
+      "name": "uk8s-kubernetes-readonly-mcp",
+      "namespace": "uk8s-warden-completion",
+      "source": {
+        "line": 3,
+        "path": "secure-agents/warden.yaml"
+      },
+      "usedBy": [
+        "uk8s-warden-completion/uk8s-warden-completion-agent"
+      ]
+    }
+  ]
+}

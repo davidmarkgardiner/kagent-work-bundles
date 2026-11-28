@@ -1,0 +1,12 @@
+apiVersion: security.istio.io/v1
+kind: RequestAuthentication
+metadata:
+  name: uk8s-support-triage-jwt
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-triage-jwt
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  jwtRules:
+    - issuer: <JWT_ISSUER>
+      jwksUri: <JWKS_URI>

@@ -1,0 +1,91 @@
+# A new Gateway for the replica on the cluster's existing agentgateway controller.
+# Routes from uk8s-agents attach only to the HTTPS listener (8443, certificate from
+# the lab CA made by scripts/replica/tls.sh); plain HTTP on 8080 only redirects. The proxy joins the mesh through
+# agentgateway's own Istio integration instead of a sidecar: both use ports 15020
+# and 15021. Sources: scripts/replica/README.md.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: uk8s-replica-gateway-params
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-replica-gateway-params
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  istio:
+    enabled: true
+    caAddress: https://istiod-<ISTIO_REVISION>.istio-system.svc:15012
+  service:
+    spec:
+      type: ClusterIP
+  # Sol 8 (scan-fixes 2026-11-28): explicit requests and a memory limit on the replica gateway proxy. It stays at one
+  # replica: scripts/replica/smoke.sh reads one uk8s-hello sidecar's mTLS counter and one gateway's log.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+  deployment:
+    spec:
+      template:
+        metadata:
+          labels:
+            sidecar.istio.io/inject: "false"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: uk8s-replica-gateway
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-replica-gateway
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  gatewayClassName: agentgateway
+  infrastructure:
+    parametersRef:
+      group: agentgateway.dev
+      kind: AgentgatewayParameters
+      name: uk8s-replica-gateway-params
+  listeners:
+    - name: http
+      port: 8080
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      port: 8443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: uk8s-replica-gateway-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-agents
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: uk8s-replica-https-redirect-route
+  namespace: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-replica-https-redirect-route
+    app.kubernetes.io/part-of: uk8s-replica
+spec:
+  parentRefs:
+    - name: uk8s-replica-gateway
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 8443
+            statusCode: 301

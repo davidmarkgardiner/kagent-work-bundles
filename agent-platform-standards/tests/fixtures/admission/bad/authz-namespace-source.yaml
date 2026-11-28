@@ -1,0 +1,12 @@
+# An ALLOW rule naming a whole namespace instead of exact workload principals (MSH-003, finding A2).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-namespace-source
+  namespace: uk8s-platform-tools
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces: ["uk8s-platform-gateway"]

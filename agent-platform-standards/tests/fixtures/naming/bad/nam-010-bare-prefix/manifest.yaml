@@ -1,0 +1,5 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uk8s
+  namespace: uk8s-observability-agents

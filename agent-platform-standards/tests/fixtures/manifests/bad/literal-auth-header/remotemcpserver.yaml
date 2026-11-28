@@ -1,0 +1,14 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: uk8s-support-tickets-mcp
+  namespace: uk8s-support-triage
+  labels:
+    app.kubernetes.io/name: uk8s-support-tickets-mcp
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  description: Ticket tools.
+  url: <TOOL_GATEWAY_URL>
+  headersFrom:
+    - name: Authorization
+      value: Bearer <TOOL_TOKEN>

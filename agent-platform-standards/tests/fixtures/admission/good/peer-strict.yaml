@@ -1,0 +1,12 @@
+# STRICT mTLS for a workload.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-adm-strict
+  namespace: uk8s-platform-tools
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-kubernetes-readonly-mcp
+  mtls:
+    mode: STRICT

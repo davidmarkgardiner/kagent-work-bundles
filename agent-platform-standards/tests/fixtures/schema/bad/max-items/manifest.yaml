@@ -1,0 +1,11 @@
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: uk8s-support-tickets-pool
+  namespace: uk8s-support-tickets
+spec:
+  replicas: 1
+  sandboxClasses:
+    - name: gvisor
+    - name: microvm
+  workerImage: <WORKER_IMAGE>

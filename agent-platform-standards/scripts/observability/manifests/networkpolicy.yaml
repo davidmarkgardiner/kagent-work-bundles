@@ -1,0 +1,208 @@
+# The flows the observability stack needs on top of the replica's default-deny in uk8s-observability.
+# Sources: docs/OBSERVABILITY.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-prometheus-flows
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus-flows
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-prometheus
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-grafana
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-otel-collector
+      ports:
+        - protocol: TCP
+          port: 9090
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    # Scrape targets in uk8s-*, istio-system and kro-system, and the Kubernetes API for discovery (any address).
+    - ports:
+        - protocol: TCP
+          port: 15020
+        - protocol: TCP
+          port: 15090
+        - protocol: TCP
+          port: 15014
+        - protocol: TCP
+          port: 8078
+        - protocol: TCP
+          port: 6443
+        - protocol: TCP
+          port: 443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-otel-collector-flows
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-otel-collector-flows
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-otel-collector
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # OTLP from any namespace; the sending side is limited by its own namespace's egress policy.
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 15008
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-tempo
+      ports:
+        - protocol: TCP
+          port: 4317
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-prometheus
+      ports:
+        - protocol: TCP
+          port: 9090
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-tempo-flows
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-tempo-flows
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-tempo
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-grafana
+      ports:
+        - protocol: TCP
+          port: 3200
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              app: istiod
+      ports:
+        - protocol: TCP
+          port: 15012
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-grafana-datasources
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-grafana-datasources
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-grafana
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-prometheus
+      ports:
+        - protocol: TCP
+          port: 9090
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: uk8s-tempo
+      ports:
+        - protocol: TCP
+          port: 3200

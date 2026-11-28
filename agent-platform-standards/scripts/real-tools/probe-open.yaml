@@ -1,0 +1,24 @@
+# Lab only, applied and removed by scripts/real-tools/prove.sh for the Istio layer of the proof: opens the network
+# path from the probe namespace to the real Kubernetes tool server, so a refusal there comes from Istio.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-real-tools-probe-open
+  namespace: uk8s-tools-k8s
+  labels:
+    app.kubernetes.io/part-of: uk8s-real-tools
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-k8s-reader-mcp
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: uk8s-real-tools-probe
+      ports:
+        - protocol: TCP
+          port: 8084
+        - protocol: TCP
+          port: 15008

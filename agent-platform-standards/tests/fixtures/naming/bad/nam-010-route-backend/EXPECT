@@ -1,0 +1,2 @@
+NAM-010
+manifest.yaml:10: NAM-010: HTTPRoute spec.rules[0].backendRefs[1].name "grafana-observability-mcp"

@@ -1,0 +1,80 @@
+# Lab only: probes for scripts/real-tools/prove.sh, removed when it ends. A pod in the mesh (sidecar, its own identity,
+# not the gateway's) and one outside it, in their own namespace (not an agent namespace). They try the platform gateway
+# and the real Kubernetes tool server directly. The second NetworkPolicy (uk8s-real-tools-probe-open, in the tool
+# namespace) is applied only for the Istio layer of the proof, so that what refuses the probes there is STRICT mTLS and
+# the allow-only-the-gateway AuthorizationPolicy, not the NetworkPolicy; prove.sh removes it right after.
+# The plain probe has no data plane, so scripts/replica/mesh-check.sh would flag it while it exists.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-real-tools-probe
+  labels:
+    app.kubernetes.io/name: uk8s-real-tools-probe
+    app.kubernetes.io/part-of: uk8s-real-tools
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-rt-probe-mesh
+  namespace: uk8s-real-tools-probe
+  labels:
+    app.kubernetes.io/name: uk8s-rt-probe-mesh
+    app.kubernetes.io/part-of: uk8s-real-tools
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "1800"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-rt-probe-plain
+  namespace: uk8s-real-tools-probe
+  labels:
+    app.kubernetes.io/name: uk8s-rt-probe-plain
+    app.kubernetes.io/part-of: uk8s-real-tools
+    sidecar.istio.io/inject: "false"
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "1800"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi

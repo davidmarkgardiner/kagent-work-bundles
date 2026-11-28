@@ -1,0 +1,65 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: uk8s-support-tickets-agent
+  namespace: uk8s-support-tickets
+spec:
+  harnessRef:
+    name: uk8s-support-tickets-harness
+  template:
+    inline:
+      modelConfig:
+        name: uk8s-support-tickets-model
+      systemPrompt: |
+        Answer questions about support tickets.
+      tools:
+        - mcp:
+            server:
+              kind: RemoteMCPServer
+              name: uk8s-support-tickets-mcp
+            tools: [get_ticket]
+            requireApproval: true
+  egressPolicyRefs:
+    - name: uk8s-support-tickets-egress
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: uk8s-support-tickets-harness
+  namespace: uk8s-support-tickets
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: uk8s-support-tickets-pool
+    snapshotPolicy:
+      location: <SNAPSHOT_LOCATION>
+---
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: uk8s-support-tickets-pool
+  namespace: uk8s-support-tickets
+spec:
+  replicas: 1
+  sandboxClasses:
+    - name: gvisor
+  workerImage: <WORKER_IMAGE>
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: uk8s-support-tickets-egress
+  namespace: uk8s-support-tickets
+spec:
+  destinations:
+    - origin: <GATEWAY_ORIGIN>
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-support-tickets-deny
+  namespace: uk8s-support-tickets
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

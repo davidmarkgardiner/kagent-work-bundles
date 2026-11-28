@@ -1,0 +1,39 @@
+# The uk8s-* namespaces the replica adds (up.sh creates istio-system, whose name
+# Istio fixes). Each carries uk8s.io/mesh=enabled (what istiod discovers) and the
+# revision label (what the injector selects), so their pods get a sidecar.
+# Sources and evidence status: scripts/replica/README.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-gateway
+  labels:
+    app.kubernetes.io/name: uk8s-gateway
+    app.kubernetes.io/part-of: uk8s-replica
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-agents
+  labels:
+    app.kubernetes.io/name: uk8s-agents
+    app.kubernetes.io/part-of: uk8s-replica
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-observability
+    app.kubernetes.io/part-of: uk8s-replica
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

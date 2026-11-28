@@ -1,0 +1,500 @@
+{
+  "about": "Admission fixtures for policies/admission/uk8s-admission.yaml: each bad manifest must be refused by the named policy with a message containing the given text; each good one accepted. Run on a cluster with scripts/admission/check.py (server-side dry run, nothing created); checked offline by tests/test_admission.py. Cases with \"as\" are sent impersonating that identity (kubectl --as). \"live\" cases are server-side dry runs of delete or patch against objects that exist on the lab; they must exist before and after. The live DENY probe uk8s-adm-deny-probe (uk8s-platform-tools) is created by tests/fixtures/admission-live/deny-probe.yaml; it denies a principal that does not exist.",
+  "cases": [
+    {
+      "file": "bad/agent-privileged-pod.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "admitted only from the replicaset-controller"
+    },
+    {
+      "file": "bad/agent-plain-pod.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "admitted only from the replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-extra-capability.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "capabilities beyond the worker",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-second-hostpath.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "the only hostPath allowed",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-wrong-image.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "exactly the digest-pinned Substrate worker image",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/tools-privileged-pod.yaml",
+      "expect": "refused",
+      "policy": "uk8s-pod-baseline",
+      "message": "privileged containers are refused"
+    },
+    {
+      "file": "bad/tools-hostpath-pod.yaml",
+      "expect": "refused",
+      "policy": "uk8s-pod-baseline",
+      "message": "hostPath volumes are refused"
+    },
+    {
+      "file": "bad/authz-wildcard-principal.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "wildcard principal"
+    },
+    {
+      "file": "bad/authz-namespace-wildcard.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "wildcard principal"
+    },
+    {
+      "file": "bad/authz-any-source.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "must name its sources"
+    },
+    {
+      "file": "bad/authz-agent-foreign-principal.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "only the platform gateway"
+    },
+    {
+      "file": "bad/peer-permissive-agent.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "mTLS must be STRICT"
+    },
+    {
+      "file": "bad/peer-port-permissive.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "port-level PERMISSIVE"
+    },
+    {
+      "file": "bad/namespace-secure-agent-label.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-namespace-guard",
+      "message": "only kro"
+    },
+    {
+      "file": "good/agent-worker-shape.yaml",
+      "expect": "accepted",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "good/tools-restricted-pod.yaml",
+      "expect": "accepted"
+    },
+    {
+      "file": "good/authz-gateway-only.yaml",
+      "expect": "accepted"
+    },
+    {
+      "file": "good/peer-strict.yaml",
+      "expect": "accepted"
+    },
+    {
+      "file": "good/namespace-plain.yaml",
+      "expect": "accepted"
+    },
+    {
+      "file": "bad/peer-skills-lookalike.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "a port-level PERMISSIVE or DISABLE exception is refused"
+    },
+    {
+      "file": "bad/authz-skills-lookalike.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "every ALLOW rule must name its sources"
+    },
+    {
+      "file": "bad/agent-worker-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "admitted only from the replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "admitted only from the replicaset-controller",
+      "as": "system:serviceaccount:kro-system:kro"
+    },
+    {
+      "file": "bad/agent-worker-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "admitted only from the replicaset-controller",
+      "as": "system:serviceaccount:kube-system:job-controller"
+    },
+    {
+      "file": "bad/agent-worker-prefix-image.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "exactly the digest-pinned Substrate worker image",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-tag-image.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "exactly the digest-pinned Substrate worker image",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-command.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "keep the image entrypoint",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/agent-worker-mount-elsewhere.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "mounts the hostPath only at /var/lib/ate",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/worker-deployment-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-worker-provenance",
+      "message": "only Substrate's ate-controller"
+    },
+    {
+      "file": "bad/worker-deployment-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-worker-provenance",
+      "message": "only Substrate's ate-controller",
+      "as": "system:serviceaccount:kro-system:kro"
+    },
+    {
+      "file": "bad/worker-replicaset-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-worker-provenance",
+      "message": "only the deployment-controller"
+    },
+    {
+      "file": "bad/workerpool-forged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-worker-provenance",
+      "message": "only kro"
+    },
+    {
+      "file": "bad/namespace-unlabelled.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-namespace-guard",
+      "message": "must carry uk8s.io/mesh=enabled"
+    },
+    {
+      "file": "bad/authz-namespace-source.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "exact workload principals"
+    },
+    {
+      "file": "bad/authz-mesh-root-allow.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "mesh root namespace istio-system"
+    },
+    {
+      "file": "bad/peer-root-permissive.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "mTLS must be STRICT"
+    },
+    {
+      "file": "bad/agent-worker-privileged.yaml",
+      "expect": "refused",
+      "policy": "uk8s-agent-pod-shape",
+      "message": "privileged containers are refused, even in an agent namespace",
+      "as": "system:serviceaccount:kube-system:replicaset-controller"
+    },
+    {
+      "file": "bad/authz-negated-operation.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may not use negated operations"
+    },
+    {
+      "file": "bad/authz-wildcard-path.yaml",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may not use negated operations"
+    }
+  ],
+  "live": [
+    {
+      "about": "delete the baseline allow-nothing policy",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may be deleted only by kro (an object it generated)"
+    },
+    {
+      "about": "delete the namespace-wide STRICT PeerAuthentication",
+      "verb": "delete",
+      "target": "peerauthentications.security.istio.io/uk8s-default",
+      "namespace": "uk8s-platform-hello",
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "may be deleted only by kro (an object it generated)"
+    },
+    {
+      "about": "kro may still delete what an instance generated",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "as": "system:serviceaccount:kro-system:kro",
+      "expect": "accepted"
+    },
+    {
+      "about": "deleting an ALLOW policy only narrows access",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-gateway",
+      "namespace": "uk8s-platform-hello",
+      "expect": "accepted"
+    },
+    {
+      "about": "turn allow-nothing into a DENY that matches nothing",
+      "verb": "patch",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "patch": {
+        "spec": {
+          "action": "DENY"
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may not be changed in place"
+    },
+    {
+      "about": "scope the namespace-wide STRICT policy to one workload",
+      "verb": "patch",
+      "target": "peerauthentications.security.istio.io/uk8s-default",
+      "namespace": "uk8s-platform-hello",
+      "patch": {
+        "spec": {
+          "selector": {
+            "matchLabels": {
+              "app": "none"
+            }
+          }
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "must stay namespace-wide and STRICT"
+    },
+    {
+      "about": "re-template the worker Deployment as a user (kubectl rollout restart)",
+      "verb": "patch",
+      "target": "deployments.apps/uk8s-platform-hello-workers",
+      "namespace": "uk8s-platform-hello",
+      "patch": {
+        "spec": {
+          "template": {
+            "metadata": {
+              "annotations": {
+                "uk8s.io/adm-check": "1"
+              }
+            }
+          }
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-worker-provenance",
+      "message": "only Substrate's ate-controller"
+    },
+    {
+      "about": "ate-controller may re-template the worker Deployment",
+      "verb": "patch",
+      "target": "deployments.apps/uk8s-platform-hello-workers",
+      "namespace": "uk8s-platform-hello",
+      "as": "system:serviceaccount:ate-system:ate-controller",
+      "patch": {
+        "spec": {
+          "template": {
+            "metadata": {
+              "annotations": {
+                "uk8s.io/adm-check": "1"
+              }
+            }
+          }
+        }
+      },
+      "expect": "accepted"
+    },
+    {
+      "about": "change a WorkerPool spec as a user",
+      "verb": "patch",
+      "target": "workerpools.ate.dev/uk8s-platform-hello-workers",
+      "namespace": "uk8s-platform-hello",
+      "patch": {
+        "spec": {
+          "workerImage": "ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.1"
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-worker-provenance",
+      "message": "only kro"
+    },
+    {
+      "about": "remove the mesh label from a uk8s namespace",
+      "verb": "patch",
+      "target": "namespace/uk8s-platform-tools",
+      "patch": {
+        "metadata": {
+          "labels": {
+            "uk8s.io/mesh": null
+          }
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-agent-namespace-guard",
+      "message": "must carry uk8s.io/mesh=enabled"
+    },
+    {
+      "about": "namespace-controller deletes the baseline while the namespace is not terminating",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "as": "system:serviceaccount:kube-system:namespace-controller",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may be deleted only by kro (an object it generated)"
+    },
+    {
+      "about": "garbage collector deletes the baseline while the namespace is not terminating",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "as": "system:serviceaccount:kube-system:generic-garbage-collector",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may be deleted only by kro (an object it generated)"
+    },
+    {
+      "about": "kro deletes a baseline it did not generate (no kro.run/owned label)",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-agents",
+      "as": "system:serviceaccount:kro-system:kro",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may be deleted only by kro (an object it generated)"
+    },
+    {
+      "about": "namespace-controller deletes the STRICT PeerAuthentication while the namespace is not terminating",
+      "verb": "delete",
+      "target": "peerauthentications.security.istio.io/uk8s-default",
+      "namespace": "uk8s-platform-hello",
+      "as": "system:serviceaccount:kube-system:namespace-controller",
+      "expect": "refused",
+      "policy": "uk8s-mesh-peer-authentication",
+      "message": "may be deleted only by kro (an object it generated)"
+    },
+    {
+      "about": "metadata-only update of the baseline (spec unchanged) stays allowed",
+      "verb": "patch",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-nothing",
+      "namespace": "uk8s-platform-hello",
+      "patch": {
+        "metadata": {
+          "annotations": {
+            "uk8s.io/adm-check": "1"
+          }
+        }
+      },
+      "expect": "accepted"
+    },
+    {
+      "about": "widen an ALLOW policy with a negated operation",
+      "verb": "patch",
+      "target": "authorizationpolicies.security.istio.io/uk8s-allow-gateway",
+      "namespace": "uk8s-platform-tools",
+      "patch": {
+        "spec": {
+          "rules": [
+            {
+              "from": [
+                {
+                  "source": {
+                    "principals": [
+                      "cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway"
+                    ]
+                  }
+                }
+              ],
+              "to": [
+                {
+                  "operation": {
+                    "notPorts": [
+                      "15021"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may not use negated operations"
+    },
+    {
+      "about": "narrow the protected DENY probe (drop its rules) as an admin",
+      "verb": "patch",
+      "target": "authorizationpolicies.security.istio.io/uk8s-adm-deny-probe",
+      "namespace": "uk8s-platform-tools",
+      "patch": {
+        "spec": {
+          "rules": [
+            {
+              "from": [
+                {
+                  "source": {
+                    "principals": [
+                      "cluster.local/ns/uk8s-nowhere/sa/other"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may not be changed in place"
+    },
+    {
+      "about": "delete the protected DENY probe as an admin",
+      "verb": "delete",
+      "target": "authorizationpolicies.security.istio.io/uk8s-adm-deny-probe",
+      "namespace": "uk8s-platform-tools",
+      "expect": "refused",
+      "policy": "uk8s-mesh-authorization",
+      "message": "may be deleted only by kro (an object it generated)"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+# Istio authorization for the stack's meshed pods in uk8s-observability, on top of the replica's STRICT
+# PeerAuthentication and allow-nothing policy (MSH-001 to MSH-003). Sources: docs/OBSERVABILITY.md.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-prometheus-allow
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-prometheus-allow
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-prometheus
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/uk8s-observability/sa/uk8s-grafana
+              - cluster.local/ns/uk8s-observability/sa/uk8s-otel-collector
+      to:
+        - operation:
+            ports: ["9090"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-tempo-allow
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-tempo-allow
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-tempo
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/uk8s-observability/sa/uk8s-otel-collector
+      to:
+        - operation:
+            ports: ["4317", "4318"]
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/uk8s-observability/sa/uk8s-grafana
+      to:
+        - operation:
+            ports: ["3200"]
+---
+# OTLP only from the senders listed by identity (MS-06, evidence/hardening2.md): the two agentgateway proxies (they join
+# the mesh through agentgateway's own Istio integration and send OTLP over mTLS, evidence/observability.md), the
+# replica agent, the JWKS and tool-server sidecars of the lab platform, and each SecureAgent's worker identity. The
+# senders were read from the collector sidecar's access log on 2026-11-27. scripts/observability/up.sh replaces the
+# AGENT_PRINCIPALS line with cluster.local/ns/<ns>/sa/<ns>-agent for every namespace labelled
+# uk8s.io/secure-agent=true (only the SecureAgent RGD sets that label), so a new agent's traces keep flowing after a
+# re-run, and any other namespace, even one named uk8s-*, is refused (403, rbac_access_denied). Plaintext OTLP is
+# refused by the namespace's STRICT PeerAuthentication.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-otel-collector-allow
+  namespace: uk8s-observability
+  labels:
+    app.kubernetes.io/name: uk8s-otel-collector-allow
+    app.kubernetes.io/part-of: uk8s-observability-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uk8s-otel-collector
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/uk8s-gateway/sa/uk8s-replica-gateway
+              - cluster.local/ns/uk8s-platform-gateway/sa/uk8s-platform-gateway
+              - cluster.local/ns/uk8s-agents/sa/uk8s-hello
+              - cluster.local/ns/uk8s-platform-gateway/sa/default
+              - cluster.local/ns/uk8s-platform-tools/sa/default
+              # AGENT_PRINCIPALS
+      to:
+        - operation:
+            ports: ["4317", "4318"]

@@ -1,0 +1,2 @@
+NAM-010
+manifest.yaml:9: NAM-010: ModelConfig spec.apiKeySecret "model-api-key"

@@ -1,0 +1,9 @@
+# PERMISSIVE mTLS on an agent hop.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: uk8s-adm-permissive
+  namespace: uk8s-platform-hello
+spec:
+  mtls:
+    mode: PERMISSIVE

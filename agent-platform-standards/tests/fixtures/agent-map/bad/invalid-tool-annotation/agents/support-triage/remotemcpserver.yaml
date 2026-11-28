@@ -1,0 +1,18 @@
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: uk8s-support-tickets-mcp
+  namespace: uk8s-support-triage
+  annotations:
+    agent-map/tools: get_ticket,,add ticket_note
+  labels:
+    app.kubernetes.io/name: uk8s-support-tickets-mcp
+    app.kubernetes.io/part-of: uk8s-support-triage
+spec:
+  description: Ticket tools, reached only through the gateway tool route.
+  protocol: STREAMABLE_HTTP
+  url: <TOOL_GATEWAY_URL>
+  actorJwt:
+    audiences:
+      - <TOOL_ROUTE_AUDIENCE>
+    expirationSeconds: 900

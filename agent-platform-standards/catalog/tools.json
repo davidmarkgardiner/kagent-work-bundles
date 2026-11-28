@@ -1,0 +1,19 @@
+{
+  "kubernetes-readonly": {
+    "reviewed": true,
+    "reviewEvidence": "evidence/real-tools.md",
+    "server": "uk8s-k8s-reader-mcp",
+    "namespace": "uk8s-tools-k8s",
+    "tools": [
+      "k8s_describe_resource",
+      "k8s_get_cluster_configuration",
+      "k8s_get_events",
+      "k8s_get_pod_logs",
+      "k8s_get_resource_yaml",
+      "k8s_get_resources"
+    ],
+    "image": "ghcr.io/kagent-dev/kagent/tools@sha256:cb89eb76216195a90cac73846b447525b6e6e33e45154d1ded9621bf11340315",
+    "readOnly": true,
+    "egressClass": "kubernetes-api"
+  }
+}

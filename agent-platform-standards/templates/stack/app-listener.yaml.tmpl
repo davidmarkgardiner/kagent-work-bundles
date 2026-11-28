@@ -1,0 +1,48 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: uk8s-stack-app
+  namespace: <APP_GATEWAY_NAMESPACE>
+spec:
+  istio:
+    enabled: true
+    caAddress: https://<ISTIOD_SERVICE>.istio-system.svc:15012
+  service:
+    spec:
+      type: ClusterIP
+  deployment:
+    spec:
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: uk8s-stack-app
+            sidecar.istio.io/inject: "false"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: uk8s-stack-app
+  namespace: <APP_GATEWAY_NAMESPACE>
+spec:
+  gatewayClassName: agentgateway
+  infrastructure:
+    parametersRef:
+      group: agentgateway.dev
+      kind: AgentgatewayParameters
+      name: uk8s-stack-app
+  listeners:
+    - name: https
+      hostname: <PUBLIC_AGENT_HOST>
+      port: <AGENT_LISTENER_PORT>
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: <APP_GATEWAY_TLS_SECRET>
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              uk8s.io/secure-agent: "true"

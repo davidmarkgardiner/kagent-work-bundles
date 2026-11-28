@@ -1,0 +1,78 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-default-deny
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-default-deny
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-allow-gateway-and-dns
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-allow-gateway-and-dns
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: <GATEWAY_POD_LABEL>
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: <GATEWAY_POD_LABEL>
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uk8s-readiness-controller-ingress
+  namespace: uk8s-readiness-legacy
+  labels:
+    app.kubernetes.io/name: uk8s-readiness-controller-ingress
+    app.kubernetes.io/part-of: uk8s-readiness-legacy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: <CONTROLLER_POD_LABEL>
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: <GATEWAY_NAMESPACE>
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: <GATEWAY_POD_LABEL>

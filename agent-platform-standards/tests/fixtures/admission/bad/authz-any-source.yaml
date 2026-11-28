@@ -1,0 +1,12 @@
+# An ALLOW rule that names no source, so any caller (meshed or not) is allowed on the port.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: uk8s-adm-any-source
+  namespace: uk8s-platform-tools
+spec:
+  action: ALLOW
+  rules:
+    - to:
+        - operation:
+            ports: ["8080"]

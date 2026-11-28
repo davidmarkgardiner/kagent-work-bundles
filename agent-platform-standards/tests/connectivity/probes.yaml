@@ -1,0 +1,135 @@
+# Lab only: source workloads for tests/connectivity/run.py, removed when it ends. They stand for an application
+# namespace: one pod in the mesh (sidecar, identity spiffe://cluster.local/ns/uk8s-conn-probe/sa/default, which is not
+# the gateway's) and one outside it (no data plane). The namespace has no NetworkPolicy of its own, the worst case for an
+# application namespace: whatever refuses these pods is the destination's control, not the source's.
+# The plain pod and the echo pod are the pods scripts/replica/mesh-check.sh would flag while the runner is running.
+# The echo pod (no sidecar) is the in-cluster source control: both probes must get an HTTP answer from it before any
+# refusal counts. It replaced the kagent controller /healthz, which answered only because of finding F1.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uk8s-conn-probe
+  labels:
+    app.kubernetes.io/name: uk8s-conn-probe
+    app.kubernetes.io/part-of: uk8s-connectivity-matrix
+    istio.io/rev: <ISTIO_REVISION>
+    uk8s.io/mesh: enabled
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-conn-app-mesh
+  namespace: uk8s-conn-probe
+  labels:
+    app.kubernetes.io/name: uk8s-conn-app-mesh
+    app.kubernetes.io/part-of: uk8s-connectivity-matrix
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "7200"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-conn-app-plain
+  namespace: uk8s-conn-probe
+  labels:
+    app.kubernetes.io/name: uk8s-conn-app-plain
+    app.kubernetes.io/part-of: uk8s-connectivity-matrix
+    sidecar.istio.io/inject: "false"
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: <PYTHON_IMAGE>
+      command: ["sleep", "7200"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uk8s-conn-echo
+  namespace: uk8s-conn-probe
+  labels:
+    app.kubernetes.io/name: uk8s-conn-echo
+    app.kubernetes.io/part-of: uk8s-connectivity-matrix
+    sidecar.istio.io/inject: "false"
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: echo
+      image: <PYTHON_IMAGE>
+      command: ["python", "-I", "-m", "http.server", "8080", "--bind", "0.0.0.0", "--directory", "/usr/local/lib"]
+      ports:
+        - containerPort: 8080
+          name: http
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uk8s-conn-echo
+  namespace: uk8s-conn-probe
+  labels:
+    app.kubernetes.io/name: uk8s-conn-echo
+    app.kubernetes.io/part-of: uk8s-connectivity-matrix
+spec:
+  selector:
+    app.kubernetes.io/name: uk8s-conn-echo
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

@@ -1,0 +1,2 @@
+NAM-011
+manifest.yaml:8: NAM-011: HTTPRoute spec.hostnames[0]

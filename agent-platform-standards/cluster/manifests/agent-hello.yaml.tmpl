@@ -1,0 +1,21 @@
+# Kept as .yaml.tmpl, outside the bundle's manifest checks: these base-layer objects live in namespaces and use names
+# fixed by the upstream charts (kagent, agentgateway-system, kagent-default, default-model-config), so the uk8s-
+# naming rules (rules/naming) do not apply to them. docs/CLUSTER.md, "Naming".
+# The base smoke agent: kagent 1.x Agent on the chart's kagent-default Harness (a Substrate gVisor worker).
+# Ported from the kagent lab (docs/PROVENANCE.md).
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: hello-substrate
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    inline:
+      modelConfig:
+        name: default-model-config
+      description: Tiny agent running inside an Agent Substrate gVisor sandbox
+      systemPrompt: |
+        You are a friendly assistant living inside an Agent Substrate sandbox.
+        When asked who you are, say "I am hello-substrate, a kagent agent running inside an Agent Substrate gVisor sandbox."

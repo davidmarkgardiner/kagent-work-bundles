@@ -1,0 +1,2 @@
+NAM-010
+manifest.yaml:8: NAM-010: Agent spec.harnessRef.name "grafana-evidence-harness"
