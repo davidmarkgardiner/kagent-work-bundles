@@ -285,6 +285,18 @@ path yet. [One path](../evidence/stack-proof.md#one-path-skills-on-the-chart-pat
 The chart controller sidecar policy is designed to refuse F3 with HTTP 403. The chart mTLS proof, chart GitLab calls
 and hardened suite rerun were not run. The Proxmox host powered off during the release install.
 [Chart-path hardening](../evidence/stack-proof.md#chart-path-hardening-offline-checks-and-incomplete-live-proof-28-nov-2026-night).
+On 29 Nov the kagent fence and the app listener to controller mutual TLS were proven live on a fresh chart-built
+cluster (drops with matched controls; plaintext /agents/* 403 at the controller sidecar; mutual TLS counted from the
+app listener). The F3 403 from an agent sandbox, the GitLab live call and the suites were not run (the lab host powered
+off again). [Live proof](../evidence/stack-proof.md#chart-path-hardening-live-proof-29-nov-2026-early-morning).
+The suites rerun the same morning, on another fresh chart-built cluster, ran them: `helm test` green with the GitLab
+entry; Lookout read one merge request through the gateway and the gateway's MCP authorization refused write and
+ungranted GitLab tools after a matched control (the refusals were driven with the release probe identity: no suite can
+mint an actor token on the chart path, and code in an agent sandbox holds none, so its raw calls were refused 401); the
+six F3 sandbox calls refused with 403 (`refused-403-no-egress-error`), consistent with the controller sidecar policy, component not attributed; the kagent-UI drop attributed to the fence by a
+matched control; connectivity 176/0/26/5 of 207, break-in 26/0/3/18, function proof 11/11. Not proven: an agent's own
+write attempt through its runtime (its tool list holds only granted tools), and the INCONCLUSIVE cells listed there.
+[Suites rerun](../evidence/stack-proof.md#chart-path-suites-rerun-hardening-and-gitlab-live-29-nov-2026-morning).
 
 ## Admission and the Pod Security exception
 

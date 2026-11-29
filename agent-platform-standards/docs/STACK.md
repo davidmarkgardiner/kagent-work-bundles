@@ -208,7 +208,7 @@ a separate Substrate bootstrap path remain [production-readiness work](PRODUCTIO
 
 ## Hardening
 
-The chart path enables the kagent fence and controller mTLS by default (STACK-15, STACK-16). The F3 path rule is an optional lab step. The chart mTLS proof, chart GitLab calls and hardened suite rerun were not run because the Proxmox host powered off.
+The chart path enables the kagent fence and controller mTLS by default (STACK-15, STACK-16). The F3 path rule is an optional lab step. Both defaults are proven live on a fresh chart-built cluster (29 Nov 2026): the fence drops a token-less, mesh-less pod at the controller, UI and PostgreSQL with matched positive controls, and the controller's sidecar refuses plaintext /agents/* with 403 while counting mutual TLS from the app listener. The suites rerun on a fresh chart-built cluster later that morning closed the rest: `helm test` green with the GitLab entry, the GitLab live check 10 of 10 (Lookout reads one merge request through the gateway; write and ungranted GitLab tools refused by the gateway's MCP authorization after a matched control), the F3 sandbox calls refused with 403 (`refused-403-no-egress-error`), consistent with the controller sidecar policy, component not attributed, the kagent-UI cells passing on `kagent-fence-dropped` after a matched control, and the connectivity matrix with no FAIL (176/0/26/5 of 207), break-in suite 26/0/3/18 and function proof 11/11. [Live proof](../evidence/stack-proof.md#chart-path-hardening-live-proof-29-nov-2026-early-morning), [suites rerun](../evidence/stack-proof.md#chart-path-suites-rerun-hardening-and-gitlab-live-29-nov-2026-morning)
 
 | Control | Default | Where | Turn off |
 | --- | --- | --- | --- |
@@ -222,7 +222,13 @@ with no token and no mesh identity, a matched positive control, the UI through p
 the controller) and `scripts/stack/controller_mtls_check.py` (sidecar, policy, routes on the Service, plaintext
 /agents/* 403 with /health answered, mutual TLS from the app listener counted). The fence is ingress only and changes
 the kagent namespace, which the platform stack owns at work: that owner's approval is needed before it is used there.
-The F3 rule edits a Substrate-owned object and is never part of a work install. Evidence:
+The F3 rule edits a Substrate-owned object and is never part of a work install. With GitLab settings, `catalog-up.sh`
+step `gitlab` deploys only the reviewed image digest of `gitlab-readonly` (load that image on a proof host; do not
+rebuild it), never adds an egress policy to the app listener, and gives the release's readiness backend the server's
+bearer, and admits the release's readiness gateway beside the app listener (its identity, its pods and its Host:
+defect C9); `scripts/stack/gitlab_live_check.py` is the live GitLab check (Lookout reads one merge request; raw calls
+from its sandbox, which holds no actor token, are refused 401; write and ungranted tools are refused by the gateway's
+MCP authorization on the entry, with the release probe identity, after a matched control). Evidence:
 [chart-path hardening](../evidence/stack-proof.md#chart-path-hardening-offline-checks-and-incomplete-live-proof-28-nov-2026-night).
 
 Disable one agent by setting `spec.enabled: false` on its SecureAgent. Observe both the route's enforced denial and

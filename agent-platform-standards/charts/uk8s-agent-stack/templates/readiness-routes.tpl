@@ -78,6 +78,24 @@ spec:
         policy:
           matchExpressions:
             - {{ if $isChallenge }}{{ printf "((%s) && mcp.tool.name in %s) || ((%s) && mcp.tool.name == %s)" $probeAuth (.tools | toJson) $actorAuth ($root.Values.readiness.challengeTool | toJson) | quote }}{{ else }}{{ printf "(%s) && mcp.tool.name in %s" $probeAuth (.tools | toJson) | quote }}{{ end }}
+{{- if .backendAuthSecret }}
+---
+# The server answers only the gateway's bearer (GitLab, STACK-17): the readiness backend sends it like the agents' backends.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: {{ $name }}-backend-auth
+  namespace: {{ $root.Release.Namespace }}
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: {{ $name }}
+  backend:
+    auth:
+      secretRef:
+        name: {{ .backendAuthSecret | quote }}
+{{- end }}
 {{- end }}
 ---
 apiVersion: api.kagent.dev/v1alpha3

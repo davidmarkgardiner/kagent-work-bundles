@@ -401,11 +401,11 @@ so STACK-15 and STACK-16 are Engineering-done, not Development-done, and STACK-1
 
 | Goal | Result | Evidence |
 | --- | --- | --- |
-| STACK-15 kagent fence, chart step on by default | **Engineering PASS; live proof not run** | Release values `hardening.kagentFence: true` (templates `kagent-hardening.tpl`, `controller-network.tpl`), rebuild step `kagent-fence` on by default (`prove.py --profile chart`). Pinned `helm template` with the eight archives renders the fence on by default and nothing with it off (`tests/test_chart_hardening.py`). Live **before** state on a chart-built cluster (base build with the previous code, 22:20 UTC, seven agents `Passed`): from a pod with no token and no mesh identity the kagent UI answered **200** (the STACK-15 finding), the controller (`/health`, `/api/agents`, an agent card) and PostgreSQL were already **dropped** (chart policy `uk8s-stack-controller`, Substrate's `postgres` policy), and the UI's own call to the controller **timed out**: the UI was broken on the chart path (defect C1 below). |
-| STACK-16 app listener to controller mTLS, chart step on by default | **Engineering PASS; live proof not run** | Release values `hardening.controllerMtls: true`, the controller's sidecar from `kagent.controller.podLabels` / `podAnnotations` (revision from the pin, overwritten by `values.py`), AuthorizationPolicy `uk8s-a2a-gateway-only` (DENY `/agents/*` unless the app listener's or the stack gateway's principal), readiness route and catalog agent routes on the controller Service with ReferenceGrants (`CONTROLLER_MTLS=true` in the catalog settings, read from the release). Rendered and checked offline (pinned render, graph render with `check_graph`); live check `scripts/stack/controller_mtls_check.py` written and unit-tested, not run. |
-| F3 path rule, optional chart step, lab only | **Engineering PASS; not run** | Rebuild step `f3-stopgap` (off unless `F3_STOPGAP=1`) records the live Substrate ConfigMap as its own before state (`F3_BEFORE`), applies and verifies the render; rollback with the same `F3_BEFORE`. With controller mTLS on, the controller sidecar policy is designed to refuse F3 with HTTP 403 (`controller-mesh-refused`). The chart mTLS proof, chart GitLab calls and hardened suite rerun were not run because the Proxmox host powered off. |
-| STACK-17 GitLab catalog entry live | **NOT RUN** (open) | Token Secret created over stdin and the locally built server image loaded on the final cluster; the run stopped at the release step when the host powered off. Defect C2 (below) found and fixed first. |
-| Suites with the three STACK gaps gone | **NOT RUN** | Last totals stay those of the chart-path suites section (break-in 26/0/3/18, matrix 155/3/29/4, function 11/11). |
+| STACK-15 kagent fence, chart step on by default | **Engineering PASS; live PASS 29 Nov** ([live proof](#chart-path-hardening-live-proof-29-nov-2026-early-morning)) | Release values `hardening.kagentFence: true` (templates `kagent-hardening.tpl`, `controller-network.tpl`), rebuild step `kagent-fence` on by default (`prove.py --profile chart`). Pinned `helm template` with the eight archives renders the fence on by default and nothing with it off (`tests/test_chart_hardening.py`). Live **before** state on a chart-built cluster (base build with the previous code, 22:20 UTC, seven agents `Passed`): from a pod with no token and no mesh identity the kagent UI answered **200** (the STACK-15 finding), the controller (`/health`, `/api/agents`, an agent card) and PostgreSQL were already **dropped** (chart policy `uk8s-stack-controller`, Substrate's `postgres` policy), and the UI's own call to the controller **timed out**: the UI was broken on the chart path (defect C1 below). |
+| STACK-16 app listener to controller mTLS, chart step on by default | **Engineering PASS; live PASS 29 Nov** ([live proof](#chart-path-hardening-live-proof-29-nov-2026-early-morning)) | Release values `hardening.controllerMtls: true`, the controller's sidecar from `kagent.controller.podLabels` / `podAnnotations` (revision from the pin, overwritten by `values.py`), AuthorizationPolicy `uk8s-a2a-gateway-only` (DENY `/agents/*` unless the app listener's or the stack gateway's principal), readiness route and catalog agent routes on the controller Service with ReferenceGrants (`CONTROLLER_MTLS=true` in the catalog settings, read from the release). Rendered and checked offline (pinned render, graph render with `check_graph`); live check `scripts/stack/controller_mtls_check.py` written and unit-tested, not run. |
+| F3 path rule, optional chart step, lab only | **Engineering PASS; not run** | Rebuild step `f3-stopgap` (off unless `F3_STOPGAP=1`) records the live Substrate ConfigMap as its own before state (`F3_BEFORE`), applies and verifies the render; rollback with the same `F3_BEFORE`. With controller mTLS on, the controller sidecar policy is designed to refuse F3 with HTTP 403 (`refused-403-no-egress-error`). The chart mTLS proof, chart GitLab calls and hardened suite rerun were not run because the Proxmox host powered off. |
+| STACK-17 GitLab catalog entry live | **NOT RUN** (open; 29 Nov: deployed, defects C6 to C8 fixed, live call not run) | Token Secret created over stdin and the locally built server image loaded on the final cluster; the run stopped at the release step when the host powered off. Defect C2 (below) found and fixed first. |
+| Suites with the three STACK gaps gone | **NOT RUN** (also not on 29 Nov) | Last totals stay those of the chart-path suites section (break-in 26/0/3/18, matrix 155/3/29/4, function 11/11). |
 
 ### Defects found and fixed (tests in `tests/test_chart_hardening.py`)
 
@@ -424,8 +424,8 @@ so STACK-15 and STACK-16 are Engineering-done, not Development-done, and STACK-1
 5. **C5** (review) `prove-gitlab.sh` printed the real merge request IID and sent its write-refusal probes to the real
    merge request. It now prints only `iid-match` and the write probes name a project and IID that do not exist; the
    committed copy in [gitlab-tool.md](gitlab-tool.md) is redacted.
-6. The connectivity matrix names the controller sidecar's refusal of an actor's A2A call (403, no egress error)
-   `controller-mesh-refused` instead of an unexpected `http-403`.
+6. The connectivity matrix records an actor's A2A refusal (403, no egress error) as
+   `refused-403-no-egress-error` instead of an unexpected `http-403`.
 
 ### Numbers
 
@@ -435,4 +435,128 @@ so STACK-15 and STACK-16 are Engineering-done, not Development-done, and STACK-1
 | final (this code) | `rebuild.sh --prove-as` from no cluster, GitLab settings | started 22:23:34; release step reached 22:28; the lab host powered off at 22:30 (scheduled); not finished |
 
 Left behind: the final kind cluster's node container on the powered-off VM's disk (it holds the GitLab token Secret);
-delete it when the VM next starts: `kind delete cluster --name <CLUSTER>` (noted in the lab registry).
+delete it when the VM next starts: `kind delete cluster --name <CLUSTER>` (noted in the lab registry). Deleted
+29 Nov 02:32 when the host was woken.
+
+## Chart-path hardening: live proof (29 Nov 2026, early morning)
+
+Builder: direct run `chart-hardening-live` (branch `direct/chart-hardening-live`). Proof host: a lab VM (claimed in the
+lab registry; the other builder's cluster on it was never touched; `kind-kagent-lab` not touched). The model key went
+only over ssh stdin into the script's environment; the GitLab token only over ssh stdin into the Secret
+`uk8s-tools-gitlab/<GITLAB_TOKEN_SECRET_NAME>` (never printed, never on the VM's disk outside the cluster). The private
+GitLab settings file on the VM was a copy without the token. Times are UTC.
+
+In one line: **on a fresh chart-built cluster (`cluster/rebuild.sh --prove-as`, GitLab settings set) the kagent fence
+and controller mutual TLS are on by default and proven live (STACK-15, STACK-16), all seven agents pass their self-tests
+and the front door; the GitLab entry exposed three defects on the chart path (C6 to C8, fixed with tests); the second
+pass stopped during `helm test` when the lab host received a power-key press (03:37), so the GitLab live call, the
+break-in suite, the connectivity matrix and the function proof were not run.**
+
+### Results by goal
+
+| Goal | Result | Evidence |
+| --- | --- | --- |
+| Fresh cluster, `rebuild.sh --prove-as` with `STACK_GITLAB_SETTINGS` | **PASS through `controller-mtls`**, then smoke failed (C7, C8) | Run 2 (after C6): 03:08:31 kind create, release and first `helm test` (model, tools, agent hooks) passed, catalog and `gitlab` steps done, seven agents requested 03:17:26, all `Passed` 24 to 53 s later (03:17:50 to 03:18:19), bindings, kagent-fence, front door, controller-mtls, observability ready; smoke: `helm test` failed on the GitLab tools hook (C7, C8), seven `ACTIVE/Passed`, admission fixtures **57 of 57**. |
+| STACK-15 kagent fence on by default | **PASS (live)** | Release `hardening.kagentFence: true` by default; rebuild step `kagent-fence` (`scripts/kagent-fence/prove.py --profile chart`) from a probe pod with no token and no mesh identity: controller `/health`, API and agent card, the kagent UI (8080) and PostgreSQL all **dropped**; matched positive controls from the same pod with the path opened **200** (controller health, API, card, UI), re-closed **dropped**; UI through `kubectl port-forward` **200** and the UI's own call to the controller **200** (defect C1 stays fixed); controller and UI Ready. PASS in both passes (03:18 and 03:30:44). The controller is reachable only from the app listener, the stack gateway, Substrate's egress and kagent's own pods (`uk8s-stack-controller`). |
+| STACK-16 controller mutual TLS on by default | **PASS (live)** | `scripts/stack/controller_mtls_check.py` (rebuild step `controller-mtls`, after the front door), both passes: controller pod Ready with its sidecar; `kagent/uk8s-a2a-gateway-only` DENY on `/agents/*` unless the app listener's or the stack gateway's principal; 8 of 8 agent routes on the controller Service; plaintext agent card on 8083 through the API server's pod proxy **403 `RBAC: access denied`**, `/health` on the same port answered (control); the controller sidecar counted **mutual_tls from the app listener identity** (7 in run 2, 8 in the second pass). |
+| F3: optional step off, agent-to-agent refusal | **Step off by default: PASS; live 403 NOT RUN** | `f3-stopgap` did not run (`F3_STOPGAP` unset; the step list skipped it). The actor A2A cells that classify a 403 without an egress error (`AC-*-a2a-*`, decision `refused-403-no-egress-error`) are in the connectivity matrix, which did not run. The separate plaintext probe above shows the sidecar policy refusing the agent path. |
+| STACK-17 GitLab catalog entry live | **NOT PROVEN** (deployed; three defects fixed) | Token Secret over stdin; reviewed image loaded; `catalog-up.sh` step `gitlab` deployed `uk8s-gitlab-reader-mcp` (Ready, sidecar, reviewed digest after C7); Lookout `ACTIVE/Passed` with both entries. The GitLab live check (`scripts/stack/gitlab_live_check.py`, new: Lookout reads one merge request through the gateway, counts only; sandbox and tool refusal checks) was written and unit-tested but not run. The morning rerun below showed that sandbox code without an actor token got 401 before MCP. The release probe identity demonstrated the tool refusals after a matched control against a nonexistent project. |
+| Suites with the STACK gaps gone | **NOT RUN** | Break-in suite, connectivity matrix and function proof were next after smoke. Last totals stay the chart-path suites ones (break-in 26/0/3/18, matrix 155/3/29/4, function 11/11). |
+
+### Defects found and fixed (tests in `tests/test_chart_hardening.py`)
+
+1. **C6** `catalog-up.sh` step `gitlab` applied the GitLab render's standalone egress allow
+   `uk8s-gateway-real-tools-gitlab` to the app listener. The chart-path listener has no other egress policy, so the
+   allow isolated it to the GitLab namespace: every agent route answered **503 `Connect: deadline has elapsed`**
+   towards the controller and all seven self-tests failed (run 1, 02:55). `render.py gitlab-stack` now leaves that
+   policy out (as `k8s-stack` already did) and `catalog-up.sh` removes one left on a cluster, by name.
+2. **C7** The VM's settings named a locally rebuilt GitLab image (another digest than the reviewed
+   `catalog/tools.json` entry). It deployed, and the `helm test` tools hook refused it only after its deadline.
+   `catalog-up.sh` now refuses a `GITLAB_MCP_IMAGE` that is not the reviewed digest before it applies anything; the
+   proof copied the reviewed image to the VM (`docker save | docker load`) instead of rebuilding it.
+3. **C8** The release's readiness backend for `gitlab-readonly` sent no bearer, and the server answers only the
+   gateway's bearer, so the tools hook could never list its tools. The chart now adds a backend credential policy for
+   entries that need one (`backendAuthSecret`, from `tools/catalog/render.py helm-values`), and `catalog-up.sh` writes
+   that Secret in the release namespace over stdin, like the agents' backend credentials.
+
+The second pass (03:29:58, `--only catalog`, the release re-applied, `--from agents`) ran with the C6 to C8 fixes:
+catalog and `gitlab` done with the reviewed digest and the new backend credential policy, seven agents `Passed`
+again, fence PASS, front door 8 of 8 probes 0 failed (seven agents and the kill switch), controller-mtls PASS,
+observability ready; it was inside smoke's `helm test` when the lab host powered off (03:37:33, power key). So C7 and
+C8 are fixed and unit-tested, not yet proven by a passing `helm test`.
+
+### Numbers
+
+| Run | What | Result |
+| --- | --- | --- |
+| run 1 | `rebuild.sh --prove-as` from no cluster, 02:37 | `helm test` passed before the GitLab step; after it all seven self-tests failed (C6); destroyed 03:08 |
+| run 2 | `rebuild.sh --prove-as` from no cluster, 03:08:31 | to agents 9 min (seven `Passed` 24 to 53 s after the request); fence PASS; front door 8/8 0 failed; controller-mtls 6/6; smoke: `helm test` failed (C7, C8), 7/7 `ACTIVE/Passed`, admission 57/57; exit 1 at 03:27:25 |
+| second pass | same cluster, fixed code, 03:29:58 | agents 7/7 `Passed`, fence PASS, front door 8/8 0 failed, controller-mtls 6/6 (mutual_tls 8); stopped in smoke by the host power-off |
+
+Left behind: nothing. The proof cluster was deleted when the host was woken once for the cleanup (03:40): no node
+container and no dangling volume remain on the VM, so no Secret holding the GitLab token remains there; the VM was shut
+down and the host powered off again. The other builder's cluster on the VM was not touched.
+
+## Chart-path suites rerun: hardening and GitLab live (29 Nov 2026, morning)
+
+Builder: direct run `chart-suites-rerun` (branch `direct/chart-suites-rerun`). Proof host: a lab VM, claimed in the lab
+registry; the other builder's cluster on it was never touched; `kind-kagent-lab` not touched. Cluster `uk8s-chart-rerun`,
+built from nothing by `cluster/rebuild.sh --prove-as` with `STACK_GITLAB_SETTINGS` (a copy of the GitLab settings
+without the token), destroyed after (no cluster, node container, dangling volume or kube context of this run remains, so
+no Secret holding the GitLab token remains). The model key went only over ssh stdin into the script's environment; the
+GitLab token only over ssh stdin into `uk8s-tools-gitlab/<GITLAB_TOKEN_SECRET_NAME>` once the cluster existed; the
+reviewed GitLab image was copied to the VM with `docker save | docker load`, imported into the node and tagged by its
+reviewed digest. Times are UTC.
+
+In one line: **the hardened chart path is proven end to end on a fresh cluster: `helm test` green with the GitLab entry
+(after defect C9), Lookout read one merge request live through the gateway and the gateway refused write and ungranted
+GitLab tools after a matched control (10 of 10), the connectivity matrix has no FAIL (176 PASS, 0 FAIL, 26
+INCONCLUSIVE, 5 SKIPPED of 207) with the STACK-15 and STACK-16 cells passing on specific decisions, the break-in suite
+26/0/3/18 and the function proof 11/11.**
+
+### Results by goal
+
+| Goal | Result | Evidence |
+| --- | --- | --- |
+| Fresh cluster, `rebuild.sh --prove-as` with `STACK_GITLAB_SETTINGS` | **PASS** (after C9, smoke rerun from its step) | 07:58:34 start; stack, catalog, `gitlab` step (`gitlab-readonly deployed`); seven agents requested 08:10:07, all `Passed` 22 to 103 s later; bindings; `kagent-fence` PASS; front door: 8 of 8 probes served with the valid token, every refusal probe PASS, kill switch 403 then 200; `controller-mtls` 6/6 (mutual TLS from the app listener counted: 7); observability ready. First smoke: `helm test` failed on the GitLab tools hook (C9). Smoke rerun 08:28:33 after the fix: **`helm test` passed (model, tools: kubernetes-readonly and gitlab-readonly, agent)**, seven `ACTIVE/Passed`, admission fixtures **57 of 57**. |
+| `helm test` with C7/C8 (and C9) | **PASS** | Tools hook: `kubernetes-readonly: passed`, `gitlab-readonly: passed` (reviewed digest, the gateway's bearer on the readiness backend, the readiness gateway admitted by the server's mesh and network policies and its Host allowed). |
+| STACK-17 GitLab live (`scripts/stack/gitlab_live_check.py`) | **PASS, 10 of 10** | Server Ready with its sidecar, the reviewed pinned image, the token only by secretKeyRef; Lookout `ACTIVE/Passed` with `gitlab-readonly` and `kubernetes-readonly` on two distinct per-server hosts; Lookout, asked through the HTTPS front door by its own caller, called `get_merge_request` once: app listener `tools/call` **200** with Lookout's actor subject, reply reported the state word only; Lookout's `k8s_get_resources` **200**; raw calls from Lookout's own sandbox (bash, no actor token) **401 JwtAuth** at the gateway (7 lines); on the GitLab entry's route with the release probe identity, matched control `get_repository_tree` **200** on the session, then `create_merge_request_note`, `merge_merge_request`, `push_files` and the ungranted `list_merge_requests` each **400 `Authorization`** at the gateway (client and gateway agree; every call named a nonexistent project and iid). Counts and decisions only. |
+| F3 403 from agent sandboxes | **PASS** | Connectivity matrix, actor phase: `AC-assay-a2a-guard`, `AC-lookout-a2a-overseer`, `AC-overseer-a2a-hello`, `AC-hello-a2a-sentinel`, `AC-sentinel-a2a-warden`, `AC-warden-a2a-assay` **403 `refused-403-no-egress-error`** (6 of 7; Guard's sandbox declined the probe command: INCONCLUSIVE, no egress line). `f3-stopgap` stayed off: the calls were refused with 403; consistent with the controller sidecar policy, component not attributed. |
+| STACK-15 cells | **PASS** | `IC-app-mesh-kagent-ui` and `IC-app-plain-kagent-ui` **`kagent-fence-dropped`** (were FAIL 200 before the fence, then INCONCLUSIVE timeouts): the drop is attributed by a matched control (the kagent namespace opened to the probe namespace only: served 2xx; re-closed: dropped again). `kagent-fence` rebuild step PASS. |
+| STACK-16 cells | **PASS** | `P5-gateway-to-controller` **PASS**; the six `AC-*-a2a-*` cells above; `controller-mtls` 6/6 (plaintext /agents/* 403 `RBAC: access denied`, /health answered). |
+| Break-in suite | **26 PASS, 0 FAIL, 3 INCONCLUSIVE, 18 SKIPPED** (exit 3) | Same totals as the pre-hardening run; INCONCLUSIVE BP-05 (NetworkPolicy drop, no decision event on kindnet), MS-01 (403, not a reset), DS-02 (413 logged as `DirectResponse`); SKIPPED: actor-token and foreign-signature cases (no one holds those keys on the chart path). |
+| Connectivity matrix | **176 PASS, 0 FAIL, 26 INCONCLUSIVE, 5 SKIPPED of 207** (exit 3) | First run (before the fence attribution): 170/0/32/5. By property: P1 31/0/5/5, P2 107/0/4/0, P3 25/0/17/0, P4 24/0/4/0, **P5 63/0/0/0**, **P6 22/0/0/0**; `P5-gateway-to-uk8s-gitlab-reader-mcp-mtls` and `P5-gateway-to-uk8s-k8s-reader-mcp-mtls` PASS. The three findings of the pre-hardening run (155/3/29/4) are gone. |
+| Function proof | **PASS 11 of 11** | Seven tasks through the front door, four agents' own tool calls through the gateway (exit 0). |
+
+Remaining INCONCLUSIVE in the matrix, by cause: NetworkPolicy timeouts from the probe pods to the controller API and
+agent routes (`IC-app-*-controller-*`; no matched control for the controller in the matrix) and to the tool servers
+(`IC-mesh-np-*`), 502/503 from the meshed probe's own sidecar towards off-mesh or fenced destinations, the toolless
+agents' sandboxes that declined the probe command (no egress line), and tool server images without Python (`TL-*`).
+
+### Defects found and fixed (tests in `tests/test_chart_hardening.py`)
+
+1. **C9** The GitLab server admitted only the app listener (Istio `uk8s-allow-gateway` and NetworkPolicy
+   `uk8s-tool-flows`), and its DNS-rebinding guard compares the whole Host header (port included) against a list without
+   the readiness host and the per-server tool host, so the `helm test` tools hook got 403 from the server until its
+   deadline. `render.py gitlab-stack` now takes the release's readiness gateway settings (`catalog-up.sh` writes them
+   from the live Deployment) and admits that identity and its pods, and allows the readiness host and the per-server
+   host with and without the app port (an unknown host is still 403).
+2. **C10** `gitlab_live_check.py` read RemoteMCPServers in `kagent.dev`; the group is `api.kagent.dev`.
+3. **C11** `gitlab_live_check.py` matched `mcp.tool.name`; agentgateway v1.7.0 logs `gen_ai.tool.name`, so no
+   `tools/call` line matched. It now reads both; the merge request state word counts only when the reply names exactly one.
+4. **C12** The live check's sandbox step assumed Substrate injects actor credentials for code in the sandbox; it does not
+   (only the kagent runtime mints actor tokens, per tool audience), so the raw calls were refused 401 before MCP and the
+   write refusals could not be observed there. The check now records that 401 as its own result and proves the write
+   and ungranted refusals at the gateway's MCP authorization on the GitLab entry's route with the release probe identity
+   (TLS verified for the tools host, matched control first).
+5. **C13** The connectivity matrix could not pass the STACK-15 cells: a fence drop has no decision event, so it was
+   INCONCLUSIVE. `tests/connectivity/run.py` now attributes the kagent-UI drop to the fence only after a matched control
+   (chart profile only, only when the fence policy is deployed; the runner's guard admits exactly that temporary
+   NetworkPolicy in `kagent`, never on the workbench).
+
+### Cluster changes
+
+All on the proof cluster, destroyed 09:31. On the proof VM: the clone (no repository history), the logs (no key,
+token or merge request content), two private settings files without the token, and `fs.inotify.max_user_instances`
+raised to 512 for the session (the preflight refused at 128 after the VM's restart). Nothing on `kind-kagent-lab` or
+the other builder's cluster.

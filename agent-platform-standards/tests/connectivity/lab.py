@@ -207,6 +207,22 @@ class Lab:
         text = text.replace("kagent-controller.kagent:", "<KAGENT_CONTROLLER_SERVICE>.<KAGENT_NAMESPACE>:")
         return GUID.sub("<UUID>", IPV4.sub("<IP>", text))
 
+    def _fence_control(self, verb, ns, args, data):
+        """The one change allowed in kagent: on the chart profile only, the matched control of the kagent fence (STACK-15)
+        applies and removes the temporary NetworkPolicy OPEN_POLICY (probe namespace only). Never on the workbench."""
+        if ns != "kagent" or (getattr(self, "profile", None) or {}).get("name") != "chart":
+            return False
+        if verb == "delete":
+            return args[1:3] == ["-n", "kagent"] and args[3:5] == ["networkpolicy", OPEN_POLICY]
+        if verb == "apply":
+            try:
+                items = json.loads(data or "")["items"]
+            except (ValueError, KeyError, TypeError):
+                return False
+            return bool(items) and all(i.get("kind") == "NetworkPolicy" and i["metadata"]["name"] == OPEN_POLICY
+                                       for i in items)
+        return False
+
     # kubectl
     def kubectl(self, args, data=None, timeout=120, check=False):
         if "--context" in args:
@@ -214,7 +230,7 @@ class Lab:
         verb = args[0]
         if verb in ("delete", "apply", "create", "patch", "label", "annotate", "scale", "rollout", "edit", "replace"):
             ns = args[args.index("-n") + 1] if "-n" in args else None
-            if ns in PROTECTED or (ns is not None and not ns.startswith("uk8s-")):
+            if (ns in PROTECTED or (ns is not None and not ns.startswith("uk8s-"))) and not self._fence_control(verb, ns, args, data):
                 raise Refused("refusing to %s in %s" % (verb, ns))
         if verb == "exec":
             ns = args[args.index("-n") + 1]

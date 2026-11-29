@@ -7,6 +7,11 @@
   python3 -I render.py grants <KRO_SETTINGS> <MATRIX> <SERVERS_CSV>                  -> per-agent gateway route and grants
   python3 -I render.py gitlab <KRO_SETTINGS> <REAL_TOOLS_SETTINGS>                   -> the GitLab MCP server (disabled
                                                                                        until its settings exist)
+  python3 -I render.py gitlab-stack <CATALOG_SETTINGS> <REAL_TOOLS_SETTINGS> [<STACK_GATEWAY_SETTINGS>]
+                                                                                    -> the same for a chart-built stack:
+                                                                                       no gateway egress policy (STACK-17);
+                                                                                       the release's readiness gateway
+                                                                                       admitted too when given (C9)
   python3 -I render.py gitlab-ready <REAL_TOOLS_SETTINGS>                             -> exit 0 when GitLab is configured
   python3 -I render.py gitlab-backend-auth <MATRIX>                                   -> per granted agent: the gateway's
                                                                                        backend credential policy
@@ -424,6 +429,44 @@ def gitlab(kro, values):
     return items
 
 
+def gitlab_stack(kro, values, stack_gateway=None):
+    """The GitLab server for a chart-built stack (catalog-up.sh step gitlab). The app listener has no egress
+    NetworkPolicy there, so a standalone egress allow would isolate it and cut every other upstream (live 2026-11-29:
+    uk8s-gateway-real-tools-gitlab left the listener only uk8s-tools-gitlab, and every agent route answered 503
+    "Connect: deadline has elapsed" towards the kagent controller, so all seven self-tests failed). Same rule as
+    k8s_stack."""
+    items = [item for item in gitlab(kro, values) if item["metadata"]["name"] != "uk8s-gateway-real-tools-gitlab"]
+    if stack_gateway:
+        # Defect C9 (live 2026-11-29): the release's readiness gateway (helm test tools hook) reaches the server too,
+        # as it does the Kubernetes tool (k8s_stack); without it in the mesh and network allow lists the hook only ever
+        # saw an error status and helm test failed after its deadline.
+        gateway_ns, account, trust, label, tools_host = need(stack_gateway, "GATEWAY_NAMESPACE", "GATEWAY_SERVICE_ACCOUNT",
+                                                             "TRUST_DOMAIN", "GATEWAY_POD_LABEL", "TOOLS_HOST")
+        # The server's DNS-rebinding guard compares the whole Host header (port included) and answered 403 to the
+        # readiness host and to the per-server tool host agents call (<server>.uk8s-<ENV>.<suffix>:<port>, STACK-14).
+        env, suffix = need(kro, "ENV", "GATEWAY_DNS_SUFFIX")
+        per_server = f"{GITLAB_SERVER}.uk8s-{env}.{suffix}"
+        extra = [tools_host, per_server]
+        origin = urlparse(kro.get("SELF_TEST_AGENT_ORIGIN", ""))
+        if origin.port:
+            extra += [f"{per_server}:{origin.port}", f"uk8s-{env}.{suffix}:{origin.port}"]
+        for item in items:
+            if item["kind"] == "Deployment" and item["metadata"]["name"] == GITLAB_SERVER:
+                for var in item["spec"]["template"]["spec"]["containers"][0]["env"]:
+                    if var["name"] == "MCP_ALLOWED_HOSTS":
+                        hosts = var["value"].split(",")
+                        var["value"] = ",".join(hosts + [h for h in extra if h not in hosts])
+        for item in items:
+            name = item["metadata"]["name"]
+            if item["kind"] == "AuthorizationPolicy" and name == "uk8s-allow-gateway":
+                item["spec"]["rules"][0]["from"][0]["source"]["principals"].insert(0, f"{trust}/ns/{gateway_ns}/sa/{account}")
+            if item["kind"] == "NetworkPolicy" and name == "uk8s-tool-flows":
+                item["spec"]["ingress"][0]["from"].insert(0, {
+                    "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": gateway_ns}},
+                    "podSelector": {"matchLabels": {"app.kubernetes.io/name": label}}})
+    return items
+
+
 def gitlab_backend_auth(matrix):
     """The gateway's credential for the GitLab server, one policy per granted agent namespace: it targets the
     AgentgatewayBackend the SecureAgent RGD generates for the grant and sends the bearer from the Secret install.sh
@@ -465,11 +508,14 @@ def main(argv):
         emit(grants(settings(argv[1]), json.load(open(argv[2], encoding="utf-8")), set(argv[3].split(","))))
     elif len(argv) == 2 and argv[0] == "gitlab-backend-auth":
         emit(gitlab_backend_auth(json.load(open(argv[1], encoding="utf-8"))))
-    elif len(argv) == 3 and argv[0] == "gitlab":
+    elif (len(argv) == 3 and argv[0] in ("gitlab", "gitlab-stack")) or (len(argv) == 4 and argv[0] == "gitlab-stack"):
         values = gitlab_settings(argv[2])
         if not values:
             sys.exit("render.py: GitLab is not configured (docs/REAL-TOOLS.md)")
-        emit(gitlab(settings(argv[1]), values))
+        if argv[0] == "gitlab-stack":
+            emit(gitlab_stack(settings(argv[1]), values, settings(argv[3]) if len(argv) == 4 else None))
+        else:
+            emit(gitlab(settings(argv[1]), values))
     else:
         sys.exit(__doc__)
     return 0

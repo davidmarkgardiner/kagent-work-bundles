@@ -176,11 +176,11 @@ class MatrixDecision(unittest.TestCase):
         self.assertEqual(f(401, ""), "controller-auth-refused")
         self.assertEqual(f(401, "upstream connect error"), "http-401")
 
-    def test_a2a_cell_accepts_both_named_refusals(self):
+    def test_a2a_cell_accepts_expected_refusals(self):
         t = (ROOT / "tests/connectivity/run.py").read_text(encoding="utf-8")
         self.assertIn('{"result": "refuse", "status": [403, 401], "decision": ["egress-denied", "egress-path-denied",', t)
         self.assertIn('"controller-auth-refused",', t)
-        self.assertIn('"controller-mesh-refused"]},', t)
+        self.assertIn('"refused-403-no-egress-error"]},', t)
 
 
 if __name__ == "__main__":

@@ -216,8 +216,22 @@ step_gitlab() {
   fi
   secret=$(python3 -I "$HELP" setting "$real" GITLAB_TOKEN_SECRET_NAME)
   [[ -n "$secret" ]] || secret=$(python3 -I "$HELP" setting "$real" GITLAB_TOKEN_SECRET)
+  # STACK-17 (live 2026-11-29): helm test admits only the reviewed catalog image digest, so a locally rebuilt image (a
+  # different digest on another host) deployed fine and then failed the tools hook after its 5-minute deadline. Refuse
+  # it here: copy the reviewed image to the proof host (docker save | docker load) instead of rebuilding it.
+  local image reviewed
+  image=$(python3 -I "$HELP" setting "$real" GITLAB_MCP_IMAGE)
+  reviewed=$(jq -r '."gitlab-readonly".image' "$ROOT/catalog/tools.json")
+  [[ "$image" == "$reviewed" ]] || die "GITLAB_MCP_IMAGE is not the reviewed catalog image of gitlab-readonly (catalog/tools.json); load that image, do not rebuild it"
+  # The release's readiness gateway (helm test tools hook) is admitted beside the app listener (defect C9, live
+  # 2026-11-29), as up.sh step tools does for the Kubernetes tool.
+  local account
+  account=$("${K[@]}" -n ate-system get deploy uk8s-stack-gateway -o jsonpath='{.spec.template.spec.serviceAccountName}') \
+    || die "cannot read the stack gateway service account"
+  printf 'GATEWAY_NAMESPACE=ate-system\nGATEWAY_SERVICE_ACCOUNT=%s\nGATEWAY_POD_LABEL=uk8s-stack-gateway\nTRUST_DOMAIN=cluster.local\nTOOLS_HOST=uk8s-stack-tools.ate-system.svc.cluster.local\n' \
+    "$account" >"$work/stack-gateway.env"
   # The namespace first, so the token Secret can be created in it over stdin; nothing else until it exists.
-  python3 -I "$ROOT/scripts/real-tools/render.py" gitlab "$SETTINGS_FILE" "$real" \
+  python3 -I "$ROOT/scripts/real-tools/render.py" gitlab-stack "$SETTINGS_FILE" "$real" "$work/stack-gateway.env" \
     | jq '.items |= map(select(.kind == "Namespace"))' | "${K[@]}" apply -f - >/dev/null || die "cannot create uk8s-tools-gitlab"
   if ! "${K[@]}" -n uk8s-tools-gitlab get secret "$secret" >/dev/null 2>&1; then
     say "SKIP gitlab: Secret uk8s-tools-gitlab/$secret is missing (create it over stdin, docs/REAL-TOOLS.md)"
@@ -230,10 +244,19 @@ step_gitlab() {
       | "${K[@]}" -n uk8s-tools-gitlab create secret generic "$bearer_name" --from-file=bearer=/dev/stdin >/dev/null \
       || die "cannot create the gateway bearer Secret"
   fi
-  python3 -I "$ROOT/scripts/real-tools/render.py" gitlab "$SETTINGS_FILE" "$real" \
+  # The release's readiness backend for gitlab-readonly (ate-system) sends the same bearer (chart readiness-routes.tpl,
+  # backendAuthSecret; live 2026-11-29: without it the helm test tools hook got 401 from the server).
+  "${K[@]}" -n uk8s-tools-gitlab get secret "$bearer_name" -o jsonpath='{.data.bearer}' | base64 -d \
+    | "${K[@]}" -n ate-system create secret generic uk8s-gitlab-reader-mcp-backend-auth --from-file=Authorization=/dev/stdin \
+      --dry-run=client -o json | "${K[@]}" apply -f - >/dev/null || die "cannot write the readiness backend credential"
+  python3 -I "$ROOT/scripts/real-tools/render.py" gitlab-stack "$SETTINGS_FILE" "$real" "$work/stack-gateway.env" \
     | "${K[@]}" apply --server-side --field-manager uk8s-stack -f - >/dev/null || die "cannot apply the GitLab tool server"
   "${K[@]}" -n uk8s-tools-gitlab rollout status deployment/uk8s-gitlab-reader-mcp --timeout="$ROLLOUT_TIMEOUT" >/dev/null \
     || die "the GitLab tool server is not ready"
+  # STACK-17 (live 2026-11-29): an earlier catalog-up rendered an egress allow for the app listener, which isolated it
+  # (every agent route 503). gitlab-stack no longer renders it; remove one left on this cluster, by name.
+  "${K[@]}" -n "$(setting GATEWAY_NAMESPACE)" delete networkpolicy uk8s-gateway-real-tools-gitlab --ignore-not-found >/dev/null \
+    || die "cannot remove the stale gateway egress policy uk8s-gateway-real-tools-gitlab"
   say "gitlab-readonly deployed"
 }
 

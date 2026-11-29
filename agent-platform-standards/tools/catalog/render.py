@@ -639,7 +639,10 @@ def main():
             # without them still passes helm test (STACK-14).
             require(all(name in entries["tools"] for name in args.include), "unknown --include entry")
             output = {"catalogTools": [
-                {"name": name, **{key: item[key] for key in ("server", "namespace", "tools", "readOnly", "image")}}
+                {"name": name, **{key: item[key] for key in ("server", "namespace", "tools", "readOnly", "image")},
+                 # STACK-17 (live 2026-11-29): the GitLab server answers only the gateway's bearer, so its readiness
+                 # backend needs the same backend credential the agents' backends get (catalog-up.sh step gitlab).
+                 **({"backendAuthSecret": item["server"] + "-backend-auth"} if item.get("requiresSettings") == "gitlab" else {})}
                 for name, item in entries["tools"].items()
                 if not item.get("requiresSettings") or name in args.include
             ]}

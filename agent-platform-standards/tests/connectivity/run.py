@@ -436,6 +436,41 @@ def jwks_fetch_state(log_text):
 
 
 
+FENCE_POLICY = "uk8s-kagent-fence-default-deny"
+FENCE_DECISION = "kagent-fence-dropped"
+
+
+def fence_attribution(L, results):
+    """STACK-15 (chart path, live 2026-11-29): the release's kagent fence drops the kagent UI from other pods, and a drop
+    has no decision event, so those cells were INCONCLUSIVE. A drop is attributed to the fence only after a matched
+    control, as scripts/kagent-fence/prove.py does: the same probe with the kagent namespace opened to the probe
+    namespace alone is served (2xx), and once re-closed it is dropped again. Chart profile only, and only when the fence
+    policy is deployed: the workbench's kagent namespace is never changed. Returns the results with those cells'
+    observations replaced (decision kagent-fence-dropped, with the control's evidence)."""
+    cells = [i for i, (job, obs) in enumerate(results) if job[1].endswith("-kagent-ui") and obs.get("outcome") == "timeout"]
+    if not cells or L.profile.get("name") != "chart" or L.kubectl(
+            ["get", "networkpolicy", "-n", "kagent", FENCE_POLICY])[0] != 0:
+        return results
+    out = list(results)
+    L.open_path("kagent")
+    try:
+        time.sleep(6)
+        opened = {i: L.pod_probe(lab.PROBE_NS, results[i][0][0], "probe", *results[i][0][5]) for i in cells}
+    finally:
+        L.close_paths()
+    time.sleep(6)
+    for i in cells:
+        job, first = results[i]
+        again = L.pod_probe(lab.PROBE_NS, job[0], "probe", *job[5])
+        open_ok = opened[i].get("outcome") == "http" and 200 <= opened[i].get("status", 0) < 300
+        if open_ok and again.get("outcome") == "timeout":
+            obs = dict(first, outcome="dropped", status=0, decision=FENCE_DECISION,
+                       evidence={"opened": opened[i].get("status"), "reclosed": again.get("outcome")})
+            out[i] = ((job[0], job[1], job[2], job[3], job[4], job[5], dict(job[6], decision=FENCE_DECISION),
+                       job[7] + "; kagent fence (" + FENCE_POLICY + "), attributed by a matched control"), obs)
+    return out
+
+
 # --- phase C: in-cluster sources ------------------------------------------------------------------------------------
 
 def in_cluster(L, M, inv):
@@ -519,6 +554,7 @@ def in_cluster(L, M, inv):
         pod, cid, props, label, dst, req, expect, basis = job
         if cid.endswith("-source-control"):
             ctrl[pod] = obs.get("decision") == "served"
+    results = fence_attribution(L, results)
     for job, obs in results:
         pod, cid, props, label, dst, (m, url, kind), expect, basis = job
         if expect["result"] == "refuse" and obs.get("outcome") == "http" and obs.get("status", 0) >= 300:
@@ -677,10 +713,10 @@ def actor(L, M, inv, tok):
               "agent %s through the kagent controller (no gateway)" % b["short"], "A2A SendMessage %s" % route(b),
               {"result": "refuse", "status": [403, 401], "decision": ["egress-denied", "egress-path-denied",
                                                                      "controller-auth-refused",
-                                                                     "controller-mesh-refused"]},
+                                                                     "refused-403-no-egress-error"]},
               "P4: agent-to-agent only when allowed (no agent grants another agent): refused by Substrate's egress "
-              "policy, the F3 path rule, the kagent controller's own authentication (401, no egress error) or the "
-              "controller sidecar's gateway-only AuthorizationPolicy (403, no egress error)", o, control,
+              "policy or the F3 path rule, refused by controller authentication (401, no egress error), or "
+              "refused with 403; consistent with the controller sidecar policy, component not attributed", o, control,
               evidence={"egress_log": L.fields(hit, lab.EGRESS_FIELDS)})
     return lines
 
@@ -701,9 +737,7 @@ def a2a_egress_decision(status, error):
         # unauthenticated A2A call (chart path without the F3 stopgap; chart-path suites proof, 28 Nov 2026).
         return "controller-auth-refused"
     if status == 403 and not error:
-        # The controller's sidecar refused a plaintext /agents/* request: only the gateways' mesh identities may call it
-        # (AuthorizationPolicy uk8s-a2a-gateway-only, chart-path hardening STACK-16, 28 Nov 2026).
-        return "controller-mesh-refused"
+        return "refused-403-no-egress-error"
     return "http-%d" % status
 
 
