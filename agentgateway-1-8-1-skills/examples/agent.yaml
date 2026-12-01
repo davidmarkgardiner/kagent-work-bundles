@@ -1,0 +1,20 @@
+apiVersion: kagent.dev/v1alpha2
+kind: Agent
+metadata: {name: mcp-skills-proof}
+spec:
+  type: Declarative
+  description: Read one verified MCP-delivered skill during a synthetic local invocation.
+  declarative:
+    runtime: python
+    modelConfig: skills-rehearsal
+    systemMessage: Load the assigned Grafana triage skill and report that it is available. Do not execute its commands.
+    deployment:
+      env:
+      - {name: KAGENT_SKILLS_FOLDER, value: /skills}
+      volumes:
+      - name: mcp-verified-skill
+        configMap:
+          name: mcp-skill-564df2daaeb0
+          items: [{key: SKILL.md, path: grafana-chaos-incident-triage/SKILL.md}]
+      volumeMounts:
+      - {name: mcp-verified-skill, mountPath: /skills, readOnly: true}

@@ -1,0 +1,96 @@
+
+BASELINE v1.7.0
+agentgateway-crds	1.7.0+946b739c0fcd	1	deployed
+agentgateway	1.7.0+40340d639e35	1	deployed
+deployment "agentgateway" successfully rolled out
+deployment "agw-fixture" successfully rolled out
+deployment "incident-tools" successfully rolled out
+gateway.gateway.networking.k8s.io/agw-fixture condition met
+PASS route Accepted, ResolvedRefs
+cr.agentgateway.dev/controller:v1.7.0	cr.agentgateway.dev/controller@sha256:87c1363bf0cbc7fdb375866e592294114c8763097d2d0c9fc45fcb1fe00a4ab8
+cr.agentgateway.dev/agentgateway:v1.7.0	cr.agentgateway.dev/agentgateway@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
+PASS policy Accepted
+PASS missing token: 401
+PASS wrong audience: 401
+PASS same-role sibling: 403
+PASS missing role: 403
+PASS approved child reached fixture INC-1001
+PASS backend counted one permitted call and zero forbidden calls
+
+UPGRADE v1.8.1
+ocirepository.source.toolkit.fluxcd.io/agentgateway-crds patched
+► annotating OCIRepository agentgateway-crds in agentgateway-system namespace
+✔ OCIRepository annotated
+◎ waiting for OCIRepository reconciliation
+✔ fetched revision v1.8.1@sha256:52711651d4afe72d690bc2c500094054a0a63f665ccc85b50b76062487d4d408
+► annotating HelmRelease agentgateway-crds in agentgateway-system namespace
+✔ HelmRelease annotated
+◎ waiting for HelmRelease reconciliation
+✔ applied revision 1.8.1+52711651d4af
+agentgateway-crds	1.8.1+52711651d4af	2	deployed
+ocirepository.source.toolkit.fluxcd.io/agentgateway patched
+► annotating OCIRepository agentgateway in agentgateway-system namespace
+✔ OCIRepository annotated
+◎ waiting for OCIRepository reconciliation
+✔ fetched revision v1.8.1@sha256:cd6f775d60e421c877823c51b4b07bfedefae35d5c62eee0a40431794ba4f03a
+► annotating HelmRelease agentgateway in agentgateway-system namespace
+✔ HelmRelease annotated
+◎ waiting for HelmRelease reconciliation
+✔ applied revision 1.8.1+cd6f775d60e4
+agentgateway	1.8.1+cd6f775d60e4	2	deployed
+deployment "agentgateway" successfully rolled out
+Waiting for deployment "agw-fixture" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "agw-fixture" rollout to finish: 1 old replicas are pending termination...
+deployment "agw-fixture" successfully rolled out
+deployment "incident-tools" successfully rolled out
+gateway.gateway.networking.k8s.io/agw-fixture condition met
+PASS route Accepted, ResolvedRefs
+cr.agentgateway.dev/controller:v1.8.1	cr.agentgateway.dev/controller@sha256:3020537a8a54041b7fdfe011e1510d24956056ca82788beb72e9e2643f465813
+cr.agentgateway.dev/agentgateway:v1.8.1	cr.agentgateway.dev/agentgateway@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+PASS policy Accepted
+PASS missing token: 401
+PASS wrong audience: 401
+PASS same-role sibling: 403
+PASS missing role: 403
+PASS approved child reached fixture INC-1001
+PASS backend counted one permitted call and zero forbidden calls
+
+ROLLBACK v1.7.0
+ocirepository.source.toolkit.fluxcd.io/agentgateway-crds patched
+► annotating OCIRepository agentgateway-crds in agentgateway-system namespace
+✔ OCIRepository annotated
+◎ waiting for OCIRepository reconciliation
+✔ fetched revision v1.7.0@sha256:946b739c0fcda4d47a72d1589d184b6fd507772e733cbedf02789bafd0468064
+► annotating HelmRelease agentgateway-crds in agentgateway-system namespace
+✔ HelmRelease annotated
+◎ waiting for HelmRelease reconciliation
+✔ applied revision 1.7.0+946b739c0fcd
+agentgateway-crds	1.7.0+946b739c0fcd	3	deployed
+ocirepository.source.toolkit.fluxcd.io/agentgateway patched
+► annotating OCIRepository agentgateway in agentgateway-system namespace
+✔ OCIRepository annotated
+◎ waiting for OCIRepository reconciliation
+✔ fetched revision v1.7.0@sha256:40340d639e35206317c934e9af3e29575cf7c5377b2940679732baac6e108c15
+► annotating HelmRelease agentgateway in agentgateway-system namespace
+✔ HelmRelease annotated
+◎ waiting for HelmRelease reconciliation
+✔ applied revision 1.7.0+40340d639e35
+agentgateway	1.7.0+40340d639e35	3	deployed
+deployment "agentgateway" successfully rolled out
+Waiting for deployment "agw-fixture" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "agw-fixture" rollout to finish: 1 old replicas are pending termination...
+deployment "agw-fixture" successfully rolled out
+deployment "incident-tools" successfully rolled out
+gateway.gateway.networking.k8s.io/agw-fixture condition met
+PASS route Accepted, ResolvedRefs
+cr.agentgateway.dev/controller:v1.7.0	cr.agentgateway.dev/controller@sha256:87c1363bf0cbc7fdb375866e592294114c8763097d2d0c9fc45fcb1fe00a4ab8
+cr.agentgateway.dev/agentgateway:v1.7.0	cr.agentgateway.dev/agentgateway@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
+PASS policy Accepted
+PASS missing token: 401
+PASS wrong audience: 401
+PASS same-role sibling: 403
+PASS missing role: 403
+PASS approved child reached fixture INC-1001
+PASS backend counted one permitted call and zero forbidden calls
+
+PASS same four CRD UIDs and stored versions throughout
