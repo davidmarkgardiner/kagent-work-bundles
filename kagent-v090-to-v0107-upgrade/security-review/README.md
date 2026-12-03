@@ -1,14 +1,21 @@
-# kagent v0.10.7 security approval review
+# kagent v0.10.7 with PostgreSQL 18.6
 
-Open [the HTML review](KAGENT-0107-BOARD-REVIEW.html) in Chrome after downloading the bundle. It opens to the outstanding finding and lets the reader show all core findings or the patched subset. [Excel approval workbook](KAGENT-0107-APPROVAL.xlsx) provides a filterable Critical and High register and evidence by digest.
+Download the bundle and open the [HTML approval review](KAGENT-0107-BOARD-REVIEW.html) in Chrome. The [Excel register](KAGENT-0107-APPROVAL.xlsx) lists the 69 Critical and High findings for this exact public amd64 stack, with severity, exposure, mitigation and vendor evidence. The two views are scoped to the proposed controller, Go ADK and PostgreSQL 18.6 Alpine image.
 
-**Approval position.** Hold production while the controller JSON parser exposure and the workplace PostgreSQL posture remain unresolved. The public amd64 Grype scans returned zero Critical and zero High matches on the controller and Go ADK. Manual inspection of the shipped controller binary confirmed jsonutils v0.25.4 and the affected ordered-JSON functions for **CVE-2026-93450 / GHSA-xh24-9qpg-8w28**. The Go ADK binary lacks this module. Grype did not report the finding. The vendor fixes it in jsonutils v0.27.1. [Vendor advisory](https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28)
+**Board position.** Hold production approval for the reviewed PostgreSQL 18.6 digest. Some High PostgreSQL fixes address flaws reachable by authenticated database users. Use an approved 18.7 build or a vendor build containing the same fixes. Separately resolve the controller's open ordered-JSON finding and the applicability of the zlib match. [PostgreSQL 18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html)
 
-## Work-agent evidence to return
+| Finding | Current disposition |
+|---|---|
+| PostgreSQL 18.6 package, 38 High | Patch required. Upstream fixes the matched findings in 18.7. Private ingress and least-privilege roles reduce access. |
+| PostgreSQL image base packages, 29 High | Verify and patch. Review OpenSSL, Kerberos, XML/XSLT and BusyBox paths and rescan the replacement image. |
+| CVE-2026-4738, Critical zlib package match | Applicability pending. Static inspection of the exact public image found no GDAL or PostGIS package or named file path and no exported inflateBack9 symbol. Review workplace extensions and the actual image. [Alpine advisory](https://security.alpinelinux.org/vuln/CVE-2026-4738) |
+| CVE-2026-93450, High controller parser | The public controller binary links affected ordered-JSON functions. Verify whether untrusted inputs reach it or use a supported rebuild with jsonutils 0.27.1 or later. [Vendor advisory](https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28) |
 
-1. **Image evidence.** Match the running and imported Linux amd64 manifests to the public digests in the workbook. Run workplace Wiz against those digests and the selected workplace PostgreSQL service or image. Compare Wiz, Grype and the binary evidence. The two PostgreSQL images from the lab are reference scans.
-2. **Controller input paths.** Inspect controller routes, Kubernetes discovery or specification ingestion, approved upstream inputs and any transformations that can reach ordered JSON. State which identities can shape those inputs. Record either a patched digest or evidence that the affected code path is unavailable to untrusted inputs in the approved deployment. If the path is reachable, patch before production. If uncertainty remains, keep the row open and escalate it to the risk owner. Capture the control, affected digest, residual risk, owner, expiry and approval if an exception is considered.
-3. **Controls and actual inventory.** Verify controller ingress and approved identities, AgentGateway JWT or Entra authorization, gateway-only tool access, connection-time destination enforcement, and rejection of disallowed redirect destinations where applicable. Confirm the intended Go-only inventory and the absence of UI, Python, bundled tools and Substrate. Use read-only discovery first and ordinary canaries in an approved nonproduction cluster.
-4. **Board decision.** Report Green for a verified patch or evidenced nonexposure on the exact deployment. Report Red for a reachable or unresolved finding. Keep the approval open while an unaccepted risk remains. Report the PostgreSQL decision separately.
+## Evidence the work agent should return
 
-**Evidence date.** 3 December 2026. Grype 0.122.1, vulnerability database built at 06:27 UTC. The matrix reconciles the 20 distinct prior Wiz advisories. Nineteen meet their fix thresholds in the selected builds, including both prior Critical findings. This workbook represents the public image and binary evidence at the time of review.
+1. Match the running image digests and architecture, then scan the exact imported images in Wiz.
+2. Verify PostgreSQL ingress, client roles, TLS and installed extensions. Confirm the database patch build and separately check base-image packages. Use an approved nonproduction backup and restore rehearsal before changing the database.
+3. Inspect the controller input path and confirm which callers or upstream services can supply data to ordered JSON. Verify private controller ingress and that agents access approved MCP tools only through AgentGateway. Record the effective controls and their test evidence.
+4. Hold any reachable unresolved issue for remediation or an explicit risk decision. For an exception, record the exact digest, impact, compensating controls, owner and expiry.
+
+The public scan used Grype 0.122.1 with the database built at 06:27 UTC on 3 December 2026. Public amd64 findings and static binary evidence do not establish workplace reachability.
