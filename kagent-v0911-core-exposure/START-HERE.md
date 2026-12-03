@@ -6,6 +6,8 @@
 2. Follow the [AKS network and HTTP/2 runbook](AKS-CONTROLLER-CONTROLS.md). Start with read-only inventory. Render the policy templates using the actual AKS selectors, identities, and ports.
 3. Return the running digests, effective access and protocol evidence, and a status for each finding. Use a change-approved nonproduction environment for policy rollout and connectivity checks. Keep workplace evidence inside the workplace.
 
+For the next release, use the [v1.0.1 upgrade comparison](KAGENT-V1.0.1-UPGRADE-COVERAGE.md) to rescan the proposed imports and account for Substrate dependencies.
+
 ## Live cluster checks for the work agent
 
 **Design to confirm.** Agents reach only approved tools through AgentGateway, including MCP tools. Agent and tool routes use JWTs or Microsoft Entra workload identities. Treat this as the intended design until you have evidence from the deployed policies and routes.

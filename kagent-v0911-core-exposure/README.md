@@ -4,6 +4,8 @@
 
 Scope is the Go-only kagent deployment on private AKS, with the UI and bundled kagent tools omitted, approved PostgreSQL, and AgentGateway using JWTs or Microsoft Entra workload identities. These are proposed work controls. The verification below reflects the home lab and local dry-runs.
 
+See the [v1.0.1 upgrade comparison](KAGENT-V1.0.1-UPGRADE-COVERAGE.md) for what the upgrade covers and the remaining approval scope.
+
 ## What each policy blocks and what stays open
 
 | Control | What it blocks or enforces | What stays open or still needs checking |
