@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+import re
+import sys
+text = sys.stdin.read()
+for document in re.split(r'(?m)^---\s*\n', text):
+    if re.search(r'(?m)^# Source: kagent/templates/ui[-./]', document):
+        continue
+    if document.strip():
+        sys.stdout.write('---\n' + document)

@@ -1,0 +1,74 @@
+registry: ghcr.io
+ui:
+  replicas: 0
+  route:
+    enabled: false
+rbac:
+  namespaces:
+  - kagent
+kmcp:
+  enabled: false
+kagent-tools:
+  enabled: false
+grafana-mcp:
+  enabled: false
+querydoc:
+  enabled: false
+k8s-agent:
+  enabled: false
+kgateway-agent:
+  enabled: false
+istio-agent:
+  enabled: false
+promql-agent:
+  enabled: false
+observability-agent:
+  enabled: false
+argo-rollouts-agent:
+  enabled: false
+helm-agent:
+  enabled: false
+cilium-policy-agent:
+  enabled: false
+cilium-manager-agent:
+  enabled: false
+cilium-debug-agent:
+  enabled: false
+oauth2-proxy:
+  enabled: false
+providers:
+  openAI:
+    model: fixture-model
+    config:
+      baseUrl: http://model-fixture.kagent.svc.cluster.local:8080/v1
+agents:
+  k8s-agent:
+    enabled: false
+  kgateway-agent:
+    enabled: false
+  istio-agent:
+    enabled: false
+  promql-agent:
+    enabled: false
+  observability-agent:
+    enabled: false
+  argo-rollouts-agent:
+    enabled: false
+  helm-agent:
+    enabled: false
+  cilium-policy-agent:
+    enabled: false
+  cilium-manager-agent:
+    enabled: false
+  cilium-debug-agent:
+    enabled: false
+tools:
+  grafana-mcp:
+    enabled: false
+  querydoc:
+    enabled: false
+database:
+  postgres:
+    bundled:
+      image:
+        tag: 18.3-alpine
