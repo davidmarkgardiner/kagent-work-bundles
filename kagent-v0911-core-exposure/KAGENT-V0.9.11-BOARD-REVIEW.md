@@ -1,6 +1,18 @@
-# kagent v0.9.11 production exposure review
+# kagent v0.9.11 home-lab status
 
-**Decision requested:** Consider conditional approval for a Go-only deployment of the v0.9.11 controller and slim Go ADK, backed by approved PostgreSQL. Approval applies to the verified image digests and configuration. Set the agent runtime explicitly to Go because v0.9.11 defaults to Python. Keep the UI and bundled MCP tools disabled.
+**Home-lab verdict:** 🟢 **Operational checks passed.** 🟠 **The vulnerability review is still open.**
+
+| Status | What we verified in the home lab |
+|---|---|
+| 🟢 **Core functionality passed** | The controller and slim Go ADK reached Ready and completed an A2A model call using the synthetic model fixture. |
+| 🟢 **UI and bundled MCP exposure absent** | The running inventory showed zero UI, NGINX, and bundled MCP workloads. The kagent UI CVEs are outside this lab deployment. |
+| 🟢 **Critical Go HTTP/2 finding is inapplicable on the tested listeners** | Both the controller and Go agent returned HTTP/1.1 on health checks and declined cleartext HTTP/2. CVE-2026-78663 requires the affected HTTP/2 server path. The scan still records the affected Go dependency in both images. |
+| 🟢 **Tested policy path blocked** | The fixture could reach controller health before the policies were applied. Direct fixture-to-controller access was blocked afterward, while the synthetic agent calls still passed. |
+| 🟠 **The full lab still has findings** | The running Python test agent and model fixture use the Python image, which matched 24 Critical scanner IDs. The lab uses bundled evaluation PostgreSQL. The High gRPC finding and other High matches still need their own applicability review. |
+
+**Board wording:** “The home lab proved that kagent v0.9.11 runs without the UI, NGINX, or bundled MCP tools. The shared Critical Go HTTP/2 finding is inapplicable to the tested HTTP/1.1 listeners. The full lab still includes test dependencies and outstanding findings.”
+
+**For a later work review:** Consider conditional approval for a Go-only deployment of the v0.9.11 controller and slim Go ADK, backed by approved PostgreSQL. Approval applies to the verified image digests and configuration. Set the agent runtime explicitly to Go because v0.9.11 defaults to Python. Keep the UI and bundled MCP tools disabled.
 
 ## What the lab proved
 
@@ -8,7 +20,7 @@ On 3 December 2026, an isolated Linux amd64 Proxmox VM running K3s hosted the v0
 
 - The controller and Go agent returned HTTP/1.1 200 to ordinary health requests with HTTP/2 upgrade enabled on the client. Cleartext HTTP/2 health requests did not negotiate on either lab listener.
 - With scoped ingress and egress policies applied, the fixture's direct connection to the controller was blocked. Both agent calls continued to pass through the lab controller. The lab controller's API smoke tests used an administrator port-forward.
-- The Python agent and synthetic model fixture are historical lab evidence. They are outside the Go-only production scope. The lab result confirms listener and policy behavior. The bank's AgentGateway, identity provider, and PostgreSQL import still need verification. [v0.9.11 release](https://github.com/kagent-dev/kagent/releases/tag/v0.9.11)
+- The Python agent and synthetic model fixture remain in the home lab. Both are outside the proposed Go-only production scope. The lab result confirms listener and policy behavior. The bank's AgentGateway, identity provider, and PostgreSQL import still need verification. [v0.9.11 release](https://github.com/kagent-dev/kagent/releases/tag/v0.9.11)
 
 ## Findings and production treatment
 
