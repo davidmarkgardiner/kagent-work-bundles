@@ -19,7 +19,7 @@ helm --kube-context "$CTX" -n "$NS" list
 kubectl --context "$CTX" get crd agents.kagent.dev modelconfigs.kagent.dev
 ```
 
-Use the workplace backup procedure to take a database backup, export custom resources and capture both releases' values. Record the original Agent and ModelConfig UIDs, running image digests and, where applicable, the PostgreSQL PVC UID. Verify you can locate the backup and record the rollback owner. Keep backup files and live connection details private. The work upgrade should use the existing database rather than silently provisioning a second database. The lab held its bundled PostgreSQL image at 18.3 Alpine to isolate the application upgrade.
+Follow [BACKUP-AND-ROLLBACK.md](BACKUP-AND-ROLLBACK.md) to back up PostgreSQL, test a restore, export custom resources and capture both Helm releases. Record the original Agent and ModelConfig UIDs, running image digests and, where applicable, the PostgreSQL PVC UID. Verify you can locate the backup and record the rollback owner. Keep backup files and live connection details private. The work upgrade should use the existing database rather than silently provisioning a second database. The lab held its bundled PostgreSQL image at 18.3 Alpine to isolate the application upgrade.
 
 Use an existing nonproduction Go agent or see [the synthetic fixture](#optional-synthetic-fixture). Send an ordinary request. Store the raw receipt in a private local directory. The helper uses the same trailing-slash controller route as the successful lab test.
 
@@ -58,7 +58,7 @@ helm upgrade "$APP_RELEASE" "$APP_CHART" --version "$TARGET_VERSION" \
   --post-renderer ./omit-ui --wait --timeout 10m
 ```
 
-Use `--reset-values` only with the complete, reviewed overrides for the target. Do not delete CRDs or replace an existing persistent volume. The upstream guide documents rollback and database compatibility details. If the rollout fails, capture events, migration status and image/values differences before choosing a recovery under the workplace change plan. [Upstream 0.x upgrade guide](https://www.kagent.dev/docs/kagent/0.x/operations/upgrade/)
+Use `--reset-values` only with the complete, reviewed overrides for the target. Do not delete CRDs or replace an existing persistent volume. The upstream guide documents rollback and database compatibility details. If the rollout fails, follow the [rollback decision table](BACKUP-AND-ROLLBACK.md#2-choose-the-rollback-path). [Upstream 0.x upgrade guide](https://www.kagent.dev/docs/kagent/0.x/operations/upgrade/)
 
 ## 3. Verify the same session and the updated APIs
 
