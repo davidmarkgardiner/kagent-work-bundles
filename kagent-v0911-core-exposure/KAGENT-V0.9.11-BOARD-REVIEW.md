@@ -1,6 +1,6 @@
 # kagent v0.9.11 production exposure review
 
-**Decision requested:** Consider conditional approval for the controller and slim Go ADK after verifying the production controls below. Keep the Python ADK on hold until its applicable Critical findings have a patched digest or a documented applicability decision. Approval applies to named digests and configuration.
+**Decision requested:** Consider conditional approval for a Go-only deployment of the v0.9.11 controller and slim Go ADK, backed by approved PostgreSQL. Approval applies to the verified image digests and configuration. Set the agent runtime explicitly to Go because v0.9.11 defaults to Python. Keep the UI and bundled MCP tools disabled.
 
 ## What the lab proved
 
@@ -8,7 +8,7 @@ On 3 December 2026, an isolated Linux amd64 Proxmox VM running K3s hosted the v0
 
 - The controller and Go agent returned HTTP/1.1 200 to ordinary health requests with HTTP/2 upgrade enabled on the client. Cleartext HTTP/2 health requests did not negotiate on either lab listener.
 - With scoped ingress and egress policies applied, the fixture's direct connection to the controller was blocked. Both agent calls continued to pass through the lab controller. The lab controller's API smoke tests used an administrator port-forward.
-- No bank AgentGateway, bank identity provider, or bank PostgreSQL import was tested. The lab result demonstrates operation without the UI and bundled tools and confirms the lab listener and policy behavior. [v0.9.11 release](https://github.com/kagent-dev/kagent/releases/tag/v0.9.11)
+- The Python agent and synthetic model fixture are historical lab evidence. They are outside the Go-only production scope. The lab result confirms listener and policy behavior. The bank's AgentGateway, identity provider, and PostgreSQL import still need verification. [v0.9.11 release](https://github.com/kagent-dev/kagent/releases/tag/v0.9.11)
 
 ## Findings and production treatment
 
@@ -19,7 +19,7 @@ On 3 December 2026, an isolated Linux amd64 Proxmox VM running K3s hosted the v0
 | **UI and NGINX findings** | **Component absent in the lab.** Verify production has no UI pods or ready alternate UI backend. Any NGINX deployed elsewhere, including as infrastructure ingress, needs its own inventory. The kagent UI image CVEs fall outside the scope of the minimal running kagent stack. |
 | **Controller identity, AgentGateway, and direct access** | The v0.9.11 controller defaults to insecure authentication. Use a verified identity-aware ingress. In trusted-proxy mode kagent relies on upstream validation. Limit backend access to the validating proxy and any explicitly authenticated agent path, and prevent untrusted callers from controlling identity headers. For MCP, verify route and tool authorization plus gateway-only backend ingress. Deny other ingress and egress by default and document the approved exceptions. The lab isolation result supports the approach. The bank policy and identity paths remain **unverified**. [Controller auth source](https://github.com/kagent-dev/kagent/blob/v0.9.11/go/core/internal/httpserver/auth/proxy_authn.go) · [AgentGateway tool access](https://agentgateway.dev/docs/kubernetes/latest/documentation/mcp/tool-access/) |
 | **Controller profiling and startup logs** | The lab controller opened a profiling listener on TCP 6060. Permit only required backend ports and verify profiling has no Service, route, or untrusted pod path. Startup logs included the lab PostgreSQL URL when supplied inline. Supply the production URL through a mounted secret file and `database.postgres.urlFile`. Verify logs omit real connection credentials before shipping them. Review namespace-scoped controller RBAC and existing log retention. [Controller source](https://github.com/kagent-dev/kagent/blob/v0.9.11/go/core/pkg/app/app.go) · [Chart values](https://github.com/kagent-dev/kagent/blob/v0.9.11/helm/kagent/values.yaml) |
-| **Python ADK: 24 Critical scanner IDs**, including known-exploited **CVE-2026-111497** | **Open if Python runs.** Removing the UI leaves Brotli in the Python image. Private networking and restricted egress reduce exposure, while allowed model, MCP, registry, and file inputs may still reach affected code. Require a patched or rebuilt, digest-pinned runtime or a defensible per-feature applicability decision. Restrict approved peers and allowed content, validate OAuth issuers, and remove unused tooling from any approved rebuilt runtime. Python MCP 1.28.0 also matches High CVE-2026-115563 when affected OAuth client flows can connect to an untrusted MCP peer. [Brotli advisory](https://www.cyber.gc.ca/en/alerts-advisories/al26-027-critical-vulnerability-impacting-google-brotli-cve-2026-111497) · [Python MCP advisory](https://github.com/advisories/GHSA-qx49-fqc8-xw99) |
+| **Python ADK and optional runtime images** | **Outside the Go-only production scope once verified absent.** Confirm every declarative Agent explicitly selects Go and the running main containers and init containers use only approved digests. Verify the Python app, full Go ADK, and skills-init are absent. Features such as skills can select a different image and trigger a new review. The Python scan included known-exploited Brotli CVE-2026-111497. [Tagged runtime selection](https://github.com/kagent-dev/kagent/blob/v0.9.11/go/api/v1alpha2/agent_types.go#L272-L282) · [Runtime image resolver](https://github.com/kagent-dev/kagent/blob/v0.9.11/go/core/internal/controller/translator/agent/deployments.go) · [Brotli advisory](https://www.cyber.gc.ca/en/alerts-advisories/al26-027-critical-vulnerability-impacting-google-brotli-cve-2026-111497) |
 | **PostgreSQL** | The bundled evaluation database was used only to prove the lab stack. In production use the bank's approved imported digest or an approved database service. Check its patch and vulnerability evidence, authenticated TLS, and client allowlist. Disable the chart's bundled database and verify it is absent. The imported image remains **unverified**. [Chart database settings](https://github.com/kagent-dev/kagent/blob/v0.9.11/helm/kagent/values.yaml) |
 
 ## Image scan evidence
@@ -30,11 +30,11 @@ Grype 0.122.1 used its 3 December 2026 06:27 UTC database. The running OCI image
 |---|---|---:|---:|
 | Controller | `sha256:92a78333dd878df7c006eec245fcc2c9cf2c947a30190c8266712b1e265574cd` | 1 | 21 |
 | Slim Go ADK | `sha256:8ba59432e789a00b5775f6225dfc223568fa18b5fcb828e4d901c4fd7e51b93c` | 1 | 18 |
-| Python ADK | `sha256:c8c4595352723e8cef9ab66ebd92d155fe85c9ab255a035a540c8fe2611fb63f` | 24 | 158 |
+| Python ADK (lab only) | `sha256:c8c4595352723e8cef9ab66ebd92d155fe85c9ab255a035a540c8fe2611fb63f` | 24 | 158 |
 
-## Python Critical findings to resolve
+## Historical Python scan for any future scope change
 
-Use each advisory to decide which affected code and inputs are present. Close package findings against the actual deployed digest. A compatible hardened build must select the patched runtime digest explicitly. v0.9.11's controller embeds runtime image digest references. [Tagged runtime resolver](https://github.com/kagent-dev/kagent/blob/v0.9.11/go/core/internal/controller/translator/agent/deployments.go)
+These findings concern the earlier Python test image. If Python is added later, use each advisory to identify affected code and inputs, and close package findings against the actual deployed digest. A compatible hardened build must select the patched runtime digest explicitly. v0.9.11's controller embeds runtime image digest references. [Tagged runtime resolver](https://github.com/kagent-dev/kagent/blob/v0.9.11/go/core/internal/controller/translator/agent/deployments.go)
 
 | Advisory IDs | Approval evidence |
 |---|---|
