@@ -11,6 +11,8 @@ Download the bundle and open the [HTML approval review](KAGENT-0107-BOARD-REVIEW
 | CVE-2026-4738, Critical zlib package match | Applicability pending. Static inspection of the exact public image found no GDAL or PostGIS package or named file path and no exported inflateBack9 symbol. Review workplace extensions and the actual image. [Alpine advisory](https://security.alpinelinux.org/vuln/CVE-2026-4738) |
 | CVE-2026-93450, High controller parser | The public controller binary links affected ordered-JSON functions. Verify whether untrusted inputs reach it or use a supported rebuild with jsonutils 0.27.1 or later. [Vendor advisory](https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28) |
 
+PostgreSQL 18.7 passed a separate lab smoke test. See the [18.7 compatibility and scan note](POSTGRESQL-18.7-COMPATIBILITY.md) for scope and residual findings.
+
 ## Evidence the work agent should return
 
 1. Match the running image digests and architecture, then scan the exact imported images in Wiz.
