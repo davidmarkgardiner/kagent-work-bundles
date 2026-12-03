@@ -5,3 +5,5 @@ Download this folder with its files together and open the [controller review HTM
 Open the [native skills vulnerabilities HTML](board-review/KAGENT-0107-NATIVE-SKILLS.html) for the separate decision on skills-init and the full Go ADK. The initial rollout can omit native skills.
 
 The laboratory evidence covers the public Linux amd64 image digests. Before relying on the proposed mitigation, match the workplace image digest and verify the effective routes and enforcement on the target cluster. Record which callers and inputs can reach the affected controller reader, and whether an approved path can bypass the check.
+
+Use the [work-agent deployment and evidence checklist](WORK-AGENT-CONTROLLER-DATA-GUARD.md) to test whether the gateway control covers the controller data path.

@@ -129,6 +129,7 @@ small { display: block; color: var(--muted); }
     <li><strong>Enforce the check on the affected route.</strong> Where the installed gateway supports body inspection, require the expected fields, types, size and nesting limits. Reject invalid or uninspectable requests before forwarding and deny requests if the validator is unavailable. For any direct controller route, verify that only platform-controlled data can reach the affected reader, enforce the same protection on that route, or use a patched controller.</li>
     <li><strong>Record evidence for approval.</strong> Show that valid production-shaped traffic works, unexpected data is rejected, and an unapproved pod cannot contact the controller directly. Verify the protected routes and record any remaining paths before relying on the control.</li>
   </ol>
+  <p><a href="../WORK-AGENT-CONTROLLER-DATA-GUARD.md">Work-agent deployment and evidence checklist</a></p>
   <p><a href="https://agentgateway.dev/docs/standalone/latest/documentation/configuration/traffic-management/extproc/">Agent Gateway request-body inspection</a> · <a href="https://agentgateway.dev/docs/standalone/latest/documentation/mcp/guardrails/processors/">MCP tool-response guardrails</a> · <a href="https://github.com/kagent-dev/kagent/blob/v0.10.7/go/core/internal/controller/translator/agent/manifest_builder.go#L401-L408">kagent v0.10.7 internal controller address</a></p>
 </section>
 <section class="panel" aria-labelledby="evidence-title">
