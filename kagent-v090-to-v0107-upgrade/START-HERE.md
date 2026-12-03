@@ -8,4 +8,6 @@
 4. Verify the old controller has gone, the new controller and agent are Ready, and the original session replies on the upgraded controller. Check stored session data, API identity and image digests. Verify that Substrate is absent and the approved UI/tool policy is effective.
 5. Return a short **Passed, Failed or Unverified** evidence table covering release versions, Agent and ModelConfig API versions, runtime default, preserved object identity, database migration state, session replay, image provenance, startup disruption and rollback readiness. Keep workplace manifests, backups and endpoints inside the workplace.
 
+**Security approval.** Use the [v0.10.7 board review and workbook](security-review/README.md) for the outstanding controller finding, exact digest checks and PostgreSQL review.
+
 **Lab outcome.** The direct upgrade passed. The database schema moved from 3 to 7, the same agent and session worked after the old controller exited, and the runtime default changed from Python to Go. Workplace AKS, continuous availability and rollback remain to be verified. [Lab record](LAB-RESULT.md)
