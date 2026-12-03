@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Native skills vulnerabilities · kagent v0.10.7</title>
+<style>
+:root{color-scheme:light;--ink:#1b3043;--muted:#536878;--navy:#203b50;--blue:#246389;--paper:#f2f6f8;--line:#dbe3ea;--red:#932a35;--red-bg:#fce8ea;--green:#146347;--green-bg:#dff4e8;--amber:#745007;--amber-bg:#fff0cc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}a{color:var(--blue);text-underline-offset:3px}
+header{background:var(--navy);color:white;padding:2.5rem 1.25rem 2rem}header a{color:white}main,.hero{max-width:1260px;margin:auto}main{padding:1.8rem 1.25rem 3rem}h1{margin:.35rem 0 .5rem;font-size:clamp(2rem,5.5vw,3.7rem);line-height:1.05;letter-spacing:-.04em}h2{margin:0 0 .55rem;font-size:1.55rem;line-height:1.2}p{margin:.3rem 0 .9rem}.eyebrow{font-size:.82rem;letter-spacing:.06em;color:#d0e2ee}.intro{max-width:76ch;color:#e5eff5}.actions,.toolbar{display:flex;gap:.6rem;flex-wrap:wrap}.actions{margin-top:1.2rem}button,.action{font:inherit;border-radius:8px;padding:.55rem .85rem;background:white;color:var(--navy);border:1px solid var(--line);cursor:pointer;text-decoration:none;font-weight:650}button:hover,.action:hover{border-color:var(--blue)}button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:white}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #1679bb;outline-offset:3px}
+.decision,.card,section.panel{background:white;border:1px solid var(--line);border-radius:13px}.decision{padding:1.25rem;border-left:5px solid var(--red)}.decision h2{color:var(--red)}.decision p:last-child{margin-bottom:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:1rem 0 1.7rem}.card{padding:1rem}.metric{display:block;font-size:2.35rem;font-weight:750;line-height:1.05;margin:.25rem 0}.card span:last-child,small,.scope{color:var(--muted)}.panel{padding:1.1rem;margin:1.15rem 0}
+.badge,.severity{display:inline-block;white-space:nowrap;border-radius:999px;padding:.18rem .62rem;font-size:.76rem;font-weight:750}.open,.critical{color:var(--red);background:var(--red-bg)}.patched{color:var(--green);background:var(--green-bg)}.database,.high{color:var(--amber);background:var(--amber-bg)}
+.tablewrap{overflow-x:auto;margin-top:.8rem}table{border-collapse:collapse;width:100%;font-size:.88rem;text-align:left;min-width:860px}thead{background:var(--navy);color:white}th,td{padding:.68rem .65rem;vertical-align:top}tbody th,tbody td{border-bottom:1px solid var(--line)}tbody th{font-weight:700}tbody tr:nth-of-type(even){background:#f6f9fb}td:nth-child(1){white-space:nowrap}small{display:block;font-weight:500}.toolbar{margin:.65rem 0}.scope{font-size:.9rem}summary{cursor:pointer;font-weight:750}details[open] summary{margin-bottom:.7rem}.source-table code{font-size:.76rem;overflow-wrap:anywhere}.source-table tbody td{white-space:normal}
+@media(max-width:750px){.grid{grid-template-columns:1fr}header,main{padding-left:1rem;padding-right:1rem}.metric{font-size:1.85rem}.panel{padding:.8rem}}
+@media print{body,header{background:white;color:#141414}header{padding:.3rem 0}.intro,.eyebrow{color:#273c4d}main{padding:.25rem 0}h1{font-size:2rem}.actions,.toolbar{display:none}.panel,.decision,.card{border-color:#c4c4c4}.grid{gap:.4rem;margin:.5rem 0}table{min-width:0;font-size:8pt}th,td{padding:.24rem;white-space:normal!important}thead{color:#141414;background:#e8e8e8}tr{break-inside:avoid}.tablewrap{overflow:visible}section{break-inside:auto}}
+thead th{font-size:.83rem}.priorities{table-layout:fixed}.priorities th:first-child{width:22%}.priorities th:nth-child(2){width:39%}.priorities td{white-space:normal;overflow-wrap:anywhere}.finding-id{white-space:nowrap}.open{color:var(--red);background:var(--red-bg)}.verify{color:var(--amber);background:var(--amber-bg)}.feature-list{padding-left:1.3rem}.feature-list li{margin-bottom:.4rem}
+</style>
+</head>
+<body>
+<header><div class="hero">
+  <div class="eyebrow">Security review · kagent v0.10.7</div>
+  <h1>Native skills vulnerabilities</h1>
+  <p class="intro">Review these findings before enabling native skills for Go agents.</p>
+  <div class="actions"><a class="action" href="KAGENT-0107-BOARD-REVIEW.html">Back to the controller review</a></div>
+</div></header>
+<main>
+<section class="panel">
+  <h2>Initial rollout without skills</h2>
+  <p><span class="badge patched">Skills images outside initial rollout</span></p>
+  <p>Leave <code>spec.skills</code> out of the initial Agent manifests. The Go-only lab worked that way. Verify that production pods use the standard Go ADK image and have no <code>skills-init</code> container before applying this disposition.</p>
+</section>
+<section class="panel">
+  <h2>What the skills images add</h2>
+  <p>Grype 0.122.1 scanned both Linux amd64 images with the 3 December 2026 advisory database. It reported zero Critical matches across these two images and ten unique High advisories. Nine are shared by both images.</p>
+  <div class="tablewrap"><table><thead><tr><th>Finding</th><th>Why it matters</th><th>Mitigation before enabling skills</th></tr></thead><tbody>
+    <tr><td><span class="badge verify">9 High · both images</span><small>Wolfi OpenSSL 4.0.3-r8</small></td><td>The scanner matched both libssl and libcrypto. Real exposure depends on which processes load the libraries and what inputs those processes handle. The init container fetches skill files during pod startup, so the approved registry or Git connection is one path to review.</td><td>Prefer refreshed images with the Wolfi fix at 4.0.4-r0 or later. Limit startup egress to approved sources, use read-only credentials where required, and pin reviewed OCI artifacts by digest. Keep exposure open until supported by process and input-path evidence.</td></tr>
+    <tr><td><span class="badge verify">1 High · full Go ADK</span><small><a href="https://github.com/advisories/GHSA-mrhx-c7xc-m3w5">CVE-2023-54404 / GHSA-mrhx-c7xc-m3w5</a></small></td><td>Zod 3.25.76 is present under the sandbox runtime. The advisory describes excessive resource use during validation. Applicability depends on whether untrusted input can reach the affected validator.</td><td>Prefer a vendor image with the fixed dependency. Grype lists Zod 4.6.6 as fixed. Check the sandbox validation path and its callers before accepting a compensating control.</td></tr>
+  </tbody></table></div>
+  <p>Shared OpenSSL advisories are <a href="https://images.chainguard.dev/security/CVE-2026-107493">CVE-2026-107493</a>, <a href="https://images.chainguard.dev/security/CVE-2026-107494">CVE-2026-107494</a>, <a href="https://images.chainguard.dev/security/CVE-2026-107496">CVE-2026-107496</a>, <a href="https://images.chainguard.dev/security/CVE-2026-121482">CVE-2026-121482</a>, <a href="https://images.chainguard.dev/security/CVE-2026-124709">CVE-2026-124709</a>, <a href="https://images.chainguard.dev/security/CVE-2026-84786">CVE-2026-84786</a>, <a href="https://images.chainguard.dev/security/CVE-2026-88823">CVE-2026-88823</a>, <a href="https://images.chainguard.dev/security/CVE-2026-95691">CVE-2026-95691</a>, <a href="https://images.chainguard.dev/security/CVE-2026-95692">CVE-2026-95692</a>.</p>
+</section>
+<section class="panel">
+  <h2>Scan evidence</h2>
+  <ul class="feature-list">
+    <li><code>skills-init:0.10.7</code> <code style="overflow-wrap:anywhere">sha256:9844f5415151ab3666a8b060d4b007936751425dc82fc6b7c4ef455c2cbd6b30</code>. <a href="../native-skills-scan/skills-init.json">Grype Critical and High evidence</a></li>
+    <li><code>golang-adk:0.10.7-full</code> <code style="overflow-wrap:anywhere">sha256:8f73fa7b976a8d9f6e04e7271722a51ccf0ddc6053d576737c1381fa06f6ebdc</code>. <a href="../native-skills-scan/golang-adk.json">Grype Critical and High evidence</a></li>
+  </ul>
+  <p>These are package matches from the public image digests. Re-scan the imported digests and verify exposure on the target cluster before enabling native skills. Review the skill artifact separately if using OCI delivery.</p>
+  <p><a href="https://github.com/kagent-dev/kagent/blob/v0.10.7/go/core/internal/controller/translator/agent/manifest_builder.go#L419-L482">v0.10.7 skills loader</a></p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,188 @@
+{
+  "scanner": "Grype 0.122.1",
+  "advisory_database_date": "2026-12-03",
+  "platform": "linux/amd64",
+  "manifest_digest": "sha256:9844f5415151ab3666a8b060d4b007936751425dc82fc6b7c4ef455c2cbd6b30",
+  "critical_high_matches": [
+    {
+      "advisory": "CVE-2026-124709",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-124709"
+    },
+    {
+      "advisory": "CVE-2026-124709",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-124709"
+    },
+    {
+      "advisory": "CVE-2026-107494",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-107494"
+    },
+    {
+      "advisory": "CVE-2026-107494",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-107494"
+    },
+    {
+      "advisory": "CVE-2026-95692",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-95692"
+    },
+    {
+      "advisory": "CVE-2026-95692",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-95692"
+    },
+    {
+      "advisory": "CVE-2026-107496",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-107496"
+    },
+    {
+      "advisory": "CVE-2026-107496",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-107496"
+    },
+    {
+      "advisory": "CVE-2026-121482",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-121482"
+    },
+    {
+      "advisory": "CVE-2026-121482",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-121482"
+    },
+    {
+      "advisory": "CVE-2026-84786",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-84786"
+    },
+    {
+      "advisory": "CVE-2026-84786",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-84786"
+    },
+    {
+      "advisory": "CVE-2026-95691",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-95691"
+    },
+    {
+      "advisory": "CVE-2026-95691",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-95691"
+    },
+    {
+      "advisory": "CVE-2026-88823",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-88823"
+    },
+    {
+      "advisory": "CVE-2026-88823",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-88823"
+    },
+    {
+      "advisory": "CVE-2026-107493",
+      "severity": "High",
+      "package": "openssl-4.0-libcrypto",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-107493"
+    },
+    {
+      "advisory": "CVE-2026-107493",
+      "severity": "High",
+      "package": "openssl-4.0-libssl",
+      "version": "4.0.3-r8",
+      "fixed_versions": [
+        "4.0.4-r0"
+      ],
+      "source": "https://images.chainguard.dev/security/CVE-2026-107493"
+    }
+  ]
+}

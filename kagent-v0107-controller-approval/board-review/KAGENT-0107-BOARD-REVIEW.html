@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kagent v0.10.7 controller approval review</title>
+<style>
+:root{color-scheme:light;--ink:#1b3043;--muted:#536878;--navy:#203b50;--blue:#246389;--paper:#f2f6f8;--line:#dbe3ea;--red:#932a35;--red-bg:#fce8ea;--green:#146347;--green-bg:#dff4e8;--amber:#745007;--amber-bg:#fff0cc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}a{color:var(--blue);text-underline-offset:3px}
+header{background:var(--navy);color:white;padding:2.5rem 1.25rem 2rem}header a{color:white}main,.hero{max-width:1260px;margin:auto}main{padding:1.8rem 1.25rem 3rem}h1{margin:.35rem 0 .5rem;font-size:clamp(2rem,5.5vw,3.7rem);line-height:1.05;letter-spacing:-.04em}h2{margin:0 0 .55rem;font-size:1.55rem;line-height:1.2}p{margin:.3rem 0 .9rem}.eyebrow{font-size:.82rem;letter-spacing:.06em;color:#d0e2ee}.intro{max-width:76ch;color:#e5eff5}.actions,.toolbar{display:flex;gap:.6rem;flex-wrap:wrap}.actions{margin-top:1.2rem}button,.action{font:inherit;border-radius:8px;padding:.55rem .85rem;background:white;color:var(--navy);border:1px solid var(--line);cursor:pointer;text-decoration:none;font-weight:650}button:hover,.action:hover{border-color:var(--blue)}button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:white}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #1679bb;outline-offset:3px}
+.decision,.card,section.panel{background:white;border:1px solid var(--line);border-radius:13px}.decision{padding:1.25rem;border-left:5px solid var(--red)}.decision h2{color:var(--red)}.decision p:last-child{margin-bottom:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:1rem 0 1.7rem}.card{padding:1rem}.metric{display:block;font-size:2.35rem;font-weight:750;line-height:1.05;margin:.25rem 0}.card span:last-child,small,.scope{color:var(--muted)}.panel{padding:1.1rem;margin:1.15rem 0}
+.badge,.severity{display:inline-block;white-space:nowrap;border-radius:999px;padding:.18rem .62rem;font-size:.76rem;font-weight:750}.open,.critical{color:var(--red);background:var(--red-bg)}.patched{color:var(--green);background:var(--green-bg)}.database,.high{color:var(--amber);background:var(--amber-bg)}
+.tablewrap{overflow-x:auto;margin-top:.8rem}table{border-collapse:collapse;width:100%;font-size:.88rem;text-align:left;min-width:860px}thead{background:var(--navy);color:white}th,td{padding:.68rem .65rem;vertical-align:top}tbody th,tbody td{border-bottom:1px solid var(--line)}tbody th{font-weight:700}tbody tr:nth-of-type(even){background:#f6f9fb}td:nth-child(1){white-space:nowrap}small{display:block;font-weight:500}.toolbar{margin:.65rem 0}.scope{font-size:.9rem}summary{cursor:pointer;font-weight:750}details[open] summary{margin-bottom:.7rem}.source-table code{font-size:.76rem;overflow-wrap:anywhere}.source-table tbody td{white-space:normal}
+@media(max-width:750px){.grid{grid-template-columns:1fr}header,main{padding-left:1rem;padding-right:1rem}.metric{font-size:1.85rem}.panel{padding:.8rem}}
+@media print{body,header{background:white;color:#141414}header{padding:.3rem 0}.intro,.eyebrow{color:#273c4d}main{padding:.25rem 0}h1{font-size:2rem}.actions,.toolbar{display:none}.panel,.decision,.card{border-color:#c4c4c4}.grid{gap:.4rem;margin:.5rem 0}table{min-width:0;font-size:8pt}th,td{padding:.24rem;white-space:normal!important}thead{color:#141414;background:#e8e8e8}tr{break-inside:avoid}.tablewrap{overflow:visible}section{break-inside:auto}}
+thead th{font-size:.83rem}.priorities{table-layout:fixed}.priorities th:first-child{width:22%}.priorities th:nth-child(2){width:39%}.priorities td{white-space:normal;overflow-wrap:anywhere}.finding-id{white-space:nowrap}.open{color:var(--red);background:var(--red-bg)}.verify{color:var(--amber);background:var(--amber-bg)}.feature-list{padding-left:1.3rem}.feature-list li{margin-bottom:.4rem}
+</style>
+</head>
+<body>
+<header><div class="hero">
+  <div class="eyebrow">Security approval review · 3 December 2026</div>
+  <h1>kagent v0.10.7 controller</h1>
+  <p class="intro">Controller security review for the initial Go-only deployment on private AKS. Native skills have a separate review.</p>
+  <div class="actions"><a class="action" href="KAGENT-0107-NATIVE-SKILLS.html">Native skills vulnerabilities</a><button id="print" type="button">Print review</button></div>
+</div></header>
+<main>
+<section class="panel" id="controller-approval" aria-labelledby="controller-approval-title">
+  <h2 id="controller-approval-title">The one controller finding to resolve</h2>
+  <p><span class="badge high">High severity</span> <span class="badge patched">Direct access restricted by platform design</span> <span class="badge verify">Approved-agent input check pending</span></p>
+  <p>Think of the controller as a staff room. Only approved agents have a key. An agent could ask an approved tool for a ticket or document. The tool might return something a customer or employee wrote. The agent has a key, but the person who wrote the document may never have been allowed into the room.</p>
+  <p>The controller can receive data from approved agents. An example to check at work is whether an agent can carry data from a tool into a controller request that uses the affected JSON reader. If that reader opens data with too many layers, it can crash the controller and interrupt service. We have confirmed the faulty reader is in the image. The tool-to-reader path is still a workplace check.</p>
+  <p><strong>What closes the gap?</strong> Keep the room locked to approved agents and verify that the faulty reader only sees platform-controlled data. If approved routes can carry outside data into that reader, use a patched controller or enforce a control that blocks the data before it gets there.</p>
+  <ol class="feature-list">
+    <li><strong>Record the access control already in place.</strong> The platform restricts direct controller access to approved agents on private AKS. Capture the effective policy and verify that an unapproved pod is denied while approved agents still operate.</li>
+    <li><strong>Check what the approved callers can send.</strong> Trace inputs that reach the controller, including documents fetched on behalf of approved callers. Establish whether anyone can feed untrusted data to the affected parser. Agent Gateway authentication and a disabled UI narrow access. An approved caller can still pass along untrusted data.</li>
+    <li><strong>Close the finding with evidence.</strong> Prefer a controller build that includes <code>jsonutils</code> 0.27.1 or later and verify the deployed digest. For the current build, record the enforced controls and input-path evidence for a time-limited exception. If a reachable path remains or the team cannot establish where the input comes from, keep the finding open and hold approval pending a patched build or a verified control.</li>
+  </ol>
+  <p>The workplace scanner and lab binary review identified the same High.</p>
+  <p><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">Vendor advisory for CVE-2026-93450 and GHSA-xh24-9qpg-8w28</a></p>
+</section>
+<section class="panel" aria-labelledby="gateway-mitigation">
+  <h2 id="gateway-mitigation">Proposed mitigation using Agent Gateway</h2>
+  <p><span class="badge verify">Pending workplace verification</span></p>
+  <p>The gateway can check the parcel as well as the person bringing it. If a route to the controller accepts outside data, check the request before forwarding and reject anything outside the expected format. Tool-response guardrails can also reduce what an approved tool gives the agent.</p>
+  <ol class="feature-list">
+    <li><strong>Find the route first.</strong> Trace application requests, tool replies and the agent-to-controller connection. By default, v0.10.7 sets the controller service address directly in the agent pod. The gateway can enforce rules only on routes it handles.</li>
+    <li><strong>Enforce the check on the affected route.</strong> Where the installed gateway supports body inspection, require the expected fields, types, size and nesting limits. Reject invalid or uninspectable requests before forwarding and deny requests if the validator is unavailable. For any direct controller route, verify that only platform-controlled data can reach the affected reader, enforce the same protection on that route, or use a patched controller.</li>
+    <li><strong>Record evidence for approval.</strong> Show that valid production-shaped traffic works, unexpected data is rejected, and an unapproved pod cannot contact the controller directly. Verify the protected routes and record any remaining paths before relying on the control.</li>
+  </ol>
+  <p><a href="https://agentgateway.dev/docs/standalone/latest/documentation/configuration/traffic-management/extproc/">Agent Gateway request-body inspection</a> · <a href="https://agentgateway.dev/docs/standalone/latest/documentation/mcp/guardrails/processors/">MCP tool-response guardrails</a> · <a href="https://github.com/kagent-dev/kagent/blob/v0.10.7/go/core/internal/controller/translator/agent/manifest_builder.go#L401-L408">kagent v0.10.7 internal controller address</a></p>
+</section>
+<section class="panel" aria-labelledby="evidence-title">
+  <h2 id="evidence-title">Image and scan evidence</h2>
+  <p>The lab confirmed the affected <code>jsonutils</code> v0.25.4 code by inspecting the controller binary and checking the vendor advisory. Grype reported zero Critical or High matches for the image. The workplace scanner independently reported this advisory.</p>
+  <p>Lab image <code>ghcr.io/kagent-dev/kagent/controller:0.10.7</code>. Compare the workplace Linux amd64 manifest digest with <code style="overflow-wrap:anywhere">sha256:e0f01ee0a9101036a08ebbc38df6cae7f8c3e9e4c54df8df4caf9bc61c574758</code> to confirm both reviews cover the same build.</p>
+</section>
+</main>
+<script>document.querySelector("#print").addEventListener("click",()=>window.print());</script>
+</body></html>
