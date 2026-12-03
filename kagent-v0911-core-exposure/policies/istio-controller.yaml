@@ -1,0 +1,51 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-controller-strict-mtls
+  namespace: kagent
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/instance: kagent
+      app.kubernetes.io/component: controller
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-controller-approved-callers
+  namespace: kagent
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/instance: kagent
+      app.kubernetes.io/component: controller
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - gateway-example/access-proxy
+      to:
+        - operation:
+            ports:
+              - "8083"
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: kagent-controller-http1
+  namespace: kagent
+spec:
+  host: kagent-controller.kagent.svc.cluster.local
+  trafficPolicy:
+    portLevelSettings:
+      - port:
+          number: 8083
+        connectionPool:
+          http:
+            h2UpgradePolicy: DO_NOT_UPGRADE
+            useClientProtocol: false

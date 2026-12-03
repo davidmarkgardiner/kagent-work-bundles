@@ -1,0 +1,14 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: kagent-controller-http1
+  namespace: kagent
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: kagent-controller
+      sectionName: "8083"
+  backend:
+    http:
+      version: HTTP1

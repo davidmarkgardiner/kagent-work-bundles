@@ -1,5 +1,7 @@
 # kagent v0.9.11 home-lab status
 
+See the [work-agent entry point](START-HERE.md), [Wiz risk matrices](KAGENT-V0.9.11-WIZ-RISK-MATRICES.md), and [AKS policy runbook](AKS-CONTROLLER-CONTROLS.md).
+
 **Home-lab verdict:** 🟢 **Operational checks passed.** 🟠 **The vulnerability review is still open.**
 
 | Status | What we verified in the home lab |

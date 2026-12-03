@@ -1,0 +1,26 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: kagent-controller-service-http1
+spec:
+  background: true
+  rules:
+    - name: require-internal-http-controller-service
+      match:
+        any:
+          - resources:
+              kinds:
+                - Service
+              names:
+                - kagent-controller
+              namespaces:
+                - kagent
+      validate:
+        failureAction: Audit
+        message: Keep the kagent controller Service internal and declare its controller port as HTTP.
+        pattern:
+          spec:
+            type: ClusterIP
+            ports:
+              - name: controller
+                appProtocol: http
