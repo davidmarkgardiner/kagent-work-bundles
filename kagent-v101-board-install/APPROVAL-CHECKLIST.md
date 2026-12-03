@@ -1,0 +1,15 @@
+# Approval gates for a scoped private AKS pilot
+
+The public review supports preparing the image import and a nonproduction pilot. Final production approval depends on the target-cluster evidence below.
+
+| Gate | Evidence to return | Decision if missing |
+|---|---|---|
+| Exact import and platform | Pinned chart renders, platform manifests, internal image digests, signature/provenance where required, registry access and installed runtime asset inventory. Check the Kubernetes certificate API versions required by the pinned Substrate chart. | Hold rollout until the intended AKS profile can install from approved sources. |
+| Vulnerabilities and exceptions | Wiz result for every deployed digest, including supporting jobs and Actor images. Identify each Critical/High finding's affected feature, actual reachability, vendor fix or compensating control, owner and expiry. | Keep open rows with a named owner. Seek an approved patch or an explicit risk exception under workplace policy. |
+| Privileged Substrate components | Enumerate the actual privileged security contexts, host mounts, runtime assets and RBAC. Keep eligible nodes and the dedicated worker pool scoped by policy and placement. Verify isolation under the actual AKS networking and Istio configuration. | Keep the pilot isolated until the node and privilege boundary is accepted. |
+| Human and workload access | Verify identity-aware controller access, narrowly scoped permissions, mTLS where used and AgentGateway authorization for JWT/Entra callers. Exercise one allowed and one denied path using approved ordinary requests. | Keep access restricted until the intended trust boundary is demonstrated. |
+| Tool path and destinations | Compare the work AgentGateway with the separate Substrate routing/egress workloads. Confirm direct tool access is blocked, tool calls use approved routes, and outbound destinations and redirect hops are enforced. Use approved synthetic endpoints for active checks. | Keep unresolved route and egress risks open. |
+| PostgreSQL and snapshots | New empty database with approved owner/read-write credentials, verified TLS compatibility, least-privilege object-store identity, pre-created private bucket, appropriate encryption and access logging, and demonstrated restore. Keep old session data in its own database. | Hold cutover until both data paths and recovery work. |
+| Migration and rollback | Fresh 1.x install with reviewed CRDs and resource mappings. Recreate the Go harness, AgentTemplate, Agent and RemoteMCPServer as appropriate. Document route rollback and which old installation remains available. | Keep the 0.x service available until the new pilot passes. |
+
+References for the review are the [pinned kagent release](https://github.com/kagent-dev/kagent/releases/tag/v1.0.1), [pinned Substrate release](https://github.com/kagent-dev/substrate/releases/tag/v1.0.0), [installation requirements](https://kagent.dev/docs/kagent/latest/setup/installation/), and [0.x migration guidance](https://www.kagent.dev/docs/kagent/latest/operations/upgrade-from-0x/).
