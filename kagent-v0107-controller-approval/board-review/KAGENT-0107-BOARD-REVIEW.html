@@ -95,6 +95,31 @@ small { display: block; color: var(--muted); }
   <p>The workplace scanner and lab binary review identified the same High.</p>
   <p><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">Vendor advisory for CVE-2026-93450 and GHSA-xh24-9qpg-8w28</a></p>
 </section>
+<section class="panel" aria-labelledby="controller-risk-matrix">
+  <h2 id="controller-risk-matrix">Controller risk matrix</h2>
+  <div class="tablewrap">
+    <table aria-labelledby="controller-risk-matrix">
+      <thead><tr>
+        <th scope="col">Risk</th>
+        <th scope="col">Home-lab disposition</th>
+        <th scope="col">How it could expose the company</th>
+        <th scope="col">Mitigation and compensating control</th>
+        <th scope="col">Vendor-recommended approach</th>
+        <th scope="col">Impact</th>
+        <th scope="col">Likelihood</th>
+      </tr></thead>
+      <tbody><tr>
+        <td><span class="badge high">High</span><br><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">CVE-2026-93450</a><br>Controller availability</td>
+        <td><span class="badge verify">Open</span><br>The lab confirmed affected <code>jsonutils</code> v0.25.4 in the binary. Whether untrusted data can reach the affected reader remains unverified.</td>
+        <td>An approved agent could receive outside data from a tool or user and pass it on to the controller. If it reaches the affected reader, the controller could crash and interrupt agent service.</td>
+        <td>Restrict direct access to approved agents. Trace which inputs reach the reader. On affected routes handled by Agent Gateway, validate request bodies and reject unexpected data. Verify equivalent protection for any direct route.</td>
+        <td>Use a controller build with <code>jsonutils</code> v0.27.1 or later. Verify the fixed dependency in the image deployed to AKS.</td>
+        <td><strong>High</strong><br>Loss of controller availability could interrupt agent service.</td>
+        <td><span class="badge verify">Low · provisional</span><br>Private AKS and approved-agent access limit direct exposure. Verify whether approved routes can carry untrusted data to the affected reader.</td>
+      </tr></tbody>
+    </table>
+  </div>
+</section>
 <section class="panel" aria-labelledby="gateway-mitigation">
   <h2 id="gateway-mitigation">Proposed mitigation using Agent Gateway</h2>
   <p><span class="badge verify">Pending workplace verification</span></p>
