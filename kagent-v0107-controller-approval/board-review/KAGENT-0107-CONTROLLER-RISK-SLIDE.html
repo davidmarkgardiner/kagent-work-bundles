@@ -36,19 +36,19 @@ a { color: var(--red); text-underline-offset: 3px; }
 <body>
 <article class="slide" aria-labelledby="slide-title">
   <header>
-    <p>kagent v0.10.7 · CVE-2026-93450</p>
+    <p>Final presentation · kagent v0.10.7 · CVE-2026-93450</p>
     <h1 id="slide-title">Controller downtime risk</h1>
   </header>
   <main>
     <section class="risk" aria-labelledby="risk">
       <h2 id="risk">The risk and how it could expose the company</h2>
       <p>Think of boxes inside boxes. The boxes are layers in a structured data format called JSON. The faulty reader can run out of room and crash when it tries to open too many layers.</p>
-      <p>Someone would have to get an approved agent to pass that deeply layered data to kagent. The controller would then have to read it with this specific faulty reader. The home lab confirmed the code is present. The route from outside data to that reader is still unverified.</p>
+      <p>Someone would have to get an approved agent to pass that deeply layered data to kagent. The controller would then have to read it with this specific faulty reader. The affected code is present. We haven’t identified a route that carries outside data to that reader.</p>
     </section>
     <div class="detail">
       <section aria-labelledby="controls">
         <h2 id="controls">Mitigation and compensating controls</h2>
-        <p>Keep controller access limited to approved agents. Where traffic goes through Agent Gateway, validate the data and reject it if it has too many layers or fails the expected format. Direct agent-to-controller traffic needs its own protection. These controls limit exposure while the faulty code remains in the image.</p>
+        <p>Keep controller access limited to approved agents. If we find an unused route that reaches the faulty reader, block it and verify the block. If the route is needed, validate the data before it reaches the reader. Agent Gateway can enforce these controls on traffic it handles. Direct paths need equivalent protection.</p>
       </section>
       <section aria-labelledby="vendor">
         <h2 id="vendor">Vendor-recommended approach</h2>
@@ -61,7 +61,7 @@ a { color: var(--red); text-underline-offset: 3px; }
       </section>
       <section aria-labelledby="likelihood">
         <h2 id="likelihood">Likelihood</h2>
-        <p><strong>Low, provisional.</strong> Direct access is restricted, and the crash requires an allowed route that carries deeply layered data into the faulty reader. We have yet to verify whether that route exists at work.</p>
+        <p><strong>Low, provisional.</strong> Direct access is restricted, and the crash requires an allowed route that carries deeply layered data into the faulty reader. We’re checking whether such a route exists.</p>
       </section>
     </div>
     <footer><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">Vendor advisory · High severity</a></footer>
