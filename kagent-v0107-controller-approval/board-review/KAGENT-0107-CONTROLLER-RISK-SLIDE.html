@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller availability risk · kagent v0.10.7</title>
+<style>
+:root { color-scheme: light; --ink: #121212; --red: #a80020; --soft: #f5f5f5; --line: #d9d9d9; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--soft); color: var(--ink); font-family: system-ui, sans-serif; }
+.slide { width: min(100%, 160vh); max-width: 1600px; min-height: min(56.25vw, 90vh); aspect-ratio: 16 / 9; display: flex; flex-direction: column; background: white; }
+header { background: var(--ink); color: white; border-bottom: 7px solid var(--red); padding: 1.3rem 2.5rem 1.25rem; }
+header p { margin: 0 0 .25rem; font-size: 1rem; }
+h1 { margin: 0; font-size: clamp(2rem, 4.7vw, 4.4rem); line-height: 1.04; letter-spacing: -.04em; }
+main { display: flex; flex: 1; flex-direction: column; padding: 1.15rem 2.5rem; }
+.facts, .detail { display: grid; margin: 0; }
+.facts { grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); padding-bottom: .85rem; }
+.detail { flex: 1; grid-template-columns: 1fr 1fr; column-gap: 2.3rem; }
+.facts div + div { border-left: 1px solid var(--line); padding-left: 1.15rem; }
+.detail div { border-top: 1px solid var(--line); padding: 1.15rem 0; }
+.detail div:nth-child(-n+2) { border-top: 0; }
+dt { color: var(--red); font-weight: 760; font-size: clamp(.9rem, 1.45vw, 1.25rem); }
+dd { margin: .25rem 0 0; font-size: clamp(.95rem, 1.55vw, 1.35rem); line-height: 1.35; }
+.facts dd { font-weight: 750; font-size: clamp(1.05rem, 2vw, 1.75rem); }
+.board-option { margin: auto 0 0; padding: .65rem .85rem; border-left: 4px solid var(--red); background: var(--soft); font-size: clamp(.9rem, 1.35vw, 1.16rem); }
+footer { margin-top: .55rem; display: flex; gap: .5rem 1rem; flex-wrap: wrap; font-size: .85rem; }
+a { color: var(--red); text-underline-offset: 3px; }
+@media (max-width: 740px) {
+  .slide { width: 100%; aspect-ratio: auto; min-height: 100vh; }
+  main, header { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .detail { grid-template-columns: 1fr; }
+  .detail div:nth-child(2) { border-top: 1px solid var(--line); }
+  .facts div + div { padding-left: .55rem; }
+}
+@page { size: 13.333in 7.5in landscape; margin: 0; }
+@media print {
+  body { display: block; background: white; }
+  .slide { width: 100%; min-height: 0; max-width: none; aspect-ratio: 16 / 9; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<article class="slide" aria-labelledby="slide-title">
+  <header>
+    <p>kagent v0.10.7 · CVE-2026-93450</p>
+    <h1 id="slide-title">Controller downtime risk</h1>
+  </header>
+  <main>
+    <dl class="facts">
+      <div><dt>Risk</dt><dd>High vendor severity</dd></div>
+      <div><dt>Impact</dt><dd>Service interruption</dd></div>
+      <div><dt>Likelihood</dt><dd>Low · provisional</dd></div>
+    </dl>
+    <dl class="detail">
+      <div><dt>Home-lab disposition</dt><dd>Affected code confirmed in the image. The path from outside data to the affected reader is unverified.</dd></div>
+      <div><dt>How it could expose the company</dt><dd>If outside data carried by an approved agent reaches the faulty reader, the controller can crash and interrupt requests. The advisory identifies availability impact only.</dd></div>
+      <div><dt>Mitigation and compensating control</dt><dd>Keep controller access limited to approved agents. Validate affected routes through Agent Gateway and verify equivalent protection on any direct route.</dd></div>
+      <div><dt>Vendor-recommended approach</dt><dd>Use a controller image with <code>jsonutils</code> v0.27.1 or later and verify the deployed digest.</dd></div>
+    </dl>
+    <p class="board-option"><strong>Board decision</strong> · Consider time-limited acceptance if the service owner confirms the downtime is tolerable. Confirm route coverage and recovery in the workplace.</p>
+    <footer><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">Vendor advisory</a><a href="KAGENT-0107-BOARD-REVIEW.html#controller-risk-matrix">Full risk assessment</a></footer>
+  </main>
+</article>
+</body>
+</html>
