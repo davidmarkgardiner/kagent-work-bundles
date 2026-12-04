@@ -13,26 +13,20 @@ header { background: var(--ink); color: white; border-bottom: 7px solid var(--re
 header p { margin: 0 0 .25rem; font-size: 1rem; }
 h1 { margin: 0; font-size: clamp(2rem, 4.7vw, 4.4rem); line-height: 1.04; letter-spacing: -.04em; }
 main { display: flex; flex: 1; flex-direction: column; padding: 1.15rem 2.5rem; }
-.facts, .detail { display: grid; margin: 0; }
-.facts { grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); padding-bottom: .85rem; }
-.detail { flex: 1; grid-template-columns: 1fr 1fr; column-gap: 2.3rem; }
-.facts div + div { border-left: 1px solid var(--line); padding-left: 1.15rem; }
-.detail div { border-top: 1px solid var(--line); padding: 1.15rem 0; }
-.detail div:nth-child(-n+2) { border-top: 0; }
-dt { color: var(--red); font-weight: 760; font-size: clamp(.9rem, 1.45vw, 1.25rem); }
-dd { margin: .25rem 0 0; font-size: clamp(.95rem, 1.55vw, 1.35rem); line-height: 1.35; }
-.facts dd { font-weight: 750; font-size: clamp(1.05rem, 2vw, 1.75rem); }
-.board-option { margin: auto 0 0; padding: .65rem .85rem; border-left: 4px solid var(--red); background: var(--soft); font-size: clamp(.9rem, 1.35vw, 1.16rem); }
+.risk { padding: .2rem 0 .85rem; }
+.detail { flex: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+.detail section { border-top: 1px solid var(--line); padding: .85rem 0 .7rem; }
+h2 { margin: 0 0 .35rem; color: var(--red); font-size: clamp(1rem, 1.65vw, 1.35rem); line-height: 1.2; }
+main p { margin: 0; font-size: clamp(.95rem, 1.46vw, 1.17rem); line-height: 1.38; }
+main p + p { margin-top: .45rem; }
 footer { margin-top: .55rem; display: flex; gap: .5rem 1rem; flex-wrap: wrap; font-size: .85rem; }
 a { color: var(--red); text-underline-offset: 3px; }
 @media (max-width: 740px) {
   .slide { width: 100%; aspect-ratio: auto; min-height: 100vh; }
   main, header { padding-left: 1.1rem; padding-right: 1.1rem; }
   .detail { grid-template-columns: 1fr; }
-  .detail div:nth-child(2) { border-top: 1px solid var(--line); }
-  .facts div + div { padding-left: .55rem; }
 }
-@page { size: 13.333in 7.5in landscape; margin: 0; }
+@page { size: 13.333in 7.5in; margin: 0; }
 @media print {
   body { display: block; background: white; }
   .slide { width: 100%; min-height: 0; max-width: none; aspect-ratio: 16 / 9; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -46,19 +40,30 @@ a { color: var(--red); text-underline-offset: 3px; }
     <h1 id="slide-title">Controller downtime risk</h1>
   </header>
   <main>
-    <dl class="facts">
-      <div><dt>Risk</dt><dd>High vendor severity</dd></div>
-      <div><dt>Impact</dt><dd>Service interruption</dd></div>
-      <div><dt>Likelihood</dt><dd>Low · provisional</dd></div>
-    </dl>
-    <dl class="detail">
-      <div><dt>Home-lab disposition</dt><dd>Affected code confirmed in the image. The path from outside data to the affected reader is unverified.</dd></div>
-      <div><dt>How it could expose the company</dt><dd>If outside data carried by an approved agent reaches the faulty reader, the controller can crash and interrupt requests. The advisory identifies availability impact only.</dd></div>
-      <div><dt>Mitigation and compensating control</dt><dd>Keep controller access limited to approved agents. Validate affected routes through Agent Gateway and verify equivalent protection on any direct route.</dd></div>
-      <div><dt>Vendor-recommended approach</dt><dd>Use a controller image with <code>jsonutils</code> v0.27.1 or later and verify the deployed digest.</dd></div>
-    </dl>
-    <p class="board-option"><strong>Board decision</strong> · Consider time-limited acceptance if the service owner confirms the downtime is tolerable. Confirm route coverage and recovery in the workplace.</p>
-    <footer><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">Vendor advisory</a><a href="KAGENT-0107-BOARD-REVIEW.html#controller-risk-matrix">Full risk assessment</a></footer>
+    <section class="risk" aria-labelledby="risk">
+      <h2 id="risk">The risk and how it could expose the company</h2>
+      <p>Think of boxes inside boxes. The boxes are layers in a structured data format called JSON. The faulty reader can run out of room and crash when it tries to open too many layers.</p>
+      <p>Someone would have to get an approved agent to pass that deeply layered data to kagent. The controller would then have to read it with this specific faulty reader. The home lab confirmed the code is present. The route from outside data to that reader is still unverified.</p>
+    </section>
+    <div class="detail">
+      <section aria-labelledby="controls">
+        <h2 id="controls">Mitigation and compensating controls</h2>
+        <p>Keep controller access limited to approved agents. Where traffic goes through Agent Gateway, validate the data and reject it if it has too many layers or fails the expected format. Direct agent-to-controller traffic needs its own protection. These controls limit exposure while the faulty code remains in the image.</p>
+      </section>
+      <section aria-labelledby="vendor">
+        <h2 id="vendor">Vendor-recommended approach</h2>
+        <p>Use a controller build with <code>jsonutils</code> v0.27.1 or later and verify the deployed image. The fixed library adds a limit to the number of layers it will process.</p>
+      </section>
+      <section aria-labelledby="impact">
+        <h2 id="impact">Impact</h2>
+        <p>The disclosed impact is downtime. The controller can stop and interrupt agent requests. The advisory describes a loss of service only.</p>
+      </section>
+      <section aria-labelledby="likelihood">
+        <h2 id="likelihood">Likelihood</h2>
+        <p><strong>Low, provisional.</strong> Direct access is restricted, and the crash requires an allowed route that carries deeply layered data into the faulty reader. We have yet to verify whether that route exists at work.</p>
+      </section>
+    </div>
+    <footer><a href="https://github.com/go-openapi/swag/security/advisories/GHSA-xh24-9qpg-8w28">Vendor advisory · High severity</a></footer>
   </main>
 </article>
 </body>

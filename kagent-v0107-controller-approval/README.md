@@ -1,6 +1,6 @@
 # kagent v0.10.7 controller approval
 
-For the board meeting, open the [one-slide controller risk review](board-review/KAGENT-0107-CONTROLLER-RISK-SLIDE.html) in a browser.
+For the board meeting, use the [one-page PDF](board-review/KAGENT-0107-CONTROLLER-RISK-SLIDE.pdf) or open the [HTML slide](board-review/KAGENT-0107-CONTROLLER-RISK-SLIDE.html) in a browser.
 
 Download this folder with its files together and open the [controller review HTML](board-review/KAGENT-0107-BOARD-REVIEW.html) in a browser. It covers the controller finding, the existing restriction to approved agents, and the proposed Agent Gateway data-validation control.
 
