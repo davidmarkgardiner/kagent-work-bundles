@@ -6,6 +6,14 @@ Deploy and test a scoped Agent Gateway request validation policy on the workplac
 
 Trace **API caller → Agent Gateway → agent → controller → affected JSON reader**. Document which HTTP route and backend each hop uses, including session traffic and any tool responses the agent can carry forward. Check the rendered agent's controller address and the effective network and mesh policies. The default kagent Go configuration includes an internal controller service address. Establish which controller operation uses the affected parser and which fields can reach it through read-only code or configuration review. If that link is unknown, record it as unknown.
 
+## Block an unused operation
+
+Use [controller-route-deny.yaml](controller-route-deny.yaml) if the affected operation can be disabled entirely. Replace the namespace and HTTPRoute name. Set `sectionName` to the name of the rule that matches only the operation being blocked. The policy denies every request selected by that rule. It applies to requests traversing Agent Gateway. If the installed API lacks named rule targeting, isolate the operation on a dedicated HTTPRoute and remove `sectionName` from the policy to target that whole route.
+
+Before applying, use server-side dry-run and check the effective route matches and rewrites. Confirm that other hostnames, gateway routes and direct connections cannot reach the blocked operation. On the approved canary, verify that a benign request with valid credentials returns HTTP 403 and never reaches the controller, and that normal agent and session traffic still works. Record the policy status, route match and redacted evidence. Remove this policy through the usual deployment process if it interrupts required traffic.
+
+If the operation is required, use the body-validation option below instead. Keep the finding open until the team has verified that the block covers all relevant paths or deployed a patched controller.
+
 ## 2. Deploy the guard on a canary
 
 Apply a route-scoped `AgentgatewayPolicy` with `traffic.extProc` to the controller-bound HTTP route, where that hop traverses Agent Gateway. If the gateway handles only the public API-to-agent hop, an ingress guard can narrow input there. Cover any agent-to-controller path separately. If outside data has no business reaching a controller operation, deny or omit that operation from exposed routes.
