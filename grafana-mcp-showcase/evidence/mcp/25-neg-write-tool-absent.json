@@ -1,0 +1,25 @@
+{
+  "id": "neg-write-tool-absent",
+  "purpose": "Guardrail: write tool is not registered (--disable-write)",
+  "request": {
+    "method": "tools/call",
+    "name": "update_dashboard",
+    "arguments": {
+      "dashboard": {
+        "title": "agent was here"
+      },
+      "overwrite": true
+    }
+  },
+  "elapsed_ms": 1,
+  "expected_error": true,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 26,
+    "error": {
+      "code": -32602,
+      "message": "tool 'update_dashboard' not found: tool not found"
+    }
+  }
+}

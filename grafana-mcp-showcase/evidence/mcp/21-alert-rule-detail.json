@@ -1,0 +1,27 @@
+{
+  "id": "alert-rule-detail",
+  "purpose": "One rule's query, threshold and labels",
+  "request": {
+    "method": "tools/call",
+    "name": "alerting_manage_rules",
+    "arguments": {
+      "operation": "get",
+      "rule_uid": "pod-crashlooping"
+    }
+  },
+  "elapsed_ms": 10,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 22,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"uid\":\"pod-crashlooping\",\"title\":\"PodCrashLooping\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"condition\":\"C\",\"no_data_state\":\"NoData\",\"exec_err_state\":\"Alerting\",\"for\":\"1m0s\",\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"labels\":{\"severity\":\"critical\",\"team\":\"payments\"},\"is_paused\":false,\"data\":[{\"datasourceUid\":\"prometheus\",\"model\":{\"expr\":\"sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\\\"checkout-demo\\\"}[10m]))\",\"instant\":true,\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\"},\"refId\":\"A\",\"relativeTimeRange\":{\"from\":600}},{\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[2],\"type\":\"gt\"}}],\"expression\":\"A\",\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"C\",\"type\":\"threshold\"},\"refId\":\"C\",\"relativeTimeRange\":{}}],\"keep_firing_for\":\"0s\",\"state\":\"firing\",\"health\":\"ok\",\"type\":\"alerting\",\"last_evaluation\":\"2026-12-15T11:47:00Z\",\"alerts\":[{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"cart-api\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"cart-api-76c78d6c5b-68xkh\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Alerting\",\"activeAt\":\"2026-12-15T11:47:00Z\",\"value\":\"1e+00\"},{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"payments-api\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Alerting\",\"activeAt\":\"2026-12-15T11:44:00Z\",\"value\":\"1e+00\"},{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"checkout-web\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-trfhj\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Normal\",\"activeAt\":\"2026-12-15T11:18:00Z\",\"value\":\"\"},{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"checkout-web\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-vphxq\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Normal\",\"activeAt\":\"2026-12-15T11:18:00Z\",\"value\":\"\"}]}"
+        }
+      ]
+    }
+  }
+}

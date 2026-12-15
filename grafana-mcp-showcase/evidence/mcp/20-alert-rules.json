@@ -1,0 +1,26 @@
+{
+  "id": "alert-rules",
+  "purpose": "Alert rules and their current state",
+  "request": {
+    "method": "tools/call",
+    "name": "alerting_manage_rules",
+    "arguments": {
+      "operation": "list"
+    }
+  },
+  "elapsed_ms": 6,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 21,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[{\"uid\":\"pod-crashlooping\",\"title\":\"PodCrashLooping\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"for\":\"1m0s\",\"last_evaluation\":\"2026-12-15T11:47:00Z\",\"labels\":{\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"}},{\"uid\":\"pod-oomkilled\",\"title\":\"ContainerOOMKilled\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"last_evaluation\":\"2026-12-15T11:47:00Z\",\"labels\":{\"severity\":\"warning\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"summary\":\"A container in checkout-demo was last terminated with OOMKilled\"}}]"
+        }
+      ]
+    }
+  }
+}

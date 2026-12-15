@@ -1,0 +1,75 @@
+# Grafana MCP server in the kagent namespace, plus the kagent RemoteMCPServer.
+# Read-only by two independent controls:
+#   1. --disable-write: the server does not register create/update tools at all
+#   2. the Grafana service-account token (Secret kagent-grafana-mcp-token) has the Viewer role
+# The Secret is created by scripts/lab-up.sh (or by hand at work); never commit the token.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kagent-grafana-mcp
+  namespace: kagent
+data:
+  # At work: the internal Grafana URL (Service DNS or private hostname). Placeholder in public docs.
+  GRAFANA_URL: http://grafana.grafana-mcp-lab.svc:3000
+  GRAFANA_ORG_ID: "1"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kagent-grafana-mcp
+  namespace: kagent
+  labels: {app: kagent-grafana-mcp}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: kagent-grafana-mcp}
+  template:
+    metadata:
+      labels: {app: kagent-grafana-mcp}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: grafana-mcp
+          image: mcp/grafana:latest   # at work: pin the mirrored digest
+          imagePullPolicy: IfNotPresent
+          command: ["/app/mcp-grafana"]
+          args:
+            - -t
+            - streamable-http
+            - --address
+            - 0.0.0.0:8000
+            # Newer mcp-grafana rejects any Host header that is not loopback unless allowed (403 Forbidden).
+            # kagent calls it by Service DNS, so list those names. List each name WITH and WITHOUT the
+            # port: a proxy in the path (agentgateway, the Substrate egress proxy, some ingress) can
+            # normalise Host and drop ":8000" - seen in the lab, where every agent call got 403.
+            - --allowed-hosts
+            - kagent-grafana-mcp.kagent:8000,kagent-grafana-mcp.kagent.svc:8000,kagent-grafana-mcp.kagent.svc.cluster.local:8000,kagent-grafana-mcp.kagent,kagent-grafana-mcp.kagent.svc,kagent-grafana-mcp.kagent.svc.cluster.local,localhost:8000,127.0.0.1:8000
+            - --disable-write
+            - --enabled-tools
+            - search,datasource,prometheus,loki,alerting,dashboard,navigation,annotations
+            - --max-loki-log-limit
+            - "50"
+            - --metrics
+          envFrom:
+            - configMapRef: {name: kagent-grafana-mcp}
+            - secretRef: {name: kagent-grafana-mcp-token}
+          ports: [{name: http, containerPort: 8000}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kagent-grafana-mcp
+  namespace: kagent
+spec:
+  selector: {app: kagent-grafana-mcp}
+  ports: [{name: http, port: 8000, targetPort: 8000}]

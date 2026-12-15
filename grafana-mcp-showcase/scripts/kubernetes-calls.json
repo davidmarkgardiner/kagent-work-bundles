@@ -1,0 +1,22 @@
+[
+  {
+    "id": "namespace-pods",
+    "tool": "pods_list_in_namespace",
+    "arguments": {"context": "{{KUBE_CONTEXT}}", "namespace": "{{NAMESPACE}}", "labelSelector": "{{WORKLOAD_LABEL_SELECTOR}}"}
+  },
+  {
+    "id": "pod-status",
+    "tool": "pods_get",
+    "arguments": {"context": "{{KUBE_CONTEXT}}", "namespace": "{{NAMESPACE}}", "name": "{{POD}}"}
+  },
+  {
+    "id": "pod-events",
+    "tool": "events_list",
+    "arguments": {"context": "{{KUBE_CONTEXT}}", "namespace": "{{NAMESPACE}}", "fieldSelector": "involvedObject.uid={{POD_UID}}"}
+  },
+  {
+    "id": "previous-container-log",
+    "tool": "pods_log",
+    "arguments": {"context": "{{KUBE_CONTEXT}}", "namespace": "{{NAMESPACE}}", "name": "{{POD}}", "container": "{{CONTAINER}}", "previous": true, "tail": 20}
+  }
+]

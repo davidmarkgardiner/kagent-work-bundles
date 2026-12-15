@@ -1,0 +1,26 @@
+{
+  "id": "dashboard-summary",
+  "purpose": "Compact dashboard summary (cheap on context)",
+  "request": {
+    "method": "tools/call",
+    "name": "get_dashboard_summary",
+    "arguments": {
+      "uid": "k8s-pod-crash-evidence"
+    }
+  },
+  "elapsed_ms": 8,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"uid\":\"k8s-pod-crash-evidence\",\"title\":\"Kubernetes Pod Crash Evidence\",\"description\":\"Focused evidence dashboard for pod crashes, CrashLoopBackOff, OOMKilled, failed probes, and post-remediation verification.\",\"tags\":[\"kubernetes\",\"pod\",\"crash\",\"evidence\",\"kagent\"],\"panelCount\":8,\"panels\":[{\"id\":1,\"title\":\"Restart increase\",\"type\":\"stat\",\"description\":\"Restart increase for the selected pod/container during the dashboard time window.\",\"queryCount\":1},{\"id\":2,\"title\":\"Current readiness\",\"type\":\"stat\",\"description\":\"Current readiness for the selected pod.\",\"queryCount\":1},{\"id\":3,\"title\":\"Last terminated reason\",\"type\":\"table\",\"description\":\"Last known termination reason for the selected container.\",\"queryCount\":1},{\"id\":4,\"title\":\"Current waiting reason\",\"type\":\"table\",\"description\":\"Current waiting reason, such as CrashLoopBackOff or ImagePullBackOff.\",\"queryCount\":1},{\"id\":5,\"title\":\"Readiness timeline\",\"type\":\"timeseries\",\"description\":\"Readiness over time for the selected pod.\",\"queryCount\":1},{\"id\":6,\"title\":\"Container resource pressure\",\"type\":\"timeseries\",\"description\":\"Memory working set and CPU usage for the selected container.\",\"queryCount\":2},{\"id\":7,\"title\":\"Crash-window application logs\",\"type\":\"logs\",\"description\":\"Application logs filtered to the selected pod and crash-related patterns.\",\"queryCount\":1},{\"id\":8,\"title\":\"Pod events and lifecycle logs\",\"type\":\"logs\",\"description\":\"Kubernetes event-style logs for the affected namespace and pod.\",\"queryCount\":1}],\"variables\":[{\"name\":\"datasource\",\"type\":\"datasource\",\"label\":\"Prometheus datasource\"},{\"name\":\"lokiDatasource\",\"type\":\"datasource\",\"label\":\"Loki datasource\"},{\"name\":\"cluster\",\"type\":\"query\",\"label\":\"Cluster\"},{\"name\":\"namespace\",\"type\":\"query\",\"label\":\"Namespace\"},{\"name\":\"pod\",\"type\":\"query\",\"label\":\"Pod\"},{\"name\":\"container\",\"type\":\"query\",\"label\":\"Container\"},{\"name\":\"log_filter\",\"type\":\"custom\",\"label\":\"Log filter\"}],\"timeRange\":{\"from\":\"now-1h\",\"to\":\"now\"},\"refresh\":\"30s\",\"meta\":{\"created\":\"0001-01-01T00:00:00.000Z\",\"expires\":\"0001-01-01T00:00:00.000Z\",\"folderUid\":\"ag7cdjcuinapsa\",\"updated\":\"0001-01-01T00:00:00.000Z\"}}"
+        }
+      ]
+    }
+  }
+}

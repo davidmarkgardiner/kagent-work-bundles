@@ -1,0 +1,20 @@
+{
+  "id": "neg-admin-tool-absent",
+  "purpose": "Guardrail: admin tools not enabled",
+  "request": {
+    "method": "tools/call",
+    "name": "list_users_by_org",
+    "arguments": {}
+  },
+  "elapsed_ms": 2,
+  "expected_error": true,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 27,
+    "error": {
+      "code": -32602,
+      "message": "tool 'list_users_by_org' not found: tool not found"
+    }
+  }
+}

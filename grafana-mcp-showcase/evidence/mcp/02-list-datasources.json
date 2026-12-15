@@ -1,0 +1,24 @@
+{
+  "id": "list-datasources",
+  "purpose": "Discover datasource names and UIDs",
+  "request": {
+    "method": "tools/call",
+    "name": "list_datasources",
+    "arguments": {}
+  },
+  "elapsed_ms": 6,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"datasources\":[{\"id\":2,\"uid\":\"loki\",\"name\":\"Loki\",\"type\":\"loki\",\"isDefault\":false},{\"id\":1,\"uid\":\"prometheus\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"isDefault\":true}],\"total\":2,\"hasMore\":false}"
+        }
+      ]
+    }
+  }
+}

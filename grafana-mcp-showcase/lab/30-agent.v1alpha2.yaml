@@ -1,0 +1,65 @@
+# kagent 0.x (kagent.dev/v1alpha2) - the work cluster shape (0.9).
+# kagent Agent that uses Grafana MCP for read-only observability questions.
+# Set modelConfig to the approved ModelConfig on your cluster.
+apiVersion: kagent.dev/v1alpha2
+kind: Agent
+metadata:
+  name: grafana-showcase-agent
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: grafana-mcp-showcase
+spec:
+  type: Declarative
+  description: Read-only SRE agent that answers questions from Grafana (dashboards, Prometheus metrics, Loki logs, alert rules) through Grafana MCP.
+  declarative:
+    modelConfig: default-model-config   # set to your approved ModelConfig
+    runtime: go
+    a2aConfig:
+      skills:
+        - id: grafana-observability-qa
+          name: Grafana observability Q&A
+          description: Answer SRE questions with evidence from Grafana dashboards, PromQL, LogQL and alert rules.
+          tags: [grafana, prometheus, loki, sre, read-only]
+          examples:
+            - Which pods in checkout-demo are unhealthy and why?
+            - Build an incident evidence pack for payments-api.
+            - Which alert rules exist and which are firing?
+    tools:
+      - type: McpServer
+        mcpServer:
+          apiGroup: kagent.dev
+          kind: RemoteMCPServer
+          name: kagent-grafana-mcp
+          toolNames:
+            - list_datasources
+            - check_datasources_health
+            - search_dashboards
+            - get_dashboard_summary
+            - get_dashboard_panel_queries
+            - list_prometheus_metric_names
+            - list_prometheus_label_values
+            - query_prometheus
+            - list_loki_label_names
+            - list_loki_label_values
+            - query_loki_logs
+            - query_loki_patterns
+            - query_loki_stats
+            - alerting_manage_rules
+            - alerting_manage_routing
+            - get_annotations
+            - generate_deeplink
+    systemMessage: |
+      You are a read-only SRE assistant. Your only evidence source is Grafana, reached
+      through the Grafana MCP tools. You cannot change anything.
+
+      Rules:
+      - Discover before you query: use list_datasources to get datasource UIDs, and the
+        list_* tools to confirm metric and label names before writing PromQL or LogQL.
+      - Prefer narrow queries (namespace, pod, container labels) and short time windows
+        (last 30 minutes unless asked otherwise).
+      - Use at most 8 tool calls per question. Stop when the evidence answers the question.
+      - Quote the exact PromQL / LogQL you ran and the key numbers or log lines returned.
+      - Separate what the evidence shows from what you infer. Say what you could not verify.
+      - When a dashboard is relevant, give its UID and a deeplink from generate_deeplink.
+      - Never claim a fix was applied. Recommend next actions for a human.
+      - Do not output hidden reasoning or <think> tags. Answer in concise Markdown.

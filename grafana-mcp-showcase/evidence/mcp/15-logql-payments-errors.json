@@ -1,0 +1,29 @@
+{
+  "id": "logql-payments-errors",
+  "purpose": "The error lines behind the crash loop",
+  "request": {
+    "method": "tools/call",
+    "name": "query_loki_logs",
+    "arguments": {
+      "datasourceUid": "loki",
+      "logql": "{namespace=\"checkout-demo\", app=\"payments-api\"} |~ \"error|fatal\"",
+      "limit": 8,
+      "startRfc3339": "now-30m"
+    }
+  },
+  "elapsed_ms": 11,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"data\":[{\"timestamp\":\"\\\"1797334967069775553\\\"\",\"line\":\"level=fatal msg=\\\"giving up: database unreachable, exiting\\\"\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"fatal\"}},{\"timestamp\":\"\\\"1797334967069760272\\\"\",\"line\":\"level=error msg=\\\"database connection failed\\\" err=\\\"dial tcp: lookup payments-db.checkout-demo.svc: no such host\\\" attempt=2\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"error\"}},{\"timestamp\":\"\\\"1797334965069695643\\\"\",\"line\":\"level=error msg=\\\"database connection failed\\\" err=\\\"dial tcp: lookup payments-db.checkout-demo.svc: no such host\\\" attempt=1\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"error\"}},{\"timestamp\":\"\\\"1797334640076809806\\\"\",\"line\":\"level=fatal msg=\\\"giving up: database unreachable, exiting\\\"\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"fatal\"}},{\"timestamp\":\"\\\"1797334640076777498\\\"\",\"line\":\"level=error msg=\\\"database connection failed\\\" err=\\\"dial tcp: lookup payments-db.checkout-demo.svc: no such host\\\" attempt=2\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"error\"}},{\"timestamp\":\"\\\"1797334638078787594\\\"\",\"line\":\"level=error msg=\\\"database connection failed\\\" err=\\\"dial tcp: lookup payments-db.checkout-demo.svc: no such host\\\" attempt=1\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"error\"}},{\"timestamp\":\"\\\"1797334314116517749\\\"\",\"line\":\"level=fatal msg=\\\"giving up: database unreachable, exiting\\\"\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"fatal\"}},{\"timestamp\":\"\\\"1797334314116500078\\\"\",\"line\":\"level=error msg=\\\"database connection failed\\\" err=\\\"dial tcp: lookup payments-db.checkout-demo.svc: no such host\\\" attempt=2\\n\",\"labels\":{\"app\":\"payments-api\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"checkout-demo/payments-api-587b9d5d4c-tkmkd:payments-api\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"service_name\":\"payments-api\"},\"structuredMetadata\":{\"detected_level\":\"error\"}}],\"metadata\":{\"linesReturned\":8,\"maxLinesAllowed\":8,\"resultsTruncated\":true,\"totalLinesScanned\":16,\"startTime\":\"now-30m\",\"endTime\":\"2026-12-15T11:47:27Z\"}}"
+        }
+      ]
+    }
+  }
+}

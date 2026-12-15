@@ -1,0 +1,27 @@
+{
+  "id": "loki-label-values-app",
+  "purpose": "Which apps ship logs",
+  "request": {
+    "method": "tools/call",
+    "name": "list_loki_label_values",
+    "arguments": {
+      "datasourceUid": "loki",
+      "labelName": "app"
+    }
+  },
+  "elapsed_ms": 10,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 15,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[\"alloy\",\"cart-api\",\"checkout-web\",\"grafana\",\"kagent-grafana-mcp\",\"kustomize-controller\",\"loki\",\"payments-api\",\"secure-byo-native-controller\",\"source-controller\"]"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "promql-memory-vs-limit",
+  "purpose": "Memory use as a fraction of the limit",
+  "request": {
+    "method": "tools/call",
+    "name": "query_prometheus",
+    "arguments": {
+      "datasourceUid": "prometheus",
+      "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"checkout-demo\", container!=\"\", container!=\"POD\"}) / on (pod) group_left max by (pod) (kube_pod_container_resource_limits{namespace=\"checkout-demo\", resource=\"memory\"})",
+      "queryType": "instant",
+      "endTime": "now"
+    }
+  },
+  "elapsed_ms": 10,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 13,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"data\":[{\"metric\":{\"pod\":\"checkout-web-784b858d84-trfhj\"},\"value\":[1797335247.736,\"0.0142822265625\"]},{\"metric\":{\"pod\":\"checkout-web-784b858d84-vphxq\"},\"value\":[1797335247.736,\"0.0111083984375\"]},{\"metric\":{\"pod\":\"cart-api-76c78d6c5b-68xkh\"},\"value\":[1797335247.736,\"0.014811197916666666\"]}]}"
+        }
+      ]
+    }
+  }
+}

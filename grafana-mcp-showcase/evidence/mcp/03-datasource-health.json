@@ -1,0 +1,24 @@
+{
+  "id": "datasource-health",
+  "purpose": "Is each datasource reachable from Grafana?",
+  "request": {
+    "method": "tools/call",
+    "name": "check_datasources_health",
+    "arguments": {}
+  },
+  "elapsed_ms": 12,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"results\":[{\"uid\":\"loki\",\"name\":\"Loki\",\"type\":\"loki\",\"status\":\"OK\",\"message\":\"Data source successfully connected.\"},{\"uid\":\"prometheus\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"status\":\"OK\",\"message\":\"Successfully queried the Prometheus API.\"}],\"total\":2,\"checked\":2,\"healthy\":2,\"unhealthy\":0,\"hasMore\":false}"
+        }
+      ]
+    }
+  }
+}

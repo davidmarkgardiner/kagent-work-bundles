@@ -1,0 +1,1180 @@
+{
+  "id": "tools-list",
+  "purpose": "What the server exposes with --disable-write (no create/update tools)",
+  "request": {
+    "method": "tools/list"
+  },
+  "elapsed_ms": 5,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+      "tools": [
+        {
+          "annotations": {
+            "title": "Manage alerting routing",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Manage Grafana alerting routing configuration, including notification policies, contact points and time intervals.\n\nNotification policies define how alerts are grouped, routed, and which contact points receive them.\nTime intervals define active/mute periods for alert notifications.\n\nWhen to use:\n- Understanding how alerts are routed to contact points/receivers\n- Debugging why an alert went to a specific receiver\n- Checking grouping, timing, or mute interval settings\n\nWhen NOT to use:\n- Checking alert rule configuration or state (use alerting_manage_rules)",
+          "inputSchema": {
+            "properties": {
+              "contact_point_title": {
+                "type": "string",
+                "description": "Title of the contact point to retrieve (required for get_contact_point operation)"
+              },
+              "datasource_uid": {
+                "type": "string",
+                "description": "Optional: UID of an Alertmanager-compatible datasource to query for receivers. If omitted, returns Grafana-managed contact points. Only used with get_contact_points."
+              },
+              "limit": {
+                "type": "integer",
+                "description": "The maximum number of results to return. Default is 100. Only used with get_contact_points."
+              },
+              "name": {
+                "type": "string",
+                "description": "Filter contact points by name (exact match). Only used with get_contact_points."
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "get_notification_policies",
+                  "get_contact_points",
+                  "get_contact_point",
+                  "get_time_intervals",
+                  "get_time_interval"
+                ],
+                "description": "The operation to perform: 'get_notification_policies' to retrieve the notification policy tree, 'get_contact_points' to list all contact points, 'get_contact_point' to get a specific contact point by name, 'get_time_intervals' to list all time intervals, 'get_time_interval' to get a specific time interval by name"
+              },
+              "time_interval_name": {
+                "type": "string",
+                "description": "Name of the time interval to retrieve (required for get_time_interval operation)"
+              }
+            },
+            "required": [
+              "operation"
+            ],
+            "type": "object"
+          },
+          "name": "alerting_manage_routing"
+        },
+        {
+          "annotations": {
+            "title": "Manage alert rules",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "List and inspect Grafana alert rules with filtering capabilities.\n\nWhen to use:\n- Understanding why an alert is or isn't firing\n- Auditing alert rule configuration (queries, conditions, labels, notification settings)\n- Finding alert rules by state, folder, group, or name\n- Comparing rule versions to see what changed\n\nWhen NOT to use:\n- Checking how alerts are routed to receivers (use alerting_manage_routing)\n- Modifying or creating alert rules (read-only tool)",
+          "inputSchema": {
+            "properties": {
+              "datasource_uid": {
+                "type": "string",
+                "description": "Optional: UID of a Prometheus or Loki datasource to query for datasource-managed alert rules. If omitted, returns Grafana-managed rules."
+              },
+              "folder_uid": {
+                "type": "string",
+                "description": "Filter by exact folder UID (for 'list' operation). Mutually exclusive with search_folder."
+              },
+              "label_selectors": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "Prometheus-style selectors to filter alert rules by labels. Each string is a selector e.g. '{severity=\"critical\", team=~\"backend.*\"}'. All selectors must match (AND)."
+              },
+              "limit_alerts": {
+                "type": "integer",
+                "description": "Limit alert instances per rule. For list: 0 omits alerts. For get: <=0 defaults to 200. Max 200."
+              },
+              "matchers": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "Label matchers to filter alert instances. Each string is a Prometheus-style matcher e.g. 'severity=\"critical\"', 'env!=\"dev\"', 'team=~\"backend.*\"'. Requires Grafana 12.4+."
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "get",
+                  "versions"
+                ],
+                "description": "The operation to perform: 'list' to search/filter rules, 'get' to retrieve full rule details (state + configuration) by UID, or 'versions' to get the version history of a rule"
+              },
+              "rule_group": {
+                "type": "string",
+                "description": "Filter by exact rule group name (for 'list' operation)"
+              },
+              "rule_limit": {
+                "type": "integer",
+                "description": "Maximum number of rules to return (default 200, max 200). Requires Grafana 12.4+ (for 'list' operation)",
+                "default": 200
+              },
+              "rule_type": {
+                "type": "string",
+                "enum": [
+                  "alerting",
+                  "recording"
+                ],
+                "description": "Filter by rule type (for 'list' operation)"
+              },
+              "rule_uid": {
+                "type": "string",
+                "description": "The UID of the alert rule (required for 'get' and 'versions' operations)"
+              },
+              "search_folder": {
+                "type": "string",
+                "description": "Search folders by path using partial matching (for 'list' operation). Requires Grafana 12.4+. Mutually exclusive with folder_uid."
+              },
+              "search_rule_name": {
+                "type": "string",
+                "description": "Search alert rule names/titles using partial matching. Requires Grafana 12.4+ (for 'list' operation)"
+              },
+              "states": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "Filter by alert state: firing, pending, normal, recovering, nodata, error (for 'list' operation)"
+              }
+            },
+            "required": [
+              "operation"
+            ],
+            "type": "object"
+          },
+          "name": "alerting_manage_rules"
+        },
+        {
+          "annotations": {
+            "title": "Analyze Loki label strategy",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Audits a Loki label strategy and optionally diagnoses query performance. Returns per-label verdicts, missing base labels, normalisation issues, and a recommended set. Pass datasourceUid for live cardinality or labels for static scoring; both may be combined.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "Datasource UID (live mode)."
+              },
+              "endRfc3339": {
+                "type": "string"
+              },
+              "expectedBaseLabels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "labels": {
+                "items": {
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "uniqueValues": {
+                      "type": "integer"
+                    },
+                    "sampleValues": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "unbounded": {
+                      "type": "boolean"
+                    },
+                    "usedInQueries": {
+                      "type": "string"
+                    },
+                    "valueKind": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ]
+                },
+                "type": "array",
+                "description": "Caller-supplied labels (static mode)."
+              },
+              "maxLabels": {
+                "type": "integer"
+              },
+              "perfMetrics": {
+                "properties": {
+                  "queueTimeSec": {
+                    "type": "number"
+                  },
+                  "chunkRefsFetchTimeSec": {
+                    "type": "number"
+                  },
+                  "storeChunksDownloadTimeSec": {
+                    "type": "number"
+                  },
+                  "executionTimeSec": {
+                    "type": "number"
+                  },
+                  "totalBytes": {
+                    "type": "integer"
+                  },
+                  "cacheChunkReqs": {
+                    "type": "integer"
+                  },
+                  "totalLines": {
+                    "type": "integer"
+                  },
+                  "postFilterLines": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object",
+                "description": "Runtime metrics; presence triggers perf diagnosis."
+              },
+              "selector": {
+                "type": "string",
+                "description": "Optional LogQL selector for stats / perf diagnosis."
+              },
+              "startRfc3339": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "analyze_loki_labels"
+        },
+        {
+          "annotations": {
+            "title": "Check datasources health",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Check datasource health. Filter by type or UIDs; omit both to check all.",
+          "inputSchema": {
+            "properties": {
+              "offset": {
+                "type": "integer",
+                "description": "Number to skip for pagination",
+                "default": 0
+              },
+              "type": {
+                "type": "string",
+                "description": "Plugin type filter; omit to check all"
+              },
+              "uids": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "UIDs to check"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "check_datasources_health"
+        },
+        {
+          "annotations": {
+            "title": "Generate navigation deeplink",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Generate deeplink URLs for Grafana resources. Supports dashboards (requires dashboardUid or provisioningPreview), panels (requires dashboardUid or provisioningPreview, plus panelId), and Explore queries (requires datasourceUid and optionally queries). For dashboard and panel links, provisioningPreview points at a dashboard staged on a provisioning repository branch (e.g. a git-sync PR preview). In read-only mode, shorten=true is accepted but ignored and the full deeplink is returned.",
+          "inputSchema": {
+            "properties": {
+              "dashboardUid": {
+                "type": "string",
+                "description": "Dashboard UID (for stored dashboards). Mutually exclusive with provisioningPreview for dashboard and panel types."
+              },
+              "datasourceUid": {
+                "type": "string",
+                "description": "Datasource UID (required for explore type)"
+              },
+              "panelId": {
+                "type": "integer",
+                "description": "Panel ID (required for panel type)"
+              },
+              "provisioningPreview": {
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "description": "Provisioning repository slug. List repositories via list_provisioning_repositories if unknown."
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "Path to the dashboard file within the repository, relative to its root."
+                  },
+                  "ref": {
+                    "type": "string",
+                    "description": "Branch or commit SHA. Defaults to the repository's main branch when omitted."
+                  },
+                  "pullRequestUrl": {
+                    "type": "string",
+                    "description": "Upstream pull request URL to surface in Grafana's preview banner."
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "repo",
+                  "path"
+                ],
+                "description": "Identifies a dashboard staged on a provisioning repository branch (e.g. a git-sync PR preview). Mutually exclusive with dashboardUid for dashboard and panel types."
+              },
+              "queries": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array",
+                "description": "List of query objects for explore links (e.g. [{\"refId\":\"A\",\"expr\":\"up\"}])"
+              },
+              "queryParams": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "description": "Additional URL query parameters (for dashboard/panel types)"
+              },
+              "resourceType": {
+                "type": "string",
+                "description": "Type of resource: dashboard, panel, or explore"
+              },
+              "shorten": {
+                "type": "boolean",
+                "description": "If true, try to shorten the generated URL to /goto/<uid>. If shortening fails, return the original deeplink."
+              },
+              "timeRange": {
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "Start time (e.g., 'now-1h')"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "End time (e.g., 'now')"
+                  }
+                },
+                "type": "object",
+                "description": "Time range for the link"
+              }
+            },
+            "required": [
+              "resourceType"
+            ],
+            "type": "object"
+          },
+          "name": "generate_deeplink"
+        },
+        {
+          "annotations": {
+            "title": "Get Annotation Tags",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Returns annotation tags with optional filtering by tag name. Only the provided filters are applied.",
+          "inputSchema": {
+            "properties": {
+              "limit": {
+                "type": "string",
+                "description": "Max results, default 100"
+              },
+              "tag": {
+                "type": "string",
+                "description": "Optional filter by tag name"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "get_annotation_tags"
+        },
+        {
+          "annotations": {
+            "title": "Get Annotations",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Fetch Grafana annotations using filters such as dashboard UID, time range and tags.",
+          "inputSchema": {
+            "properties": {
+              "alertUid": {
+                "type": "string",
+                "description": "Filter by alert UID"
+              },
+              "dashboardUid": {
+                "type": "string",
+                "description": "Filter by dashboard UID"
+              },
+              "from": {
+                "type": "integer",
+                "description": "Epoch ms start time"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Max results default 100"
+              },
+              "matchAny": {
+                "type": "boolean",
+                "description": "If true, match any tag (OR). If false, match all tags (AND). Default: false"
+              },
+              "panelId": {
+                "type": "integer",
+                "description": "Filter by panel ID"
+              },
+              "tags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "description": "Filter by tags. Multiple tags allowed; use matchAny to control AND/OR logic"
+              },
+              "to": {
+                "type": "integer",
+                "description": "Epoch ms end time"
+              },
+              "type": {
+                "type": "string",
+                "description": "annotation or alert"
+              },
+              "userId": {
+                "type": "integer",
+                "description": "Filter by creator user ID"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "get_annotations"
+        },
+        {
+          "annotations": {
+            "title": "Get dashboard details",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Retrieves the complete dashboard, including panels, variables, and settings, for a specific dashboard identified by its UID. The response includes 'apiVersion' and 'isV2': when 'isV2' is true the dashboard uses the v2 schema (panels live under 'elements' keyed by name, arranged by 'layout'; variables under 'variables'), otherwise it is classic v1 ('panels[]' with 'templating.list'). WARNING: Large dashboards can consume significant context window space. Consider using get_dashboard_summary for overview or get_dashboard_property for specific data instead.",
+          "inputSchema": {
+            "properties": {
+              "uid": {
+                "type": "string",
+                "description": "The UID of the dashboard"
+              }
+            },
+            "required": [
+              "uid"
+            ],
+            "type": "object"
+          },
+          "name": "get_dashboard_by_uid"
+        },
+        {
+          "annotations": {
+            "title": "Get dashboard panel queries",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Retrieve panel queries from a Grafana dashboard. Supports all datasource types (Prometheus, Loki, CloudWatch, SQL, etc.) and row-nested panels. Optionally filter to a specific panel by ID with `panelId`. Optionally provide `variables` for template variable substitution, which populates `processedQuery` and `requiredVariables` fields. Returns an array of objects with fields: title, query (raw expression), datasource (object with uid and type), and optionally processedQuery, refId, and requiredVariables.",
+          "inputSchema": {
+            "properties": {
+              "panelId": {
+                "type": "integer",
+                "description": "Optional panel ID to filter to a specific panel"
+              },
+              "uid": {
+                "type": "string",
+                "description": "The UID of the dashboard"
+              },
+              "variables": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object",
+                "description": "Optional variable substitutions (e.g., {\"job\": \"api-server\"})"
+              }
+            },
+            "required": [
+              "uid"
+            ],
+            "type": "object"
+          },
+          "name": "get_dashboard_panel_queries"
+        },
+        {
+          "annotations": {
+            "title": "Get dashboard property",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Get specific parts of a dashboard using JSONPath expressions to minimize context window usage. JSONPath targets the dashboard's native schema. Classic v1 paths: '$.title' (title)\\, '$.panels[*].title' (all panel titles)\\, '$.panels[0]' (first panel)\\, '$.templating.list' (variables)\\, '$.annotations.list' (saved dashboard annotation queries/definitions)\\, '$.tags' (tags)\\, '$.panels[*].targets[*].expr' (all queries). v2 dashboards (see isV2 from get_dashboard_by_uid) use different paths: '$.title'\\, '$.elements' (panels\\, keyed by name)\\, '$.variables' (variables)\\, '$.annotations'. Use this instead of get_dashboard_by_uid when you only need specific dashboard properties.",
+          "inputSchema": {
+            "properties": {
+              "jsonPath": {
+                "type": "string",
+                "description": "JSONPath expression to extract specific data (e.g., '$.panels[0].title' for first panel title, '$.panels[*].title' for all panel titles, '$.templating.list' for variables, '$.annotations.list' for saved dashboard annotation queries/definitions)"
+              },
+              "uid": {
+                "type": "string",
+                "description": "The UID of the dashboard"
+              }
+            },
+            "required": [
+              "uid",
+              "jsonPath"
+            ],
+            "type": "object"
+          },
+          "name": "get_dashboard_property"
+        },
+        {
+          "annotations": {
+            "title": "Get dashboard summary",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Get a compact summary of a dashboard including title\\, panel count\\, panel types\\, variables\\, and other metadata without the full JSON. Use this for dashboard overview and planning modifications without consuming large context windows.",
+          "inputSchema": {
+            "properties": {
+              "uid": {
+                "type": "string",
+                "description": "The UID of the dashboard"
+              }
+            },
+            "required": [
+              "uid"
+            ],
+            "type": "object"
+          },
+          "name": "get_dashboard_summary"
+        },
+        {
+          "annotations": {
+            "title": "Get datasource",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Retrieves detailed information about a specific datasource by UID or name. Returns the full datasource model, including name, type, URL, access settings, JSON data, and secure JSON field status. Provide either uid or name; uid takes priority if both are given.",
+          "inputSchema": {
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name of the datasource. Used if UID is not provided."
+              },
+              "uid": {
+                "type": "string",
+                "description": "The UID of the datasource. If provided, takes priority over name."
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "get_datasource"
+        },
+        {
+          "annotations": {
+            "title": "List datasources",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "List all configured datasources in Grafana. Use this to discover available datasources and their UIDs. Supports filtering by type and pagination.",
+          "inputSchema": {
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Maximum number of datasources to return (max 100)",
+                "default": 50
+              },
+              "offset": {
+                "type": "integer",
+                "description": "Number of datasources to skip for pagination",
+                "default": 0
+              },
+              "type": {
+                "type": "string",
+                "description": "The type of datasources to search for. For example, 'prometheus', 'loki', 'tempo', etc..."
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "list_datasources"
+        },
+        {
+          "annotations": {
+            "title": "List Loki label names",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Lists all available label/field names (keys) found in logs within a specified Loki or VictoriaLogs datasource and time range. Returns a list of unique label strings (e.g., `[\"app\", \"env\", \"pod\"]`). If the time range is not provided, it defaults to the last hour.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the query in RFC3339 format or relative time (e.g. 'now') (defaults to now)"
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the query in RFC3339 format or relative time (e.g. 'now-1h') (defaults to 1 hour ago)"
+              }
+            },
+            "required": [
+              "datasourceUid"
+            ],
+            "type": "object"
+          },
+          "name": "list_loki_label_names"
+        },
+        {
+          "annotations": {
+            "title": "List Loki label values",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Retrieves all unique values associated with a specific `labelName` within a Loki or VictoriaLogs datasource and time range. Returns a list of string values (e.g., for `labelName=\"env\"`, might return `[\"prod\", \"staging\", \"dev\"]`). Useful for discovering filter options. Defaults to the last hour if the time range is omitted.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the query in RFC3339 format or relative time (e.g. 'now') (defaults to now)"
+              },
+              "labelName": {
+                "type": "string",
+                "description": "The name of the label to retrieve values for (e.g. 'app', 'env', 'pod')"
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the query in RFC3339 format or relative time (e.g. 'now-1h') (defaults to 1 hour ago)"
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "labelName"
+            ],
+            "type": "object"
+          },
+          "name": "list_loki_label_values"
+        },
+        {
+          "annotations": {
+            "title": "List Prometheus label names",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "List label names in a PromQL-compatible datasource (Prometheus, Thanos, Mimir, Cloud Monitoring, etc.). Allows filtering by series selectors and time range.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the time range to filter the results by. Supports RFC3339 or relative time (e.g. 'now')"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Optionally, the maximum number of results to return",
+                "default": 100
+              },
+              "matches": {
+                "items": {
+                  "properties": {
+                    "filters": {
+                      "items": {
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "The name of the label to match against"
+                          },
+                          "value": {
+                            "type": "string",
+                            "description": "The value to match against"
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "One of the '=' or '!=' or '=~' or '!~'"
+                          }
+                        },
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "value",
+                          "type"
+                        ]
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array",
+                "description": "Optionally, a list of label matchers to filter the results by"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "GCP project name to query (Cloud Monitoring datasources only). Overrides or substitutes the defaultProject configured on the datasource."
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the time range to filter the results by. Supports RFC3339 or relative time (e.g. 'now-1h')"
+              }
+            },
+            "required": [
+              "datasourceUid"
+            ],
+            "type": "object"
+          },
+          "name": "list_prometheus_label_names"
+        },
+        {
+          "annotations": {
+            "title": "List Prometheus label values",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Use after list_prometheus_metric_names to find label values for filtering queries. Gets the values for a specific label name in a PromQL-compatible datasource (Prometheus, Thanos, Mimir, Cloud Monitoring, etc.). Allows filtering by series selectors and time range.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the query. Supports RFC3339 or relative time (e.g. 'now')"
+              },
+              "labelName": {
+                "type": "string",
+                "description": "The name of the label to query"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Optionally, the maximum number of results to return",
+                "default": 100
+              },
+              "matches": {
+                "items": {
+                  "properties": {
+                    "filters": {
+                      "items": {
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "The name of the label to match against"
+                          },
+                          "value": {
+                            "type": "string",
+                            "description": "The value to match against"
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "One of the '=' or '!=' or '=~' or '!~'"
+                          }
+                        },
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "value",
+                          "type"
+                        ]
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array",
+                "description": "Optionally, a list of selectors to filter the results by"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "GCP project name to query (Cloud Monitoring datasources only). Overrides or substitutes the defaultProject configured on the datasource."
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the query. Supports RFC3339 or relative time (e.g. 'now-1h')"
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "labelName"
+            ],
+            "type": "object"
+          },
+          "name": "list_prometheus_label_values"
+        },
+        {
+          "annotations": {
+            "title": "List Prometheus metric metadata",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "List Prometheus metric metadata. Returns metadata about metrics currently scraped from targets. Note: This endpoint is experimental.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "The maximum number of metrics to return",
+                "default": 10
+              },
+              "limitPerMetric": {
+                "type": "integer",
+                "description": "The maximum number of metrics to return per metric"
+              },
+              "metric": {
+                "type": "string",
+                "description": "The metric to query"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "GCP project name to query (Cloud Monitoring datasources only). Overrides or substitutes the defaultProject configured on the datasource."
+              }
+            },
+            "required": [
+              "datasourceUid"
+            ],
+            "type": "object"
+          },
+          "name": "list_prometheus_metric_metadata"
+        },
+        {
+          "annotations": {
+            "title": "List Prometheus metric names",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "DISCOVERY: Call this first to find available metrics before querying. Lists metric names in a PromQL-compatible datasource (Prometheus, Thanos, Mimir, Cloud Monitoring, etc.). Retrieves all metric names and filters them using the provided regex. Supports pagination and an optional time range to restrict results to metrics active within that window.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the time range to filter the results by. Supports RFC3339 or relative time (e.g. 'now')"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "The maximum number of results to return",
+                "default": 10
+              },
+              "page": {
+                "type": "integer",
+                "description": "The page number to return",
+                "default": 1
+              },
+              "projectName": {
+                "type": "string",
+                "description": "GCP project name to query (Cloud Monitoring datasources only). Overrides or substitutes the defaultProject configured on the datasource."
+              },
+              "regex": {
+                "type": "string",
+                "description": "The regex to match against the metric names"
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the time range to filter the results by. Supports RFC3339 or relative time (e.g. 'now-1h')"
+              }
+            },
+            "required": [
+              "datasourceUid"
+            ],
+            "type": "object"
+          },
+          "name": "list_prometheus_metric_names"
+        },
+        {
+          "annotations": {
+            "title": "Query Loki logs",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Executes a log query against a Loki or VictoriaLogs datasource and returns matching log entries (or metric samples on Loki). Defaults to the last hour, a limit of 10 entries, and 'backward' direction (newest first). The `logql` parameter takes LogQL on Loki and LogsQL on VictoriaLogs (e.g., Loki: `{app=\"foo\"} |= \"error\"`; VictoriaLogs: `{app=\"foo\"} \"error\"`). To count matching log lines precisely, use a `count_over_time()` metric query with queryType='instant'. Prefer using `query_loki_stats` first to cheaply check whether a stream contains data (avoiding expensive queries against empty streams) and `list_loki_label_names` / `list_loki_label_values` to verify labels exist before querying. Note: `query_loki_stats` returns approximate storage-level counts, not exact log line counts.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "direction": {
+                "type": "string",
+                "description": "Optionally, the direction of the query: 'forward' (oldest first) or 'backward' (newest first, default)"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the query in RFC3339 format or relative time (e.g. 'now')"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Optionally, the maximum number of log lines to return (default max: 100, configurable by MCP server).",
+                "default": 10
+              },
+              "logql": {
+                "type": "string",
+                "description": "The LogQL query to execute against Loki. This can be a simple label matcher or a complex query with filters, parsers, and expressions. Supports full LogQL syntax including label matchers, filter operators, pattern expressions, and pipeline operations."
+              },
+              "queryType": {
+                "type": "string",
+                "description": "Query type: 'range' (default) or 'instant'. Instant queries return a single value at one point in time. Range queries return values over a time window. Use 'instant' for metric queries when you want the current value."
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the query in RFC3339 format or relative time (e.g. 'now-1h')"
+              },
+              "stepSeconds": {
+                "type": "integer",
+                "description": "Resolution step in seconds for range metric queries. When running metric queries with queryType='range', this controls the time resolution of the returned data points."
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "logql"
+            ],
+            "type": "object"
+          },
+          "name": "query_loki_logs"
+        },
+        {
+          "annotations": {
+            "title": "Query Loki patterns",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Retrieves detected log patterns from a Loki datasource for a given stream selector and time range. Returns a list of patterns, each containing a pattern string and a total count of occurrences. Patterns help identify common log structures and anomalies. The `logql` parameter must be a stream selector (e.g., `{job=\"nginx\"}`) and does not support line filters or aggregations. Defaults to the last hour if the time range is omitted. **Not supported on VictoriaLogs** datasources - use a `| stats` pipeline instead.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the query in RFC3339 format or relative time (e.g. 'now') (defaults to now)"
+              },
+              "logql": {
+                "type": "string",
+                "description": "A LogQL stream selector to identify the logs to analyze for patterns (e.g. {job=\"foo\", namespace=\"bar\"})"
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the query in RFC3339 format or relative time (e.g. 'now-1h') (defaults to 1 hour ago)"
+              },
+              "step": {
+                "type": "string",
+                "description": "Optionally, the query resolution step (e.g. '5m')"
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "logql"
+            ],
+            "type": "object"
+          },
+          "name": "query_loki_patterns"
+        },
+        {
+          "annotations": {
+            "title": "Get Loki log statistics",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Retrieves index-level statistics about log streams matching a given selector within a Loki or VictoriaLogs datasource and time range. Returns an object containing the count of streams, chunks, entries, and total bytes (e.g., `{\"streams\": 5, \"chunks\": 50, \"entries\": 10000, \"bytes\": 512000}`). **Important**: the `entries` count reflects storage-level index entries (chunk metadata), NOT the number of individual log lines matching the selector. To count actual matching log lines, use `query_loki_logs` with a `count_over_time()` metric query instead. On VictoriaLogs only `entries` is populated; the other fields remain zero. The `logql` parameter **must** be a simple label selector (e.g., `{app=\"nginx\", env=\"prod\"}`) and does not support line filters, parsers, or aggregations. Defaults to the last hour if the time range is omitted.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endRfc3339": {
+                "type": "string",
+                "description": "Optionally, the end time of the query in RFC3339 format or relative time (e.g. 'now')"
+              },
+              "logql": {
+                "type": "string",
+                "description": "The LogQL matcher expression to execute. This parameter only accepts label matcher expressions and does not support full LogQL queries. Line filters, pattern operations, and metric aggregations are not supported by the stats API endpoint. Only simple label selectors can be used here."
+              },
+              "startRfc3339": {
+                "type": "string",
+                "description": "Optionally, the start time of the query in RFC3339 format or relative time (e.g. 'now-1h')"
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "logql"
+            ],
+            "type": "object"
+          },
+          "name": "query_loki_stats"
+        },
+        {
+          "annotations": {
+            "title": "Query Prometheus metrics",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "WORKFLOW: list_prometheus_metric_names -> list_prometheus_label_values -> query_prometheus. Query a PromQL-compatible datasource (Prometheus, Thanos, Mimir, Cloud Monitoring, etc.) using a PromQL expression. Supports instant queries (single point) and range queries (time range). Time: RFC3339 or relative expressions like 'now'\\, 'now-1h'.",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the datasource to query"
+              },
+              "endTime": {
+                "type": "string",
+                "description": "The end time. Supported formats are RFC3339 or relative to now (e.g. 'now', 'now-1.5h', 'now-2h45m'). Valid time units are 'ns', 'us' (or '\u00b5s'), 'ms', 's', 'm', 'h', 'd'."
+              },
+              "expr": {
+                "type": "string",
+                "description": "The PromQL expression to query"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "GCP project name to query (Cloud Monitoring datasources only). Overrides or substitutes the defaultProject configured on the datasource."
+              },
+              "queryType": {
+                "type": "string",
+                "description": "The type of query to use. Either 'range' or 'instant'"
+              },
+              "startTime": {
+                "type": "string",
+                "description": "The start time. Required if queryType is 'range', ignored if queryType is 'instant' Supported formats are RFC3339 or relative to now (e.g. 'now', 'now-1.5h', 'now-2h45m'). Valid time units are 'ns', 'us' (or '\u00b5s'), 'ms', 's', 'm', 'h', 'd'."
+              },
+              "stepSeconds": {
+                "type": "integer",
+                "description": "The time series step size in seconds. Required if queryType is 'range', ignored if queryType is 'instant'"
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "expr",
+              "endTime"
+            ],
+            "type": "object"
+          },
+          "name": "query_prometheus"
+        },
+        {
+          "annotations": {
+            "title": "Query Prometheus histogram percentile",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Query Prometheus histogram percentiles. DISCOVER FIRST: Use list_prometheus_metric_names with regex='.*_bucket$' to find histograms.\n\nGenerates histogram_quantile PromQL. Example: metric='http_duration', percentile=95, labels='job=\"api\"'\n\nTime formats: 'now-1h', '2026-02-02T19:00:00Z', '1738519200000' (Unix ms)",
+          "inputSchema": {
+            "properties": {
+              "datasourceUid": {
+                "type": "string",
+                "description": "The UID of the Prometheus datasource"
+              },
+              "endTime": {
+                "type": "string",
+                "description": "End time (default: now). Supports RFC3339, relative, or Unix ms."
+              },
+              "labels": {
+                "type": "string",
+                "description": "Label selector (e.g. job=\"api\", service=\"gateway\")"
+              },
+              "metric": {
+                "type": "string",
+                "description": "Base histogram metric name (without _bucket suffix)"
+              },
+              "percentile": {
+                "type": "number",
+                "description": "Percentile to calculate (e.g. 50, 90, 95, 99)"
+              },
+              "projectName": {
+                "type": "string",
+                "description": "GCP project name to query (Cloud Monitoring datasources only). Overrides or substitutes the defaultProject configured on the datasource."
+              },
+              "rateInterval": {
+                "type": "string",
+                "description": "Rate interval for the query (default: 5m)"
+              },
+              "startTime": {
+                "type": "string",
+                "description": "Start time (default: now-1h). Supports RFC3339, relative (now-1h), or Unix ms."
+              },
+              "stepSeconds": {
+                "type": "integer",
+                "description": "Step size in seconds for range query (default: 60)"
+              }
+            },
+            "required": [
+              "datasourceUid",
+              "metric",
+              "percentile"
+            ],
+            "type": "object"
+          },
+          "name": "query_prometheus_histogram"
+        },
+        {
+          "annotations": {
+            "title": "Search dashboards",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Search for Grafana dashboards by a query string. Returns a list of matching dashboards with details like title, UID, folder, tags, and URL.",
+          "inputSchema": {
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Maximum number of results to return (max 100)",
+                "default": 50
+              },
+              "page": {
+                "type": "integer",
+                "description": "Page number for pagination (1-indexed)",
+                "default": 1
+              },
+              "query": {
+                "type": "string",
+                "description": "The query to search for"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "search_dashboards"
+        },
+        {
+          "annotations": {
+            "title": "Search folders",
+            "readOnlyHint": true,
+            "idempotentHint": true
+          },
+          "description": "Search for Grafana folders by a query string. Returns matching folders with details like title, UID, and URL.",
+          "inputSchema": {
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "The query to search for"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "search_folders"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "metric-discovery",
+  "purpose": "Discover metric names before writing PromQL",
+  "request": {
+    "method": "tools/call",
+    "name": "list_prometheus_metric_names",
+    "arguments": {
+      "datasourceUid": "prometheus",
+      "regex": "kube_pod_container_status.*"
+    }
+  },
+  "elapsed_ms": 9,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[\"kube_pod_container_status_last_terminated_exitcode\",\"kube_pod_container_status_last_terminated_reason\",\"kube_pod_container_status_last_terminated_timestamp\",\"kube_pod_container_status_ready\",\"kube_pod_container_status_restarts_total\",\"kube_pod_container_status_running\",\"kube_pod_container_status_terminated\",\"kube_pod_container_status_terminated_reason\",\"kube_pod_container_status_waiting\",\"kube_pod_container_status_waiting_reason\"]"
+        }
+      ]
+    }
+  }
+}

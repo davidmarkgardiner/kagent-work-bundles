@@ -1,0 +1,55 @@
+# kagent 1.x (api.kagent.dev/v1alpha3) - the home-lab shape used for the live evidence run.
+# harnessRef and modelConfig are lab values; replace with your own Harness / ModelConfig.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: grafana-showcase-agent
+  namespace: kagent
+  labels:
+    app.kubernetes.io/part-of: grafana-mcp-showcase
+spec:
+  harnessRef:
+    name: aks-docs-v1
+  template:
+    inline:
+      description: Read-only SRE agent that answers questions from Grafana (dashboards, Prometheus metrics, Loki logs, alert rules) through Grafana MCP.
+      modelConfig:
+        name: glm-overseer   # lab: glm-4.5-flash (glm-4.6 route was out of quota, 429)
+      tools:
+        - mcp:
+            server:
+              kind: RemoteMCPServer
+              name: kagent-grafana-mcp
+            tools:
+              - list_datasources
+              - check_datasources_health
+              - search_dashboards
+              - get_dashboard_summary
+              - get_dashboard_panel_queries
+              - list_prometheus_metric_names
+              - list_prometheus_label_values
+              - query_prometheus
+              - list_loki_label_names
+              - list_loki_label_values
+              - query_loki_logs
+              - query_loki_patterns
+              - query_loki_stats
+              - alerting_manage_rules
+              - alerting_manage_routing
+              - get_annotations
+              - generate_deeplink
+      systemPrompt: |
+        You are a read-only SRE assistant. Your only evidence source is Grafana, reached
+        through the Grafana MCP tools. You cannot change anything.
+
+        Rules:
+        - Discover before you query: use list_datasources to get datasource UIDs, and the
+          list_* tools to confirm metric and label names before writing PromQL or LogQL.
+        - Prefer narrow queries (namespace, pod, container labels) and short time windows
+          (last 30 minutes unless asked otherwise).
+        - Use at most 8 tool calls per question. Stop when the evidence answers the question.
+        - Quote the exact PromQL / LogQL you ran and the key numbers or log lines returned.
+        - Separate what the evidence shows from what you infer. Say what you could not verify.
+        - When a dashboard is relevant, give its UID and a deeplink from generate_deeplink.
+        - Never claim a fix was applied. Recommend next actions for a human.
+        - Do not output hidden reasoning or <think> tags. Answer in concise Markdown.

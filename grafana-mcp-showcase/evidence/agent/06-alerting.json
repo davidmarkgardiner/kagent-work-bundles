@@ -1,0 +1,363 @@
+{
+ "jsonrpc": "2.0",
+ "id": "928dd057-1c00-460a-aa50-800bba440835",
+ "result": {
+  "task": {
+   "id": "01a27992-4db1-78a3-b125-93baf84fa67e",
+   "artifacts": [
+    {
+     "artifactId": "01a27992-69ef-7cbc-9fc3-6473d429685f",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:29.762653Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 180,
+       "promptTokenCount": 6829,
+       "totalTokenCount": 7009
+      }
+     },
+     "parts": [
+      {
+       "text": "\nI'll help you analyze the Grafana alert rules. Let me start by listing all alert rules and then check which ones are firing.\n"
+      },
+      {
+       "data": {
+        "args": {
+         "operation": "list",
+         "rule_limit": 200
+        },
+        "id": "call_3e82ccbe27bb45738cc67bda",
+        "name": "alerting_manage_rules"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-6ff4-79c4-a1db-46becbddea4f",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:29.779054Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_3e82ccbe27bb45738cc67bda",
+        "name": "alerting_manage_rules",
+        "response": {
+         "output": "[{\"uid\":\"pod-crashlooping\",\"title\":\"PodCrashLooping\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"for\":\"1m0s\",\"last_evaluation\":\"2026-12-15T11:59:00Z\",\"labels\":{\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"}},{\"uid\":\"pod-oomkilled\",\"title\":\"ContainerOOMKilled\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"last_evaluation\":\"2026-12-15T11:59:00Z\",\"labels\":{\"severity\":\"warning\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"summary\":\"A container in checkout-demo was last terminated with OOMKilled\"}}]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-791a-7074-8793-2b2b0e519423",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:33.470184Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 69,
+       "promptTokenCount": 7134,
+       "totalTokenCount": 7203
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "operation": "get",
+         "rule_uid": "pod-crashlooping"
+        },
+        "id": "call_45f8339c0dd54b7684a6aa3c",
+        "name": "alerting_manage_rules"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-7e70-7c69-8caf-e0cea7a2bed4",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:33.487076Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_45f8339c0dd54b7684a6aa3c",
+        "name": "alerting_manage_rules",
+        "response": {
+         "output": "{\"uid\":\"pod-crashlooping\",\"title\":\"PodCrashLooping\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"condition\":\"C\",\"no_data_state\":\"NoData\",\"exec_err_state\":\"Alerting\",\"for\":\"1m0s\",\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"labels\":{\"severity\":\"critical\",\"team\":\"payments\"},\"is_paused\":false,\"data\":[{\"datasourceUid\":\"prometheus\",\"model\":{\"expr\":\"sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\\\"checkout-demo\\\"}[10m]))\",\"instant\":true,\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\"},\"refId\":\"A\",\"relativeTimeRange\":{\"from\":600}},{\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[2],\"type\":\"gt\"}}],\"expression\":\"A\",\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"C\",\"type\":\"threshold\"},\"refId\":\"C\",\"relativeTimeRange\":{}}],\"keep_firing_for\":\"0s\",\"state\":\"firing\",\"health\":\"ok\",\"type\":\"alerting\",\"last_evaluation\":\"2026-12-15T11:59:00Z\",\"alerts\":[{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"cart-api\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"cart-api-76c78d6c5b-68xkh\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Alerting\",\"activeAt\":\"2026-12-15T11:58:00Z\",\"value\":\"1e+00\"},{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"payments-api\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Pending\",\"activeAt\":\"2026-12-15T11:59:00Z\",\"value\":\"1e+00\"},{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"checkout-web\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-trfhj\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Normal\",\"activeAt\":\"2026-12-15T11:18:00Z\",\"value\":\"\"},{\"labels\":{\"alertname\":\"PodCrashLooping\",\"container\":\"checkout-web\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-vphxq\",\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"},\"state\":\"Normal\",\"activeAt\":\"2026-12-15T11:18:00Z\",\"value\":\"\"}]}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-82b4-7710-9d87-eaeb127090c5",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:35.720372Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 33,
+       "promptTokenCount": 8047,
+       "totalTokenCount": 8080
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "operation": "get",
+         "rule_uid": "pod-oomkilled"
+        },
+        "id": "call_f1f0e61483f34b5daa5ba56c",
+        "name": "alerting_manage_rules"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-873c-710e-93b9-6177dfcb8100",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:35.738489Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_f1f0e61483f34b5daa5ba56c",
+        "name": "alerting_manage_rules",
+        "response": {
+         "output": "{\"uid\":\"pod-oomkilled\",\"title\":\"ContainerOOMKilled\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"condition\":\"C\",\"no_data_state\":\"NoData\",\"exec_err_state\":\"Alerting\",\"for\":\"0s\",\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"summary\":\"A container in checkout-demo was last terminated with OOMKilled\"},\"labels\":{\"severity\":\"warning\",\"team\":\"payments\"},\"is_paused\":false,\"data\":[{\"datasourceUid\":\"prometheus\",\"model\":{\"expr\":\"max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{namespace=\\\"checkout-demo\\\", reason=\\\"OOMKilled\\\"})\",\"instant\":true,\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\"},\"refId\":\"A\",\"relativeTimeRange\":{\"from\":600}},{\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[0],\"type\":\"gt\"}}],\"expression\":\"A\",\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"C\",\"type\":\"threshold\"},\"refId\":\"C\",\"relativeTimeRange\":{}}],\"keep_firing_for\":\"0s\",\"state\":\"firing\",\"health\":\"ok\",\"type\":\"alerting\",\"last_evaluation\":\"2026-12-15T11:59:00Z\",\"alerts\":[{\"labels\":{\"alertname\":\"ContainerOOMKilled\",\"container\":\"cart-api\",\"grafana_folder\":\"SRE Evidence\",\"namespace\":\"checkout-demo\",\"pod\":\"cart-api-76c78d6c5b-68xkh\",\"severity\":\"warning\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"summary\":\"A container in checkout-demo was last terminated with OOMKilled\"},\"state\":\"Alerting\",\"activeAt\":\"2026-12-15T11:18:00Z\",\"value\":\"1e+00\"}]}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-92ff-73e4-a8e5-3f05a37814ae",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:40.679059Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 39,
+       "promptTokenCount": 8527,
+       "totalTokenCount": 8566
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "operation": "list",
+         "rule_limit": 200,
+         "states": [
+          "normal"
+         ]
+        },
+        "id": "call_5b5d6ba42a234be5b51b7b9f",
+        "name": "alerting_manage_rules"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-9a95-7566-bfae-393809aa49c3",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:40.691725Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_5b5d6ba42a234be5b51b7b9f",
+        "name": "alerting_manage_rules",
+        "response": {
+         "output": "null"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27992-fc21-77e9-b642-939b509b4061",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:00:07.48439Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 57,
+       "promptTokenCount": 8576,
+       "totalTokenCount": 8633
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "operation": "list",
+         "rule_limit": 200,
+         "states": [
+          "firing",
+          "pending",
+          "normal",
+          "recovering",
+          "nodata",
+          "error"
+         ]
+        },
+        "id": "call_b4d17726026544d1acd5f6af",
+        "name": "alerting_manage_rules"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27993-0351-76ed-9460-39a8476e5612",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:00:07.503818Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_b4d17726026544d1acd5f6af",
+        "name": "alerting_manage_rules",
+        "response": {
+         "output": "[{\"uid\":\"pod-crashlooping\",\"title\":\"PodCrashLooping\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"for\":\"1m0s\",\"last_evaluation\":\"2026-12-15T12:00:00Z\",\"labels\":{\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"}},{\"uid\":\"pod-oomkilled\",\"title\":\"ContainerOOMKilled\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"last_evaluation\":\"2026-12-15T12:00:00Z\",\"labels\":{\"severity\":\"warning\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"summary\":\"A container in checkout-demo was last terminated with OOMKilled\"}}]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27993-16b6-7b36-bdb4-332223a72780",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:00:12.907115Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 20,
+       "promptTokenCount": 8882,
+       "totalTokenCount": 8902
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "type": "prometheus"
+        },
+        "id": "call_6dfac6d670f349fd9259662e",
+        "name": "list_datasources"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27993-187e-70b9-bf30-8ce7367b3cd3",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:00:12.924235Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_6dfac6d670f349fd9259662e",
+        "name": "list_datasources",
+        "response": {
+         "output": "{\"datasources\":[{\"id\":1,\"uid\":\"prometheus\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"isDefault\":true}],\"total\":1,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27993-2222-72ab-bd55-9a0001c8422c",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:00:29.273135Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 533,
+       "promptTokenCount": 8951,
+       "totalTokenCount": 9484
+      }
+     },
+     "parts": [
+      {
+       "text": "\n## Grafana Alert Rules Summary\n\n### Current Alert Rules (2 total)\n\n#### 1. PodCrashLooping (Critical)\n- **UID**: `pod-crashlooping`\n- **State**: Firing\n- **Folder**: checkout-demo-crashes\n- **For**: 1 minute\n- **Query**: \n  ```promql\n  sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\"checkout-demo\"}[10m]))\n  ```\n- **Threshold**: > 2 restarts in 10 minutes\n- **Affected Pods**:\n  - `cart-api-76c78d6c5b-68xkh` (cart-api container) - **Alerting** since 11:58:00Z\n  - `payments-api-587b9d5d4c-tkmkd` (payments-api container) - **Pending** since 11:59:00Z\n  - `checkout-web-784b858d84-trfhj` (checkout-web container) - Normal\n  - `checkout-web-784b858d84-vphxq` (checkout-web container) - Normal\n\n#### 2. ContainerOOMKilled (Warning)\n- **UID**: `pod-oomkilled`\n- **State**: Firing\n- **Folder**: checkout-demo-crashes\n- **For**: 0 seconds\n- **Query**: \n  ```promql\n  max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{namespace=\"checkout-demo\", reason=\"OOMKilled\"})\n  ```\n- **Threshold**: > 0 (any OOM kills)\n- **Affected Pods**:\n  - `cart-api-76c78d6c5b-68xkh` (cart-api container) - **Alerting** since 11:18:00Z\n\n### Notification Routing\nBoth rules are labeled with:\n- `severity`: critical/warning\n- `team`: payments\n\nThe notification routing configuration is not visible through the alert rules API, but based on the labels, notifications are likely routed to the payments team's notification channels.\n\n### Dashboard Links\n- Crash evidence dashboard: `k8s-pod-crash-evidence`\n- Runbook: https://example.invalid/runbooks/pod-crashlooping\n\n**Note**: The `cart-api-76c78d6c5b-68xkh` pod is affected by both alerts, indicating it's experiencing both restart loops and OOM kills."
+      }
+     ]
+    }
+   ],
+   "contextId": "01a27992-4ce1-7281-af79-ae7c8d424b70",
+   "history": [
+    {
+     "messageId": "42a2f833-1746-4191-9869-eaba7bd17b12",
+     "contextId": "01a27992-4ce1-7281-af79-ae7c8d424b70",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:59:20.824592492Z"
+     },
+     "parts": [
+      {
+       "text": "Which Grafana alert rules exist, which are firing right now and for which pods, what query and threshold each uses, and where notifications are routed?"
+      }
+     ],
+     "role": "ROLE_USER",
+     "taskId": "01a27992-4db1-78a3-b125-93baf84fa67e"
+    }
+   ],
+   "metadata": {
+    "https://google.github.io/adk-docs/a2a/a2a-extension/": true,
+    "https://kagent.dev/extensions/usage/v1": {
+     "cachedInputTokens": 0,
+     "inputTokens": 56946,
+     "outputTokens": 931,
+     "reasoningTokens": 0,
+     "totalTokens": 57877
+    },
+    "kagent.dev/a2a/task-created-at": "2026-12-15T11:59:21.022387Z"
+   },
+   "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "timestamp": "2026-12-15T12:00:29.274855689Z"
+   }
+  }
+ }
+}

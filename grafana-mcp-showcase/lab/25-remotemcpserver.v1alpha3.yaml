@@ -1,0 +1,13 @@
+# kagent 1.x (api.kagent.dev/v1alpha3) - the home-lab shape used for the live evidence run
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: kagent-grafana-mcp
+  namespace: kagent
+spec:
+  description: Grafana MCP server (read-only; Viewer token; write tools disabled)
+  protocol: STREAMABLE_HTTP
+  url: http://kagent-grafana-mcp.kagent.svc.cluster.local:8000/mcp
+  timeout: 60s
+  sseReadTimeout: 5m0s
+  terminateOnClose: true

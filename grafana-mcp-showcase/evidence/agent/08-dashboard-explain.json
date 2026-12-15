@@ -1,0 +1,206 @@
+{
+ "jsonrpc": "2.0",
+ "id": "8a774148-6334-41d4-a88e-216c18274fb3",
+ "result": {
+  "task": {
+   "id": "01a2799c-80fc-74bf-89e1-cbd4980d3a4c",
+   "artifacts": [
+    {
+     "artifactId": "01a2799c-a89c-7b58-b94e-cb87b3c2b80c",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:40.910503Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 98,
+       "promptTokenCount": 6835,
+       "totalTokenCount": 6933
+      }
+     },
+     "parts": [
+      {
+       "text": "\nI'll help you analyze the 'Kubernetes Pod Crash Evidence' dashboard. Let me first find this dashboard and then examine its panels.\n"
+      },
+      {
+       "data": {
+        "args": {
+         "query": "Kubernetes Pod Crash Evidence"
+        },
+        "id": "call_fbf43cc594b0449a83db4991",
+        "name": "search_dashboards"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-ad9d-7251-93af-2aa1ddcd1803",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:40.923357Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_fbf43cc594b0449a83db4991",
+        "name": "search_dashboards",
+        "response": {
+         "output": "{\"dashboards\":[{\"uid\":\"k8s-pod-crash-evidence\",\"title\":\"Kubernetes Pod Crash Evidence\",\"url\":\"/d/k8s-pod-crash-evidence/kubernetes-pod-crash-evidence\",\"type\":\"dash-db\",\"folderUid\":\"ag7cdjcuinapsa\",\"folderTitle\":\"SRE Evidence\",\"tags\":[\"crash\",\"evidence\",\"kagent\",\"kubernetes\",\"pod\"]}],\"total\":1,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-b548-76ee-9141-d813a79d9001",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:44.536711Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 71,
+       "promptTokenCount": 6994,
+       "totalTokenCount": 7065
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "uid": "k8s-pod-crash-evidence"
+        },
+        "id": "call_b0ea0e9462864e5ba83d4c7c",
+        "name": "get_dashboard_summary"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-bbc7-7c98-bcd4-3d4e6dc7b728",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:44.549797Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_b0ea0e9462864e5ba83d4c7c",
+        "name": "get_dashboard_summary",
+        "response": {
+         "output": "{\"uid\":\"k8s-pod-crash-evidence\",\"title\":\"Kubernetes Pod Crash Evidence\",\"description\":\"Focused evidence dashboard for pod crashes, CrashLoopBackOff, OOMKilled, failed probes, and post-remediation verification.\",\"tags\":[\"kubernetes\",\"pod\",\"crash\",\"evidence\",\"kagent\"],\"panelCount\":8,\"panels\":[{\"id\":1,\"title\":\"Restart increase\",\"type\":\"stat\",\"description\":\"Restart increase for the selected pod/container during the dashboard time window.\",\"queryCount\":1},{\"id\":2,\"title\":\"Current readiness\",\"type\":\"stat\",\"description\":\"Current readiness for the selected pod.\",\"queryCount\":1},{\"id\":3,\"title\":\"Last terminated reason\",\"type\":\"table\",\"description\":\"Last known termination reason for the selected container.\",\"queryCount\":1},{\"id\":4,\"title\":\"Current waiting reason\",\"type\":\"table\",\"description\":\"Current waiting reason, such as CrashLoopBackOff or ImagePullBackOff.\",\"queryCount\":1},{\"id\":5,\"title\":\"Readiness timeline\",\"type\":\"timeseries\",\"description\":\"Readiness over time for the selected pod.\",\"queryCount\":1},{\"id\":6,\"title\":\"Container resource pressure\",\"type\":\"timeseries\",\"description\":\"Memory working set and CPU usage for the selected container.\",\"queryCount\":2},{\"id\":7,\"title\":\"Crash-window application logs\",\"type\":\"logs\",\"description\":\"Application logs filtered to the selected pod and crash-related patterns.\",\"queryCount\":1},{\"id\":8,\"title\":\"Pod events and lifecycle logs\",\"type\":\"logs\",\"description\":\"Kubernetes event-style logs for the affected namespace and pod.\",\"queryCount\":1}],\"variables\":[{\"name\":\"datasource\",\"type\":\"datasource\",\"label\":\"Prometheus datasource\"},{\"name\":\"lokiDatasource\",\"type\":\"datasource\",\"label\":\"Loki datasource\"},{\"name\":\"cluster\",\"type\":\"query\",\"label\":\"Cluster\"},{\"name\":\"namespace\",\"type\":\"query\",\"label\":\"Namespace\"},{\"name\":\"pod\",\"type\":\"query\",\"label\":\"Pod\"},{\"name\":\"container\",\"type\":\"query\",\"label\":\"Container\"},{\"name\":\"log_filter\",\"type\":\"custom\",\"label\":\"Log filter\"}],\"timeRange\":{\"from\":\"now-1h\",\"to\":\"now\"},\"refresh\":\"30s\",\"meta\":{\"created\":\"0001-01-01T00:00:00.000Z\",\"expires\":\"0001-01-01T00:00:00.000Z\",\"folderUid\":\"ag7cdjcuinapsa\",\"updated\":\"0001-01-01T00:00:00.000Z\"}}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-bfcf-729e-bf30-3b8abc8e7ece",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:46.996089Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 54,
+       "promptTokenCount": 7601,
+       "totalTokenCount": 7655
+      }
+     },
+     "parts": [
+      {
+       "text": "\nNow let me get the detailed panel queries for this dashboard:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "uid": "k8s-pod-crash-evidence",
+         "variables": {
+          "namespace": "checkout-demo"
+         }
+        },
+        "id": "call_0f4eebda99354550a9224a8f",
+        "name": "get_dashboard_panel_queries"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-c561-7277-84fa-e4d6e9fdbbff",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:47.00719Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_0f4eebda99354550a9224a8f",
+        "name": "get_dashboard_panel_queries",
+        "response": {
+         "output": "[{\"title\":\"Restart increase\",\"query\":\"sum(increase(kube_pod_container_status_restarts_total{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",container=~\\\"$container\\\"}[$__range])) OR vector(0)\",\"processedQuery\":\"sum(increase(kube_pod_container_status_restarts_total{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",container=~\\\".*\\\"}[$__range])) OR vector(0)\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"},{\"name\":\"container\",\"currentValue\":\".*\"},{\"name\":\"__range\",\"currentValue\":\"\"}]},{\"title\":\"Current readiness\",\"query\":\"max(kube_pod_status_ready{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",condition=\\\"true\\\"}) OR vector(0)\",\"processedQuery\":\"max(kube_pod_status_ready{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",condition=\\\"true\\\"}) OR vector(0)\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"}]},{\"title\":\"Last terminated reason\",\"query\":\"kube_pod_container_status_last_terminated_reason{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",container=~\\\"$container\\\"} \\u003e 0\",\"processedQuery\":\"kube_pod_container_status_last_terminated_reason{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",container=~\\\".*\\\"} \\u003e 0\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"},{\"name\":\"container\",\"currentValue\":\".*\"}]},{\"title\":\"Current waiting reason\",\"query\":\"kube_pod_container_status_waiting_reason{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",container=~\\\"$container\\\"} \\u003e 0\",\"processedQuery\":\"kube_pod_container_status_waiting_reason{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",container=~\\\".*\\\"} \\u003e 0\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"},{\"name\":\"container\",\"currentValue\":\".*\"}]},{\"title\":\"Readiness timeline\",\"query\":\"max by (pod) (kube_pod_status_ready{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",condition=\\\"true\\\"})\",\"processedQuery\":\"max by (pod) (kube_pod_status_ready{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",condition=\\\"true\\\"})\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"}]},{\"title\":\"Container resource pressure\",\"query\":\"sum by (pod, container) (container_memory_working_set_bytes{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",container=~\\\"$container\\\",container!=\\\"POD\\\"})\",\"processedQuery\":\"sum by (pod, container) (container_memory_working_set_bytes{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",container=~\\\".*\\\",container!=\\\"POD\\\"})\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"},{\"name\":\"container\",\"currentValue\":\".*\"}]},{\"title\":\"Container resource pressure\",\"query\":\"sum by (pod, container) (rate(container_cpu_usage_seconds_total{cluster=~\\\"$cluster\\\",namespace=\\\"$namespace\\\",pod=~\\\"$pod\\\",container=~\\\"$container\\\",container!=\\\"POD\\\"}[5m]))\",\"processedQuery\":\"sum by (pod, container) (rate(container_cpu_usage_seconds_total{cluster=~\\\".*\\\",namespace=\\\"checkout-demo\\\",pod=~\\\"$pod\\\",container=~\\\".*\\\",container!=\\\"POD\\\"}[5m]))\",\"datasource\":{\"uid\":\"${datasource}\",\"type\":\"prometheus\"},\"refId\":\"B\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"},{\"name\":\"container\",\"currentValue\":\".*\"}]},{\"title\":\"Crash-window application logs\",\"query\":\"{cluster=~\\\"$cluster\\\", namespace=\\\"$namespace\\\", pod=~\\\"$pod\\\", container=~\\\"$container\\\"} |~ \\\"$log_filter\\\"\",\"processedQuery\":\"{cluster=~\\\".*\\\", namespace=\\\"checkout-demo\\\", pod=~\\\"$pod\\\", container=~\\\".*\\\"} |~ \\\"panic|fatal|error|exception|oom|killed|back-off|timeout|denied\\\"\",\"datasource\":{\"uid\":\"${lokiDatasource}\",\"type\":\"loki\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"},{\"name\":\"container\",\"currentValue\":\".*\"},{\"name\":\"log_filter\",\"currentValue\":\"panic|fatal|error|exception|oom|killed|back-off|timeout|denied\",\"defaultValue\":\"panic|fatal|error|exception|oom|killed|back-off|timeout|denied\"}]},{\"title\":\"Pod events and lifecycle logs\",\"query\":\"{cluster=~\\\"$cluster\\\", namespace=\\\"$namespace\\\"} |~ \\\"$pod|BackOff|Killing|Unhealthy|Failed|Started|Pulled|Created|OOMKilled\\\"\",\"processedQuery\":\"{cluster=~\\\".*\\\", namespace=\\\"checkout-demo\\\"} |~ \\\"$pod|BackOff|Killing|Unhealthy|Failed|Started|Pulled|Created|OOMKilled\\\"\",\"datasource\":{\"uid\":\"${lokiDatasource}\",\"type\":\"loki\"},\"refId\":\"A\",\"requiredVariables\":[{\"name\":\"cluster\",\"currentValue\":\".*\"},{\"name\":\"namespace\",\"currentValue\":\"checkout-demo\"},{\"name\":\"pod\",\"currentValue\":\"\"}]}]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-c8c7-7bdd-88a1-a3670b76492c",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:11:13.165232Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 694,
+       "promptTokenCount": 9368,
+       "totalTokenCount": 10062
+      }
+     },
+     "parts": [
+      {
+       "text": "\nBased on the dashboard analysis, here's what the 'Kubernetes Pod Crash Evidence' dashboard shows panel by panel with the exact queries for namespace `checkout-demo`:\n\n## Panel 1: Restart increase\n**Type**: Stat panel\n**Description**: Restart increase for the selected pod/container during the dashboard time window\n**Query**: `sum(increase(kube_pod_container_status_restarts_total{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",container=~\".*\"}[$__range])) OR vector(0)`\n\n## Panel 2: Current readiness\n**Type**: Stat panel  \n**Description**: Current readiness for the selected pod\n**Query**: `max(kube_pod_status_ready{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",condition=\"true\"}) OR vector(0)`\n\n## Panel 3: Last terminated reason\n**Type**: Table panel\n**Description**: Last known termination reason for the selected container\n**Query**: `kube_pod_container_status_last_terminated_reason{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",container=~\".*\"} > 0`\n\n## Panel 4: Current waiting reason\n**Type**: Table panel\n**Description**: Current waiting reason, such as CrashLoopBackOff or ImagePullBackOff\n**Query**: `kube_pod_container_status_waiting_reason{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",container=~\".*\"} > 0`\n\n## Panel 5: Readiness timeline\n**Type**: Timeseries panel\n**Description**: Readiness over time for the selected pod\n**Query**: `max by (pod) (kube_pod_status_ready{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",condition=\"true\"})`\n\n## Panel 6: Container resource pressure\n**Type**: Timeseries panel (2 queries)\n**Description**: Memory working set and CPU usage for the selected container\n**Memory Query**: `sum by (pod, container) (container_memory_working_set_bytes{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",container=~\".*\",container!=\"POD\"})`\n**CPU Query**: `sum by (pod, container) (rate(container_cpu_usage_seconds_total{cluster=~\".*\",namespace=\"checkout-demo\",pod=~\"$pod\",container=~\".*\",container!=\"POD\"}[5m]))`\n\n## Panel 7: Crash-window application logs\n**Type**: Logs panel\n**Description**: Application logs filtered to the selected pod and crash-related patterns\n**Query**: `{cluster=~\".*\", namespace=\"checkout-demo\", pod=~\"$pod\", container=~\".*\"} |~ \"panic|fatal|error|exception|oom|killed|back-off|timeout|denied\"`\n\n## Panel 8: Pod events and lifecycle logs\n**Type**: Logs panel\n**Description**: Kubernetes event-style logs for the affected namespace and pod\n**Query**: `{cluster=~\".*\", namespace=\"checkout-demo\"} |~ \"$pod|BackOff|Killing|Unhealthy|Failed|Started|Pulled|Created|OOMKilled\"`\n\nThe dashboard uses variables for `cluster`, `pod`, and `container` to allow filtering to specific pods and containers within the `checkout-demo` namespace. The queries focus on detecting crash-related issues like restarts, OOM kills, CrashLoopBackOff, and resource pressure."
+      }
+     ]
+    }
+   ],
+   "contextId": "01a2799c-803b-7702-a6be-f499bd71d0a6",
+   "history": [
+    {
+     "messageId": "bdbabd12-77ef-4d53-98ec-c6387324f667",
+     "contextId": "01a2799c-803b-7702-a6be-f499bd71d0a6",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:29.35317367Z"
+     },
+     "parts": [
+      {
+       "text": "Explain what the 'Kubernetes Pod Crash Evidence' dashboard shows, panel by panel, and give the exact query behind each panel with the variables filled in for namespace checkout-demo."
+      }
+     ],
+     "role": "ROLE_USER",
+     "taskId": "01a2799c-80fc-74bf-89e1-cbd4980d3a4c"
+    }
+   ],
+   "metadata": {
+    "https://google.github.io/adk-docs/a2a/a2a-extension/": true,
+    "https://kagent.dev/extensions/usage/v1": {
+     "cachedInputTokens": 0,
+     "inputTokens": 30798,
+     "outputTokens": 917,
+     "reasoningTokens": 0,
+     "totalTokens": 31715
+    },
+    "kagent.dev/a2a/task-created-at": "2026-12-15T12:10:29.511679Z"
+   },
+   "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "timestamp": "2026-12-15T12:11:13.166861965Z"
+   }
+  }
+ }
+}

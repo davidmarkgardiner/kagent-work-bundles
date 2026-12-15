@@ -1,0 +1,13 @@
+# kagent 0.x (kagent.dev/v1alpha2) - the work cluster shape (0.9)
+apiVersion: kagent.dev/v1alpha2
+kind: RemoteMCPServer
+metadata:
+  name: kagent-grafana-mcp
+  namespace: kagent
+spec:
+  description: Grafana MCP server (read-only; Viewer token; write tools disabled)
+  protocol: STREAMABLE_HTTP
+  url: http://kagent-grafana-mcp.kagent.svc:8000/mcp
+  timeout: 30s
+  sseReadTimeout: 5m0s
+  terminateOnClose: true

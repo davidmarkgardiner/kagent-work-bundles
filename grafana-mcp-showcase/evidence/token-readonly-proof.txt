@@ -1,0 +1,4 @@
+read   GET  /api/search                              -> 200
+write  POST /api/dashboards/db                       -> 403
+write  POST /api/folders                             -> 403
+write  POST /api/alertmanager/grafana/api/v2/silences -> 403

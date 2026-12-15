@@ -1,0 +1,29 @@
+{
+  "id": "promql-last-terminated",
+  "purpose": "How containers last died (Error vs OOMKilled)",
+  "request": {
+    "method": "tools/call",
+    "name": "query_prometheus",
+    "arguments": {
+      "datasourceUid": "prometheus",
+      "expr": "kube_pod_container_status_last_terminated_reason{namespace=\"checkout-demo\"} > 0",
+      "queryType": "instant",
+      "endTime": "now"
+    }
+  },
+  "elapsed_ms": 9,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 12,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"data\":[{\"metric\":{\"__name__\":\"kube_pod_container_status_last_terminated_reason\",\"cluster\":\"lab-kind\",\"container\":\"payments-api\",\"instance\":\"kube-state-metrics.grafana-mcp-lab.svc:8080\",\"job\":\"kube-state-metrics\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\",\"reason\":\"Error\",\"uid\":\"0222e4fa-1287-43a1-8991-c3f0b16171e8\"},\"value\":[1797335247.726,\"1\"]},{\"metric\":{\"__name__\":\"kube_pod_container_status_last_terminated_reason\",\"cluster\":\"lab-kind\",\"container\":\"cart-api\",\"instance\":\"kube-state-metrics.grafana-mcp-lab.svc:8080\",\"job\":\"kube-state-metrics\",\"namespace\":\"checkout-demo\",\"pod\":\"cart-api-76c78d6c5b-68xkh\",\"reason\":\"OOMKilled\",\"uid\":\"09860a0e-99e7-4ad0-8952-adbcad64f9b0\"},\"value\":[1797335247.726,\"1\"]}]}"
+        }
+      ]
+    }
+  }
+}

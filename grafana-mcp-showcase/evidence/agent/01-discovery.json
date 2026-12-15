@@ -1,0 +1,246 @@
+{
+ "jsonrpc": "2.0",
+ "id": "5d0fe384-5f4b-428b-963d-9a998401def7",
+ "result": {
+  "task": {
+   "id": "01a2797b-bfad-721b-ba39-2f8836556ca1",
+   "artifacts": [
+    {
+     "artifactId": "01a2797b-ed18-7275-b588-a1dee4f14940",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:34:55.664112Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 127,
+       "promptTokenCount": 6834,
+       "totalTokenCount": 6961
+      }
+     },
+     "parts": [
+      {
+       "text": "\nI'll help you explore the Grafana observability setup. Let me check the datasources, dashboards, and alert rules.\n"
+      },
+      {
+       "data": {
+        "id": "call_023c7eb166c246cabbcfbc59",
+        "name": "list_datasources"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797b-f1bd-7495-8033-166c1bfaf454",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:34:55.675487Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_023c7eb166c246cabbcfbc59",
+        "name": "list_datasources",
+        "response": {
+         "output": "{\"datasources\":[{\"id\":2,\"uid\":\"loki\",\"name\":\"Loki\",\"type\":\"loki\",\"isDefault\":false},{\"id\":1,\"uid\":\"prometheus\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"isDefault\":true}],\"total\":2,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797b-fc2f-762f-88c0-8286d05182f3",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:34:58.667691Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 12,
+       "promptTokenCount": 6945,
+       "totalTokenCount": 6957
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "id": "call_72f44aa0d1ba422f92f2fd0e",
+        "name": "check_datasources_health"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797b-fd80-7406-a933-4f9dc8b55d77",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:34:58.68633Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_72f44aa0d1ba422f92f2fd0e",
+        "name": "check_datasources_health",
+        "response": {
+         "output": "{\"results\":[{\"uid\":\"loki\",\"name\":\"Loki\",\"type\":\"loki\",\"status\":\"OK\",\"message\":\"Data source successfully connected.\"},{\"uid\":\"prometheus\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"status\":\"OK\",\"message\":\"Successfully queried the Prometheus API.\"}],\"total\":2,\"checked\":2,\"healthy\":2,\"unhealthy\":0,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797c-2f5d-7dfa-8564-c3488a93c750",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:35:11.815412Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 19,
+       "promptTokenCount": 7050,
+       "totalTokenCount": 7069
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "limit": 50
+        },
+        "id": "call_ced30c4d220a4a2c8b16d3fd",
+        "name": "search_dashboards"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797c-30d7-7a32-8d2e-7d73b5caea30",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:35:11.830225Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_ced30c4d220a4a2c8b16d3fd",
+        "name": "search_dashboards",
+        "response": {
+         "output": "{\"dashboards\":[{\"uid\":\"ag7cdjcuinapsa\",\"title\":\"SRE Evidence\",\"url\":\"/dashboards/f/ag7cdjcuinapsa/sre-evidence\",\"type\":\"dash-folder\"},{\"uid\":\"k8s-pod-crash-evidence\",\"title\":\"Kubernetes Pod Crash Evidence\",\"url\":\"/d/k8s-pod-crash-evidence/kubernetes-pod-crash-evidence\",\"type\":\"dash-db\",\"folderUid\":\"ag7cdjcuinapsa\",\"folderTitle\":\"SRE Evidence\",\"tags\":[\"crash\",\"evidence\",\"kagent\",\"kubernetes\",\"pod\"]}],\"total\":2,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797c-5534-7d10-ba50-af33299d3768",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:35:22.573823Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 29,
+       "promptTokenCount": 7221,
+       "totalTokenCount": 7250
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "operation": "list",
+         "rule_limit": 200
+        },
+        "id": "call_aadb40314fb14f0f947eec75",
+        "name": "alerting_manage_rules"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797c-5ae5-7dde-9d74-fad60454884c",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:35:22.589608Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_aadb40314fb14f0f947eec75",
+        "name": "alerting_manage_rules",
+        "response": {
+         "output": "[{\"uid\":\"pod-crashlooping\",\"title\":\"PodCrashLooping\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"for\":\"1m0s\",\"last_evaluation\":\"2026-12-15T11:35:00Z\",\"labels\":{\"severity\":\"critical\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"runbook_url\":\"https://example.invalid/runbooks/pod-crashlooping\",\"summary\":\"A container in checkout-demo restarted more than twice in 10 minutes\"}},{\"uid\":\"pod-oomkilled\",\"title\":\"ContainerOOMKilled\",\"state\":\"firing\",\"health\":\"ok\",\"folder_uid\":\"ag7cdjcuinapsa\",\"rule_group\":\"checkout-demo-crashes\",\"last_evaluation\":\"2026-12-15T11:35:00Z\",\"labels\":{\"severity\":\"warning\",\"team\":\"payments\"},\"annotations\":{\"dashboard_uid\":\"k8s-pod-crash-evidence\",\"summary\":\"A container in checkout-demo was last terminated with OOMKilled\"}}]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2797c-6a67-75b7-bd06-572a7e1069a3",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:35:32.275113Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 160,
+       "promptTokenCount": 7499,
+       "totalTokenCount": 7659
+      }
+     },
+     "parts": [
+      {
+       "text": "\n**Observability Data Available:**\n\n**Datasources (2 healthy):**\n- **Prometheus** (`prometheus`) - Healthy \u2713\n- **Loki** (`loki`) - Healthy \u2713\n\n**Dashboards (2):**\n- **SRE Evidence** (folder) - `ag7cdjcuinapsa`\n- **Kubernetes Pod Crash Evidence** - `k8s-pod-crash-evidence` (tags: crash, evidence, kagent, kubernetes, pod)\n\n**Alert Rules (2 firing):**\n- **PodCrashLooping** - Critical severity, payments team, firing since 11:35 UTC\n- **ContainerOOMKilled** - Warning severity, payments team, firing since 11:35 UTC"
+      }
+     ]
+    }
+   ],
+   "contextId": "01a2797b-bed8-79a6-b53f-8df0945a2d45",
+   "history": [
+    {
+     "messageId": "e4f3b3a5-a581-4aed-84da-1d9ab94c2f19",
+     "contextId": "01a2797b-bed8-79a6-b53f-8df0945a2d45",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T11:34:42.675427298Z"
+     },
+     "parts": [
+      {
+       "text": "What observability data can you see through Grafana? List the datasources and whether they are healthy, the dashboards available, and the alert rules. Keep it short."
+      }
+     ],
+     "role": "ROLE_USER",
+     "taskId": "01a2797b-bfad-721b-ba39-2f8836556ca1"
+    }
+   ],
+   "metadata": {
+    "https://google.github.io/adk-docs/a2a/a2a-extension/": true,
+    "https://kagent.dev/extensions/usage/v1": {
+     "cachedInputTokens": 0,
+     "inputTokens": 35549,
+     "outputTokens": 347,
+     "reasoningTokens": 0,
+     "totalTokens": 35896
+    },
+    "kagent.dev/a2a/task-created-at": "2026-12-15T11:34:42.877065Z"
+   },
+   "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "timestamp": "2026-12-15T11:35:32.276555098Z"
+   }
+  }
+ }
+}

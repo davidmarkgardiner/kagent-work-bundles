@@ -1,0 +1,28 @@
+{
+  "id": "loki-patterns",
+  "purpose": "Detected log patterns (Loki pattern ingester; empty if disabled)",
+  "request": {
+    "method": "tools/call",
+    "name": "query_loki_patterns",
+    "arguments": {
+      "datasourceUid": "loki",
+      "logql": "{namespace=\"checkout-demo\"}",
+      "startRfc3339": "now-30m"
+    }
+  },
+  "elapsed_ms": 10,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 19,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[{\"pattern\":\"level=fatal msg=\\\"giving up: database unreachable, exiting\\\"\\n\",\"totalCount\":1234},{\"pattern\":\"level=info msg=\\\"warming cart cache\\\"\\n\",\"totalCount\":1123},{\"pattern\":\"level=info msg=\\\"GET /checkout\\\" status=200 duration_ms=\\u003c_\\u003e\",\"totalCount\":456},{\"pattern\":\"level=warn msg=\\\"upstream call failed\\\" upstream=payments-api status=503 err=\\\"no healthy endpoints\\\" duration_ms=3000\\n\",\"totalCount\":114},{\"pattern\":\"name=\\u003c_\\u003e kind=Pod action=Resource Passed objectAPIversion=v1 eventRV=\\u003c_\\u003e reportinginstance=kyverno-scan-kyverno-reports-controller-86b4469b9b-v2scw reportingcontroller=kyverno-scan reason=PolicyViolation type=Warning msg=\\\"policy lab-runtime-permissions/deny-escalation fail: validation error: Every container must set allowPrivilegeEscalation false. rule deny-escalation failed at path /spec/containers/0/securityContext/\\\" \",\"totalCount\":76},{\"pattern\":\"name=\\u003c_\\u003e kind=Pod action=Resource Passed objectAPIversion=v1 eventRV=\\u003c_\\u003e reportinginstance=kyverno-scan-kyverno-reports-controller-86b4469b9b-v2scw reportingcontroller=kyverno-scan reason=PolicyViolation type=Warning msg=\\\"policy lab-runtime-permissions/require-drop-all fail: validation failure: All containers must explicitly drop ALL capabilities.\\\" \",\"totalCount\":57},{\"pattern\":\"name=\\u003c_\\u003e kind=Pod objectAPIversion=v1 objectRV=\\u003c_\\u003e eventRV=\\u003c_\\u003e reportinginstance=kagent-alpha17-control-plane reportingcontroller=kubelet sourcecomponent=kubelet sourcehost=kagent-alpha17-control-plane reason=BackOff type=Warning count=\\u003c_\\u003e msg=\\\"Back-off restarting failed container \\u003c_\\u003e in pod \\u003c_\\u003e(\\u003c_\\u003e)\\\" \",\"totalCount\":30}]"
+        }
+      ]
+    }
+  }
+}

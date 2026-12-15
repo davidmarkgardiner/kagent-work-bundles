@@ -1,0 +1,29 @@
+{
+  "id": "logql-checkout-upstream",
+  "purpose": "User-facing symptom: checkout-web upstream failures",
+  "request": {
+    "method": "tools/call",
+    "name": "query_loki_logs",
+    "arguments": {
+      "datasourceUid": "loki",
+      "logql": "{namespace=\"checkout-demo\", app=\"checkout-web\"} |= \"upstream\"",
+      "limit": 5,
+      "startRfc3339": "now-30m"
+    }
+  },
+  "elapsed_ms": 13,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 17,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"data\":[{\"timestamp\":\"\\\"1797335244379677370\\\"\",\"line\":\"level=warn msg=\\\"upstream call failed\\\" upstream=payments-api status=503 err=\\\"no healthy endpoints\\\" duration_ms=3000\\n\",\"labels\":{\"app\":\"checkout-web\",\"cluster\":\"lab-kind\",\"container\":\"checkout-web\",\"instance\":\"checkout-demo/checkout-web-784b858d84-trfhj:checkout-web\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-trfhj\",\"service_name\":\"checkout-web\"},\"structuredMetadata\":{\"detected_level\":\"warn\"}},{\"timestamp\":\"\\\"1797335224379202176\\\"\",\"line\":\"level=warn msg=\\\"upstream call failed\\\" upstream=payments-api status=503 err=\\\"no healthy endpoints\\\" duration_ms=3000\\n\",\"labels\":{\"app\":\"checkout-web\",\"cluster\":\"lab-kind\",\"container\":\"checkout-web\",\"instance\":\"checkout-demo/checkout-web-784b858d84-trfhj:checkout-web\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-trfhj\",\"service_name\":\"checkout-web\"},\"structuredMetadata\":{\"detected_level\":\"warn\"}},{\"timestamp\":\"\\\"1797335204378790645\\\"\",\"line\":\"level=warn msg=\\\"upstream call failed\\\" upstream=payments-api status=503 err=\\\"no healthy endpoints\\\" duration_ms=3000\\n\",\"labels\":{\"app\":\"checkout-web\",\"cluster\":\"lab-kind\",\"container\":\"checkout-web\",\"instance\":\"checkout-demo/checkout-web-784b858d84-trfhj:checkout-web\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-trfhj\",\"service_name\":\"checkout-web\"},\"structuredMetadata\":{\"detected_level\":\"warn\"}},{\"timestamp\":\"\\\"1797335244387857127\\\"\",\"line\":\"level=warn msg=\\\"upstream call failed\\\" upstream=payments-api status=503 err=\\\"no healthy endpoints\\\" duration_ms=3000\\n\",\"labels\":{\"app\":\"checkout-web\",\"cluster\":\"lab-kind\",\"container\":\"checkout-web\",\"instance\":\"checkout-demo/checkout-web-784b858d84-vphxq:checkout-web\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-vphxq\",\"service_name\":\"checkout-web\"},\"structuredMetadata\":{\"detected_level\":\"warn\"}},{\"timestamp\":\"\\\"1797335224387548721\\\"\",\"line\":\"level=warn msg=\\\"upstream call failed\\\" upstream=payments-api status=503 err=\\\"no healthy endpoints\\\" duration_ms=3000\\n\",\"labels\":{\"app\":\"checkout-web\",\"cluster\":\"lab-kind\",\"container\":\"checkout-web\",\"instance\":\"checkout-demo/checkout-web-784b858d84-vphxq:checkout-web\",\"job\":\"loki.source.kubernetes.pods\",\"namespace\":\"checkout-demo\",\"pod\":\"checkout-web-784b858d84-vphxq\",\"service_name\":\"checkout-web\"},\"structuredMetadata\":{\"detected_level\":\"warn\"}}],\"metadata\":{\"linesReturned\":5,\"maxLinesAllowed\":5,\"resultsTruncated\":true,\"totalLinesScanned\":570,\"startTime\":\"now-30m\",\"endTime\":\"2026-12-15T11:47:27Z\"}}"
+        }
+      ]
+    }
+  }
+}

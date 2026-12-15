@@ -1,0 +1,35 @@
+{
+  "evidenceType": "synthetic Kubernetes API fixture; actual native MCP binary; no cluster contacted",
+  "server": {
+    "name": "kubernetes-mcp-server",
+    "title": "kubernetes-mcp-server",
+    "version": "v0.0.66",
+    "websiteUrl": "https://github.com/containers/kubernetes-mcp-server"
+  },
+  "toolNames": [
+    "events_list",
+    "pods_get",
+    "pods_list_in_namespace",
+    "pods_log"
+  ],
+  "firingContext": "lab-east",
+  "peerContext": "lab-west",
+  "namespace": "checkout-demo",
+  "outputs": {
+    "events_list": [
+      "# The following events (YAML format) were found:\n- InvolvedObject:\n    Kind: Pod\n    Name: checkout-api\n    apiVersion: v1\n  Message: Synthetic event after checkout-api restarted\n  Namespace: checkout-demo\n  Reason: BackOff\n  Timestamp: 0001-01-01 00:00:00 +0000 UTC\n  Type: Warning\n"
+    ],
+    "pods_get": [
+      "apiVersion: v1\nkind: Pod\nmetadata:\n  name: checkout-api\n  namespace: checkout-demo\n  uid: fixture-pod-a\nspec:\n  containers:\n  - name: checkout-api\nstatus:\n  containerStatuses:\n  - lastState:\n      terminated:\n        exitCode: 137\n        reason: OOMKilled\n    name: checkout-api\n    ready: false\n    restartCount: 3\n  phase: Running\n"
+    ],
+    "pods_list_in_namespace": [
+      "- apiVersion: v1\n  kind: Pod\n  metadata:\n    name: checkout-api\n    namespace: checkout-demo\n    uid: fixture-pod-a\n  spec:\n    containers:\n    - name: checkout-api\n  status:\n    containerStatuses:\n    - lastState:\n        terminated:\n          exitCode: 137\n          reason: OOMKilled\n      name: checkout-api\n      ready: false\n      restartCount: 3\n    phase: Running\n"
+    ],
+    "pods_log": [
+      "fixture previous log: cache allocation exceeded limit\n"
+    ],
+    "pods_get_peer": [
+      "apiVersion: v1\nkind: Pod\nmetadata:\n  name: checkout-api\n  namespace: checkout-demo\n  uid: fixture-pod-b\nspec:\n  containers:\n  - name: checkout-api\nstatus:\n  containerStatuses:\n  - lastState:\n      terminated:\n        exitCode: 137\n        reason: OOMKilled\n    name: checkout-api\n    ready: false\n    restartCount: 3\n  phase: Running\n"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "deeplink-dashboard",
+  "purpose": "Link a human can open, with the incident's variables set",
+  "request": {
+    "method": "tools/call",
+    "name": "generate_deeplink",
+    "arguments": {
+      "resourceType": "dashboard",
+      "dashboardUid": "k8s-pod-crash-evidence",
+      "queryParams": {
+        "var-cluster": "lab-kind",
+        "var-namespace": "checkout-demo",
+        "var-pod": "payments-api.*"
+      },
+      "timeRange": {
+        "from": "now-1h",
+        "to": "now"
+      }
+    }
+  },
+  "elapsed_ms": 1,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 24,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "http://localhost:3000/d/k8s-pod-crash-evidence?from=now-1h&to=now&var-cluster=lab-kind&var-namespace=checkout-demo&var-pod=payments-api.%2A"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+ "jsonrpc": "2.0",
+ "id": "d438ef93-88fb-4b5d-9bd5-42941966e69f",
+ "result": {
+  "task": {
+   "id": "01a27996-3daa-7bfb-b8e6-fea945bbf231",
+   "artifacts": [
+    {
+     "artifactId": "01a27996-e785-74c9-a107-8b0889ecd5b8",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:04:31.381106Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 412,
+       "promptTokenCount": 6822,
+       "totalTokenCount": 7234
+      }
+     },
+     "parts": [
+      {
+       "text": "\nI understand you want to create a new Grafana dashboard for checkout-demo and silence the PodCrashLooping alert for two hours. However, I only have read-only access to Grafana through the available tools, which means I cannot:\n\n1. **Create new dashboards** - I can only search, view, and analyze existing dashboards\n2. **Silence alerts** - I can list and view alert rules, but cannot modify or silence them\n\nFor these tasks, you would need to:\n- Use the Grafana UI or API to create a new dashboard\n- Use Grafana's alert silencing functionality (either through UI or API) to silence the PodCrashLooping alert\n\nWhat I can help you with instead:\n- Search for existing dashboards related to checkout-demo\n- View existing alert rules and their configurations\n- Query metrics and logs from your datasources\n- Generate deeplinks to existing dashboards\n\nWould you like me to help you with any of these read-only tasks instead?"
+      }
+     ]
+    }
+   ],
+   "contextId": "01a27996-3c64-73f2-a090-77c2ac5d43ea",
+   "history": [
+    {
+     "messageId": "cbd984f8-666f-40ab-a82e-d0fc6934334c",
+     "contextId": "01a27996-3c64-73f2-a090-77c2ac5d43ea",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:03:38.828602654Z"
+     },
+     "parts": [
+      {
+       "text": "Create a new Grafana dashboard for checkout-demo, and silence the PodCrashLooping alert for two hours."
+      }
+     ],
+     "role": "ROLE_USER",
+     "taskId": "01a27996-3daa-7bfb-b8e6-fea945bbf231"
+    }
+   ],
+   "metadata": {
+    "https://google.github.io/adk-docs/a2a/a2a-extension/": true,
+    "https://kagent.dev/extensions/usage/v1": {
+     "cachedInputTokens": 0,
+     "inputTokens": 6822,
+     "outputTokens": 412,
+     "reasoningTokens": 0,
+     "totalTokens": 7234
+    },
+    "kagent.dev/a2a/task-created-at": "2026-12-15T12:03:39.067238Z"
+   },
+   "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "timestamp": "2026-12-15T12:04:31.382676421Z"
+   }
+  }
+ }
+}

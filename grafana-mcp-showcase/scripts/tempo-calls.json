@@ -1,0 +1,95 @@
+[
+  {
+    "id": "traceql-reference",
+    "tool": "get_tempo_traceql_docs",
+    "arguments": {
+      "topic": "basic"
+    },
+    "purpose": "Read local TraceQL reference"
+  },
+  {
+    "id": "trace-resource-attributes",
+    "tool": "list_tempo_attribute_names",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "start": "{{START_UTC}}",
+      "end": "{{END_UTC}}",
+      "scope": "resource"
+    },
+    "purpose": "Discover resource attributes"
+  },
+  {
+    "id": "trace-services",
+    "tool": "list_tempo_attribute_values",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "start": "{{START_UTC}}",
+      "end": "{{END_UTC}}",
+      "name": "resource.service.name",
+      "filter-query": "{ resource.service.name = \"{{SERVICE}}\" }"
+    },
+    "purpose": "Confirm the service resource attribute"
+  },
+  {
+    "id": "trace-search",
+    "tool": "search_tempo_traces",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "start": "{{START_UTC}}",
+      "end": "{{END_UTC}}",
+      "query": "{ resource.service.name = \"{{SERVICE}}\" && status = error }",
+      "limit": 5,
+      "spss": 3
+    },
+    "purpose": "Find failing service traces"
+  },
+  {
+    "id": "trace-by-id",
+    "tool": "get_tempo_trace",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "start": "{{START_UTC}}",
+      "end": "{{END_UTC}}",
+      "trace_id": "{{INCIDENT_TRACE_ID}}"
+    },
+    "purpose": "Inspect the incident trace and failing span"
+  },
+  {
+    "id": "trace-diff",
+    "tool": "diff_tempo_traces",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "base_trace_id": "{{BASELINE_TRACE_ID}}",
+      "compare_trace_id": "{{INCIDENT_TRACE_ID}}",
+      "base_start": "{{BASELINE_START_UTC}}",
+      "base_end": "{{BASELINE_END_UTC}}",
+      "compare_start": "{{START_UTC}}",
+      "compare_end": "{{END_UTC}}"
+    },
+    "purpose": "Compare baseline and incident traces"
+  },
+  {
+    "id": "trace-latency",
+    "tool": "query_tempo_metrics",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "start": "{{START_UTC}}",
+      "end": "{{END_UTC}}",
+      "query": "{ resource.service.name = \"{{SERVICE}}\" } | quantile_over_time(span:duration, .95) by (resource.service.name)",
+      "type": "range"
+    },
+    "purpose": "Measure p95 span duration in the sampled traces"
+  },
+  {
+    "id": "trace-exceptions",
+    "tool": "query_tempo_exceptions",
+    "arguments": {
+      "datasourceUid": "{{TEMPO_UID}}",
+      "start": "{{START_UTC}}",
+      "end": "{{END_UTC}}",
+      "query": "{ resource.service.name = \"{{SERVICE}}\" && status = error }",
+      "limit": 15
+    },
+    "purpose": "Group observed exceptions in a bounded sample"
+  }
+]

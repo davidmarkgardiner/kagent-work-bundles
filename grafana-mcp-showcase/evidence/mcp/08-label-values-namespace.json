@@ -1,0 +1,27 @@
+{
+  "id": "label-values-namespace",
+  "purpose": "Which namespaces have metrics",
+  "request": {
+    "method": "tools/call",
+    "name": "list_prometheus_label_values",
+    "arguments": {
+      "datasourceUid": "prometheus",
+      "labelName": "namespace"
+    }
+  },
+  "elapsed_ms": 8,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 9,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[\"agent-flow-demo\",\"agentshield-demo\",\"agentshield-poc-observer\",\"ate-system\",\"checkout-demo\",\"classic-agents\",\"classic-gateway\",\"classic-system\",\"dapr-triage-lab\",\"dapr-triage-system\",\"default\",\"eval-live-1795470811\",\"grafana-mcp-lab\",\"graph-context-lab\",\"guard-demo\",\"kagent\",\"kagent-mcp-apps-poc\",\"kagent-tools\",\"kube-node-lease\",\"kube-public\",\"kube-system\",\"kyverno\",\"kyverno-dashboard-demo\",\"kyverno-recovery-live\",\"local-path-storage\",\"podcertificate-controller-system\",\"policy-demo-compliant\",\"policy-demo-noncompliant\",\"policy-reporter\",\"secure-byo-gateway-system\",\"secure-byo-hosted\",\"secure-byo-kro\",\"secure-byo-kro-system\",\"secure-kro-standalone\"]"
+        }
+      ]
+    }
+  }
+}

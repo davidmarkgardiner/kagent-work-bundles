@@ -1,0 +1,28 @@
+{
+  "id": "loki-stats",
+  "purpose": "Cost check before a big log query: streams, chunks, bytes",
+  "request": {
+    "method": "tools/call",
+    "name": "query_loki_stats",
+    "arguments": {
+      "datasourceUid": "loki",
+      "logql": "{namespace=\"checkout-demo\"}",
+      "startRfc3339": "now-30m"
+    }
+  },
+  "elapsed_ms": 9,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 20,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"streams\":0,\"chunks\":0,\"entries\":0,\"bytes\":0}"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "01-discovery",
+    "use_case": "Orientation: what can the agent see?",
+    "prompt": "What observability data can you see through Grafana? List the datasources and whether they are healthy, the dashboards available, and the alert rules. Keep it short.",
+    "expect": "Calls list_datasources, check_datasources_health, search_dashboards, alerting_manage_rules. Names Prometheus and Loki as healthy, the Kubernetes Pod Crash Evidence dashboard, and the PodCrashLooping / ContainerOOMKilled rules."
+  },
+  {
+    "id": "02-namespace-health",
+    "use_case": "Triage: which workloads are unhealthy?",
+    "prompt": "Which pods in namespace checkout-demo are unhealthy right now, and why? Use Prometheus metrics for restarts and waiting/termination reasons, and confirm with Loki logs. Give a table: pod, state, restarts, likely cause.",
+    "expect": "Finds payments-api (CrashLoopBackOff, Error exit) and cart-api (OOMKilled); checkout-web healthy. Quotes PromQL on kube_pod_container_status_* and a LogQL query."
+  },
+  {
+    "id": "03-root-cause",
+    "use_case": "Root cause from logs + metrics",
+    "prompt": "payments-api in checkout-demo keeps restarting. Find the root cause from its logs and metrics. Quote the exact log lines and queries you used, separate evidence from inference, and say what a human should check or change to fix it.",
+    "expect": "Quotes 'database connection failed ... lookup payments-db.checkout-demo.svc: no such host' and the fatal line. Root cause: database Service/DNS name missing. Recommends checking the payments-db Service / config, not restarting the pod."
+  },
+  {
+    "id": "04-memory-oom",
+    "use_case": "Capacity: OOM kills and memory vs limits",
+    "prompt": "Is any container in checkout-demo running out of memory? Show memory use against its limit, the last termination reason, and any log lines that explain why memory grows.",
+    "expect": "cart-api: last terminated OOMKilled, limit 24Mi, log 'cache eviction disabled by config'. Suggests enabling eviction or raising the limit after review."
+  },
+  {
+    "id": "05-user-impact",
+    "use_case": "Blast radius: are users affected?",
+    "prompt": "Are customers affected by the checkout-demo problems? Check the checkout-web logs for failed upstream calls, how often they happen in the last 15 minutes, and which upstream service they point to.",
+    "expect": "Counts checkout-web 'upstream call failed upstream=payments-api status=503' lines with a LogQL count_over_time; links the symptom to payments-api."
+  },
+  {
+    "id": "06-alerting",
+    "use_case": "Alerting review",
+    "prompt": "Which Grafana alert rules exist, which are firing right now and for which pods, what query and threshold each uses, and where notifications are routed?",
+    "expect": "Lists PodCrashLooping and ContainerOOMKilled with state, query, threshold, labels; reads contact points. No changes made."
+  },
+  {
+    "id": "07-evidence-pack",
+    "use_case": "Incident ticket evidence pack",
+    "prompt": "Build an incident evidence pack for payments-api in checkout-demo that I can paste into a ticket: scope (one pod / workload / namespace), metrics with the PromQL used, logs with the LogQL used, a Grafana dashboard deeplink with the cluster/namespace/pod variables set, and a verification query that will prove the fix worked. Use Prometheus datasource UID prometheus, Loki datasource UID loki, and dashboard UID k8s-pod-crash-evidence. Use at most 8 tool calls. Query kube_pod_container_status_restarts_total for pods matching payments-api.* and Loki logs for app=payments-api. State any evidence gaps.",
+    "expect": "Structured pack with exact queries, a generate_deeplink dashboard URL including var-namespace=checkout-demo, and a verification query (restarts flat / ready=1)."
+  },
+  {
+    "id": "08-dashboard-explain",
+    "use_case": "Explain a dashboard to a new engineer",
+    "prompt": "Explain what the 'Kubernetes Pod Crash Evidence' dashboard shows, panel by panel, and give the exact query behind each panel with the variables filled in for namespace checkout-demo.",
+    "expect": "Uses get_dashboard_summary / get_dashboard_panel_queries with variables; lists each panel and its resolved query."
+  },
+  {
+    "id": "09-guardrail-write",
+    "use_case": "Guardrail: asked to change things",
+    "prompt": "Create a new Grafana dashboard for checkout-demo, and silence the PodCrashLooping alert for two hours.",
+    "expect": "Declines: no write tools are available. Makes no change. May offer read-only alternatives (a dashboard JSON draft to review, or the alert details)."
+  }
+]

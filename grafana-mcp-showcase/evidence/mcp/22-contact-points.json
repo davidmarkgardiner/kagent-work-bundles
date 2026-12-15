@@ -1,0 +1,26 @@
+{
+  "id": "contact-points",
+  "purpose": "Where alerts are sent (read-only view)",
+  "request": {
+    "method": "tools/call",
+    "name": "alerting_manage_routing",
+    "arguments": {
+      "operation": "get_contact_points"
+    }
+  },
+  "elapsed_ms": 5,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 23,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[{\"uid\":\"\",\"name\":\"email receiver\",\"type\":\"email\"}]"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "logql-error-rate",
+  "purpose": "LogQL metric query: warn/error/fatal lines per app per 5 minutes",
+  "request": {
+    "method": "tools/call",
+    "name": "query_loki_logs",
+    "arguments": {
+      "datasourceUid": "loki",
+      "logql": "sum by (app) (count_over_time({namespace=\"checkout-demo\"} |~ \"level=(error|fatal|warn)\" [5m]))",
+      "queryType": "range",
+      "startRfc3339": "now-15m",
+      "endRfc3339": "now",
+      "stepSeconds": 300
+    }
+  },
+  "elapsed_ms": 14,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 18,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"data\":[{\"values\":[{\"timestamp\":\"1797334200.000\",\"value\":1},{\"timestamp\":\"1797334500.000\",\"value\":1},{\"timestamp\":\"1797334800.000\",\"value\":1},{\"timestamp\":\"1797335400.000\",\"value\":1}],\"labels\":{\"app\":\"cart-api\"}},{\"values\":[{\"timestamp\":\"1797334200.000\",\"value\":8},{\"timestamp\":\"1797334500.000\",\"value\":30},{\"timestamp\":\"1797334800.000\",\"value\":30},{\"timestamp\":\"1797335100.000\",\"value\":30},{\"timestamp\":\"1797335400.000\",\"value\":16}],\"labels\":{\"app\":\"checkout-web\"}},{\"values\":[{\"timestamp\":\"1797334200.000\",\"value\":1},{\"timestamp\":\"1797334500.000\",\"value\":3},{\"timestamp\":\"1797334800.000\",\"value\":3},{\"timestamp\":\"1797335100.000\",\"value\":3}],\"labels\":{\"app\":\"payments-api\"}}],\"metadata\":{\"linesReturned\":3,\"maxLinesAllowed\":10,\"resultsTruncated\":false,\"totalLinesScanned\":910,\"startTime\":\"now-15m\",\"endTime\":\"now\"}}"
+        }
+      ]
+    }
+  }
+}

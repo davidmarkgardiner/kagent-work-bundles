@@ -1,0 +1,26 @@
+{
+  "id": "search-dashboards",
+  "purpose": "Find the right dashboard by keyword",
+  "request": {
+    "method": "tools/call",
+    "name": "search_dashboards",
+    "arguments": {
+      "query": "crash"
+    }
+  },
+  "elapsed_ms": 8,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"dashboards\":[{\"uid\":\"k8s-pod-crash-evidence\",\"title\":\"Kubernetes Pod Crash Evidence\",\"url\":\"/d/k8s-pod-crash-evidence/kubernetes-pod-crash-evidence\",\"type\":\"dash-db\",\"folderUid\":\"ag7cdjcuinapsa\",\"folderTitle\":\"SRE Evidence\",\"tags\":[\"crash\",\"evidence\",\"kagent\",\"kubernetes\",\"pod\"]}],\"total\":1,\"hasMore\":false}"
+        }
+      ]
+    }
+  }
+}

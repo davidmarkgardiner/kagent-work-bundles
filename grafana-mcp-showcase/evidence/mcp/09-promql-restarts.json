@@ -1,0 +1,29 @@
+{
+  "id": "promql-restarts",
+  "purpose": "Restart counts per container",
+  "request": {
+    "method": "tools/call",
+    "name": "query_prometheus",
+    "arguments": {
+      "datasourceUid": "prometheus",
+      "expr": "sum by (pod, container) (kube_pod_container_status_restarts_total{namespace=\"checkout-demo\"})",
+      "queryType": "instant",
+      "endTime": "now"
+    }
+  },
+  "elapsed_ms": 9,
+  "expected_error": false,
+  "pass": true,
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 10,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"data\":[{\"metric\":{\"container\":\"payments-api\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\"},\"value\":[1797335247.707,\"10\"]},{\"metric\":{\"container\":\"checkout-web\",\"pod\":\"checkout-web-784b858d84-vphxq\"},\"value\":[1797335247.707,\"0\"]},{\"metric\":{\"container\":\"cart-api\",\"pod\":\"cart-api-76c78d6c5b-68xkh\"},\"value\":[1797335247.707,\"10\"]},{\"metric\":{\"container\":\"checkout-web\",\"pod\":\"checkout-web-784b858d84-trfhj\"},\"value\":[1797335247.707,\"0\"]}]}"
+        }
+      ]
+    }
+  }
+}

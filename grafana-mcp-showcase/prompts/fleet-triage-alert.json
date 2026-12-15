@@ -1,0 +1,20 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "fingerprint": "fixture-checkout-errors-east",
+      "startsAt": "2026-12-15T10:00:00Z",
+      "labels": {
+        "alertname": "CheckoutHigh5xx",
+        "cluster": "lab-east",
+        "namespace": "checkout-demo",
+        "service": "checkout-web",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "Synthetic alert. Checkout returned more than 5 percent 5xx responses for five minutes."
+      }
+    }
+  ]
+}
