@@ -1,0 +1,1311 @@
+{
+ "jsonrpc": "2.0",
+ "id": "b32ef06f-5e65-41f7-8f6d-e34323ae4ae9",
+ "result": {
+  "task": {
+   "id": "01a27997-af02-7f17-8db7-b57b54e91d37",
+   "artifacts": [
+    {
+     "artifactId": "01a27997-ca71-7bbe-9d78-0195c78a378f",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:21.951341Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 156,
+       "promptTokenCount": 6869,
+       "totalTokenCount": 7025
+      }
+     },
+     "parts": [
+      {
+       "text": "\nI'll help you build an incident evidence pack for payments-api in checkout-demo. Let me start by exploring the environment to find the relevant datasources and dashboards.\n"
+      },
+      {
+       "data": {
+        "id": "call_0504a36bba3b4b398308c1ee",
+        "name": "list_datasources"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27997-cfac-7a2a-9912-9af168d1a413",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:21.962829Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_0504a36bba3b4b398308c1ee",
+        "name": "list_datasources",
+        "response": {
+         "output": "{\"datasources\":[{\"id\":2,\"uid\":\"loki\",\"name\":\"Loki\",\"type\":\"loki\",\"isDefault\":false},{\"id\":1,\"uid\":\"prometheus\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"isDefault\":true}],\"total\":2,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-0d71-7741-bc8a-7ba155981b4a",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:38.322326Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 73,
+       "promptTokenCount": 6987,
+       "totalTokenCount": 7060
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "query": "payments-api checkout-demo"
+        },
+        "id": "call_ca43b650a84048218d829702",
+        "name": "search_dashboards"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-0fa7-7186-b4a3-bd6e1cc60083",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:38.341085Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_ca43b650a84048218d829702",
+        "name": "search_dashboards",
+        "response": {
+         "output": "{\"dashboards\":[],\"total\":0,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-23f3-7eda-82b5-e201f4f55fb2",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:44.190301Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 19,
+       "promptTokenCount": 7034,
+       "totalTokenCount": 7053
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "query": "payments"
+        },
+        "id": "call_a0a6f4c6731745b4aac2076e",
+        "name": "search_dashboards"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-2692-7383-801b-106ffc9b7766",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:44.20531Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_a0a6f4c6731745b4aac2076e",
+        "name": "search_dashboards",
+        "response": {
+         "output": "{\"dashboards\":[],\"total\":0,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-59d6-7b69-9189-df227395d830",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:57.892478Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 19,
+       "promptTokenCount": 7078,
+       "totalTokenCount": 7097
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "query": "checkout"
+        },
+        "id": "call_20d826c1b9a54f2a9d8cd8a1",
+        "name": "search_dashboards"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-5c14-778e-a9e1-f22ae62e9a25",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:57.906748Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_20d826c1b9a54f2a9d8cd8a1",
+        "name": "search_dashboards",
+        "response": {
+         "output": "{\"dashboards\":[],\"total\":0,\"hasMore\":false}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-7e18-71f5-a24a-6f86b31533f5",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:07.606184Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 39,
+       "promptTokenCount": 7122,
+       "totalTokenCount": 7161
+      }
+     },
+     "parts": [
+      {
+       "text": "\nLet me search more broadly for dashboards and then look for metrics and logs related to payments-api:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "query": "api"
+        },
+        "id": "call_99dc64351f734b1facb01e54",
+        "name": "search_dashboards"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-9592-7040-a3a7-57b92e027707",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:12.624021Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_99dc64351f734b1facb01e54",
+        "name": "search_dashboards",
+        "response": {
+         "error": "Tool execution failed. Details: search dashboards for &{GrafanaHTTPAPI:0x1a02742fc2c8 PublicURL:http://localhost:3000}: [GET /search][500] searchInternalServerError {\"message\":\"InternalError\"}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-a468-7c69-9985-fd81a3640504",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:17.400519Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 32,
+       "promptTokenCount": 7228,
+       "totalTokenCount": 7260
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "regex": "payments"
+        },
+        "id": "call_73f18bbc3ec44bb6ade980bf",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-a86e-7612-97bf-3ca158ffd286",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:17.452169Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_73f18bbc3ec44bb6ade980bf",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-bddd-712d-8ff4-08f67d1246e6",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:23.690441Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 32,
+       "promptTokenCount": 7270,
+       "totalTokenCount": 7302
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "regex": "checkout"
+        },
+        "id": "call_3a00f56950bd49f5aeac4a30",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-c0e1-77d7-b9c3-eb2ff761414e",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:23.711531Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_3a00f56950bd49f5aeac4a30",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-d1bd-7cfc-b27c-445e5d961be5",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:29.45176Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 32,
+       "promptTokenCount": 7312,
+       "totalTokenCount": 7344
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "regex": "api"
+        },
+        "id": "call_7109cec686b542618c0e4304",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-d75f-773c-81ac-6c256f2ba347",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:29.469697Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_7109cec686b542618c0e4304",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[\"prometheus_api_notification_active_subscribers\",\"prometheus_api_notification_updates_dropped_total\",\"prometheus_api_notification_updates_sent_total\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-e44a-7f12-bcb3-84cf85d8aa13",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:33.653664Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 34,
+       "promptTokenCount": 7380,
+       "totalTokenCount": 7414
+      }
+     },
+     "parts": [
+      {
+       "text": "\nLet me get a broader view of available metrics:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus"
+        },
+        "id": "call_f756a1fe17604c7a9459b10c",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-e7c3-778b-a693-c3c001f29baf",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:33.666302Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_f756a1fe17604c7a9459b10c",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[\"cadvisor_version_info\",\"container_blkio_device_usage_total\",\"container_cpu_cfs_periods_total\",\"container_cpu_cfs_throttled_periods_total\",\"container_cpu_cfs_throttled_seconds_total\",\"container_cpu_load_average_10s\",\"container_cpu_load_d_average_10s\",\"container_cpu_system_seconds_total\",\"container_cpu_usage_seconds_total\",\"container_cpu_user_seconds_total\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27998-fd92-7d31-96de-09fa3c264032",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:40.089784Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 32,
+       "promptTokenCount": 7499,
+       "totalTokenCount": 7531
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "limit": 50
+        },
+        "id": "call_545b412849f8449f8461fc49",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-00e9-7472-ab22-a3c540cd42cf",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:40.103531Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_545b412849f8449f8461fc49",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[\"cadvisor_version_info\",\"container_blkio_device_usage_total\",\"container_cpu_cfs_periods_total\",\"container_cpu_cfs_throttled_periods_total\",\"container_cpu_cfs_throttled_seconds_total\",\"container_cpu_load_average_10s\",\"container_cpu_load_d_average_10s\",\"container_cpu_system_seconds_total\",\"container_cpu_usage_seconds_total\",\"container_cpu_user_seconds_total\",\"container_file_descriptors\",\"container_fs_inodes_free\",\"container_fs_inodes_total\",\"container_fs_io_current\",\"container_fs_io_time_seconds_total\",\"container_fs_io_time_weighted_seconds_total\",\"container_fs_limit_bytes\",\"container_fs_read_seconds_total\",\"container_fs_reads_bytes_total\",\"container_fs_reads_merged_total\",\"container_fs_reads_total\",\"container_fs_sector_reads_total\",\"container_fs_sector_writes_total\",\"container_fs_usage_bytes\",\"container_fs_write_seconds_total\",\"container_fs_writes_bytes_total\",\"container_fs_writes_merged_total\",\"container_fs_writes_total\",\"container_last_seen\",\"container_memory_cache\",\"container_memory_failcnt\",\"container_memory_failures_total\",\"container_memory_kernel_usage\",\"container_memory_mapped_file\",\"container_memory_max_usage_bytes\",\"container_memory_rss\",\"container_memory_swap\",\"container_memory_total_active_file_bytes\",\"container_memory_total_inactive_file_bytes\",\"container_memory_usage_bytes\",\"container_memory_working_set_bytes\",\"container_network_receive_bytes_total\",\"container_network_receive_errors_total\",\"container_network_receive_packets_dropped_total\",\"container_network_receive_packets_total\",\"container_network_transmit_bytes_total\",\"container_network_transmit_errors_total\",\"container_network_transmit_packets_dropped_total\",\"container_network_transmit_packets_total\",\"container_oom_events_total\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-2188-725e-9855-042a05b8d0ee",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:49.300617Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 32,
+       "promptTokenCount": 7857,
+       "totalTokenCount": 7889
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "limit": 100
+        },
+        "id": "call_7ac9fa6c423843a183ff939b",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-24e9-754a-95b2-07f83ea91526",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:49.319582Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_7ac9fa6c423843a183ff939b",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[\"cadvisor_version_info\",\"container_blkio_device_usage_total\",\"container_cpu_cfs_periods_total\",\"container_cpu_cfs_throttled_periods_total\",\"container_cpu_cfs_throttled_seconds_total\",\"container_cpu_load_average_10s\",\"container_cpu_load_d_average_10s\",\"container_cpu_system_seconds_total\",\"container_cpu_usage_seconds_total\",\"container_cpu_user_seconds_total\",\"container_file_descriptors\",\"container_fs_inodes_free\",\"container_fs_inodes_total\",\"container_fs_io_current\",\"container_fs_io_time_seconds_total\",\"container_fs_io_time_weighted_seconds_total\",\"container_fs_limit_bytes\",\"container_fs_read_seconds_total\",\"container_fs_reads_bytes_total\",\"container_fs_reads_merged_total\",\"container_fs_reads_total\",\"container_fs_sector_reads_total\",\"container_fs_sector_writes_total\",\"container_fs_usage_bytes\",\"container_fs_write_seconds_total\",\"container_fs_writes_bytes_total\",\"container_fs_writes_merged_total\",\"container_fs_writes_total\",\"container_last_seen\",\"container_memory_cache\",\"container_memory_failcnt\",\"container_memory_failures_total\",\"container_memory_kernel_usage\",\"container_memory_mapped_file\",\"container_memory_max_usage_bytes\",\"container_memory_rss\",\"container_memory_swap\",\"container_memory_total_active_file_bytes\",\"container_memory_total_inactive_file_bytes\",\"container_memory_usage_bytes\",\"container_memory_working_set_bytes\",\"container_network_receive_bytes_total\",\"container_network_receive_errors_total\",\"container_network_receive_packets_dropped_total\",\"container_network_receive_packets_total\",\"container_network_transmit_bytes_total\",\"container_network_transmit_errors_total\",\"container_network_transmit_packets_dropped_total\",\"container_network_transmit_packets_total\",\"container_oom_events_total\",\"container_pressure_cpu_stalled_seconds_total\",\"container_pressure_cpu_waiting_seconds_total\",\"container_pressure_io_stalled_seconds_total\",\"container_pressure_io_waiting_seconds_total\",\"container_pressure_memory_stalled_seconds_total\",\"container_pressure_memory_waiting_seconds_total\",\"container_processes\",\"container_scrape_error\",\"container_sockets\",\"container_spec_cpu_period\",\"container_spec_cpu_quota\",\"container_spec_cpu_shares\",\"container_spec_memory_limit_bytes\",\"container_spec_memory_reservation_limit_bytes\",\"container_spec_memory_swap_limit_bytes\",\"container_start_time_seconds\",\"container_tasks_state\",\"container_threads\",\"container_threads_max\",\"container_ulimits_soft\",\"go_gc_cycles_automatic_gc_cycles_total\",\"go_gc_cycles_forced_gc_cycles_total\",\"go_gc_cycles_total_gc_cycles_total\",\"go_gc_duration_seconds\",\"go_gc_duration_seconds_count\",\"go_gc_duration_seconds_sum\",\"go_gc_gogc_percent\",\"go_gc_gomemlimit_bytes\",\"go_gc_heap_allocs_by_size_bytes_bucket\",\"go_gc_heap_allocs_by_size_bytes_count\",\"go_gc_heap_allocs_by_size_bytes_sum\",\"go_gc_heap_allocs_bytes_total\",\"go_gc_heap_allocs_objects_total\",\"go_gc_heap_frees_by_size_bytes_bucket\",\"go_gc_heap_frees_by_size_bytes_count\",\"go_gc_heap_frees_by_size_bytes_sum\",\"go_gc_heap_frees_bytes_total\",\"go_gc_heap_frees_objects_total\",\"go_gc_heap_goal_bytes\",\"go_gc_heap_live_bytes\",\"go_gc_heap_objects_objects\",\"go_gc_heap_tiny_allocs_objects_total\",\"go_gc_limiter_last_enabled_gc_cycle\",\"go_gc_pauses_seconds_bucket\",\"go_gc_pauses_seconds_count\",\"go_gc_pauses_seconds_sum\",\"go_gc_scan_globals_bytes\",\"go_gc_scan_heap_bytes\",\"go_gc_scan_stack_bytes\",\"go_gc_scan_total_bytes\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-32e2-732a-81af-3152d52cbb69",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:54.058761Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 47,
+       "promptTokenCount": 8561,
+       "totalTokenCount": 8608
+      }
+     },
+     "parts": [
+      {
+       "text": "\nLet me continue looking for more metrics and check for Kubernetes-specific metrics:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "regex": "kube_"
+        },
+        "id": "call_f25734b2cdfa48c68dbd93bb",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-3780-7316-82db-bd2e6371ddd4",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:06:54.077508Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_f25734b2cdfa48c68dbd93bb",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[\"kube_daemonset_created\",\"kube_daemonset_metadata_generation\",\"kube_daemonset_status_current_number_scheduled\",\"kube_daemonset_status_desired_number_scheduled\",\"kube_daemonset_status_number_available\",\"kube_daemonset_status_number_misscheduled\",\"kube_daemonset_status_number_ready\",\"kube_daemonset_status_number_unavailable\",\"kube_daemonset_status_observed_generation\",\"kube_daemonset_status_updated_number_scheduled\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-549e-71a6-bb53-c0c98f41f9c4",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:02.478169Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 33,
+       "promptTokenCount": 8706,
+       "totalTokenCount": 8739
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "regex": "pod_"
+        },
+        "id": "call_823cd86b1c194d7881da4b5e",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-585f-7e60-8b21-7dab1d25c766",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:02.494206Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_823cd86b1c194d7881da4b5e",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "output": "[\"kube_pod_completion_time\",\"kube_pod_container_info\",\"kube_pod_container_resource_limits\",\"kube_pod_container_resource_requests\",\"kube_pod_container_state_started\",\"kube_pod_container_status_last_terminated_exitcode\",\"kube_pod_container_status_last_terminated_reason\",\"kube_pod_container_status_last_terminated_timestamp\",\"kube_pod_container_status_ready\",\"kube_pod_container_status_restarts_total\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-7111-7d94-8f3e-dc8058af775a",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:09.689814Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 27,
+       "promptTokenCount": 8820,
+       "totalTokenCount": 8847
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasource Loki datasource\n<tool_call>regex": "payments"
+        },
+        "id": "call_b029f592bddc4a2a8fc55804",
+        "name": "list_prometheus_metric_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-7489-77fc-81cb-6af141ec2f14",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:09.703883Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_b029f592bddc4a2a8fc55804",
+        "name": "list_prometheus_metric_names",
+        "response": {
+         "error": "Tool execution failed. Details: getting backend: get datasource by uid : [GET /datasources/uid/{uid}][400] getDataSourceByUidBadRequest {\"message\":\"id is invalid\"}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-8247-7398-91de-94e1db14727a",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:13.976194Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 24,
+       "promptTokenCount": 8897,
+       "totalTokenCount": 8921
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "loki"
+        },
+        "id": "call_37415928d17146979b572fe2",
+        "name": "list_loki_label_names"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-854a-7e6f-9330-1b98748e7d81",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:13.993314Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_37415928d17146979b572fe2",
+        "name": "list_loki_label_names",
+        "response": {
+         "output": "[\"app\",\"cluster\",\"container\",\"instance\",\"job\",\"namespace\",\"pod\",\"service_name\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-9111-76f2-b440-57e76c1f7b9d",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:18.174454Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 33,
+       "promptTokenCount": 8949,
+       "totalTokenCount": 8982
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "loki",
+         "labelName": "app"
+        },
+        "id": "call_db66ce65e9c14a03be6e2e58",
+        "name": "list_loki_label_values"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-95be-7bb1-b477-5d0b70082bea",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:18.20506Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_db66ce65e9c14a03be6e2e58",
+        "name": "list_loki_label_values",
+        "response": {
+         "output": "[\"alloy\",\"cart-api\",\"checkout-web\",\"grafana\",\"kagent-grafana-mcp\",\"kustomize-controller\",\"loki\",\"payments-api\",\"secure-byo-native-controller\",\"source-controller\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-ae71-71d6-b348-658f95e63c1e",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:25.892228Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 50,
+       "promptTokenCount": 9033,
+       "totalTokenCount": 9083
+      }
+     },
+     "parts": [
+      {
+       "text": "\nGreat! I found the payments-api app. Let me get more details about it:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "loki",
+         "labelName": "namespace"
+        },
+        "id": "call_137ccb853d304a80bf7e4663",
+        "name": "list_loki_label_values"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-b3d5-77ab-91fc-ec51bc160485",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:25.907659Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_137ccb853d304a80bf7e4663",
+        "name": "list_loki_label_values",
+        "response": {
+         "output": "[\"checkout-demo\",\"grafana-mcp-lab\",\"kagent\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-c74f-7085-a917-ad60ba929288",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:31.712054Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 33,
+       "promptTokenCount": 9107,
+       "totalTokenCount": 9140
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "loki",
+         "labelName": "pod"
+        },
+        "id": "call_56b51432ee674fef9b1fd8df",
+        "name": "list_loki_label_values"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-ca94-7583-9fa4-9d99cc05718e",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:31.730617Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_56b51432ee674fef9b1fd8df",
+        "name": "list_loki_label_values",
+        "response": {
+         "output": "[\"agentshield-poc-7bf55cb8b6-g6x7z\",\"alloy-6ccd6bdf-h8kh5\",\"cart-api-76c78d6c5b-68xkh\",\"checkout-web-784b858d84-trfhj\",\"checkout-web-784b858d84-vphxq\",\"grafana-6c6fdd46f5-7d82f\",\"graph-context-lab-546994c555-2rn82\",\"hostprobe\",\"kagent-controller-665ff5bc7d-ddjgn\",\"kagent-default-56f55b7b4f-2hgd2\",\"kagent-default-77c65fc4c7-6vhk5\",\"kagent-grafana-mcp-88797886d-8btvh\",\"kagent-grafana-mcp-cd9c9bc9-6vl2c\",\"kagent-postgresql-5b66d898bd-4c662\",\"kagent-ui-68d46549d6-cz9xx\",\"kustomize-controller-6ff4686d64-gqsvj\",\"kyverno-live-7957769bb9-q8n6w\",\"loki-74b599cc6f-l96gr\",\"loki-7d78d69fc6-7x9ks\",\"lookout-config-review-janitor-29955570-zl8rl\",\"lookout-config-review-janitor-29955585-7zk2c\",\"lookout-config-review-janitor-29955600-r9zrp\",\"lookout-config-review-mcp-5bf6bbc8f-k95k5\",\"lookout-gitlab-mcp-57ccfbcc48-66qvc\",\"payments-api-587b9d5d4c-tkmkd\",\"secure-byo-native-controller-647574c6d8-fvvg9\",\"source-controller-8444c976b-xv8pm\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-dc3f-7d76-b831-9959f88a90e1",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:37.958559Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 62,
+       "promptTokenCount": 9591,
+       "totalTokenCount": 9653
+      }
+     },
+     "parts": [
+      {
+       "text": "\nPerfect! I can see there's a payments-api pod in the checkout-demo namespace. Let me get more metrics and logs for this specific workload:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "labelName": "namespace"
+        },
+        "id": "call_3f6f0111f29d4a0d8e040930",
+        "name": "list_prometheus_label_values"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-e2f5-790f-aa09-29bf93fc98ee",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:37.971852Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_3f6f0111f29d4a0d8e040930",
+        "name": "list_prometheus_label_values",
+        "response": {
+         "output": "[\"agent-flow-demo\",\"agentshield-demo\",\"agentshield-poc-observer\",\"ate-system\",\"checkout-demo\",\"classic-agents\",\"classic-gateway\",\"classic-system\",\"dapr-triage-lab\",\"dapr-triage-system\",\"default\",\"eval-live-1795470811\",\"grafana-mcp-lab\",\"graph-context-lab\",\"guard-demo\",\"kagent\",\"kagent-mcp-apps-poc\",\"kagent-tools\",\"kube-node-lease\",\"kube-public\",\"kube-system\",\"kyverno\",\"kyverno-dashboard-demo\",\"kyverno-recovery-live\",\"local-path-storage\",\"podcertificate-controller-system\",\"policy-demo-compliant\",\"policy-demo-noncompliant\",\"policy-reporter\",\"secure-byo-gateway-system\",\"secure-byo-hosted\",\"secure-byo-kro\",\"secure-byo-kro-system\",\"secure-kro-standalone\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a27999-fb8b-7d5e-b7a4-fe0325749218",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:45.821114Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 59,
+       "promptTokenCount": 9836,
+       "totalTokenCount": 9895
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "labelName": "pod",
+         "matches": [
+          {
+           "name": "namespace",
+           "type": "=",
+           "value": "checkout-demo"
+          }
+         ]
+        },
+        "id": "call_1e29acf7c14148f2a83e1385",
+        "name": "list_prometheus_label_values"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-01bf-7d25-8019-34baa0251778",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:45.854116Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_1e29acf7c14148f2a83e1385",
+        "name": "list_prometheus_label_values",
+        "response": {
+         "error": "Tool execution failed. Details: listing Prometheus label values: listing Prometheus label values: bad_data: match[] must contain at least one non-empty matcher"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-1a63-784c-82ee-fbfd7053aa53",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:54.013408Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 63,
+       "promptTokenCount": 9933,
+       "totalTokenCount": 9996
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "labelName": "pod",
+         "matches": [
+          {
+           "filters": [
+            {
+             "name": "namespace",
+             "type": "=",
+             "value": "checkout-demo"
+            }
+           ]
+          }
+         ]
+        },
+        "id": "call_add639c733fa4fb8a0e0a21f",
+        "name": "list_prometheus_label_values"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-21b1-73ba-bc0b-aa2ee2cef702",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:54.0312Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_add639c733fa4fb8a0e0a21f",
+        "name": "list_prometheus_label_values",
+        "response": {
+         "output": "[\"cart-api-76c78d6c5b-68xkh\",\"checkout-web-784b858d84-trfhj\",\"checkout-web-784b858d84-vphxq\",\"payments-api-587b9d5d4c-tkmkd\"]"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-2b4e-78b1-817e-b7790bbbfd42",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:59.742756Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 112,
+       "promptTokenCount": 10068,
+       "totalTokenCount": 10180
+      }
+     },
+     "parts": [
+      {
+       "text": "\nExcellent! Now let me get some metrics for the payments-api pod. Let me first check what container metrics are available:\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "endTime": "now",
+         "expr": "container_cpu_usage_seconds_total{namespace=\"checkout-demo\", pod=\"payments-api-587b9d5d4c-tkmkd\"}[5m]",
+         "queryType": "range",
+         "stepSeconds": 30
+        },
+        "id": "call_2a1aad9e9ce94fa69532b3fd",
+        "name": "query_prometheus"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-380f-70f0-b322-e28e73694767",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:07:59.755752Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_2a1aad9e9ce94fa69532b3fd",
+        "name": "query_prometheus",
+        "response": {
+         "error": "Tool execution failed. Details: parsing start time: syntax error: unexpected $end, expecting tNOW or tDIGIT at character 2 starting with \"\""
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-4579-7cb6-ab83-79b11d4b7640",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:08:05.3351Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 75,
+       "promptTokenCount": 10221,
+       "totalTokenCount": 10296
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "endTime": "now",
+         "expr": "container_cpu_usage_seconds_total{namespace=\"checkout-demo\", pod=\"payments-api-587b9d5d4c-tkmkd\"}",
+         "queryType": "instant"
+        },
+        "id": "call_0d75fd73b959459ba8aaf738",
+        "name": "query_prometheus"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-4deb-74bf-89f4-4424e18a822c",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:08:05.353029Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_0d75fd73b959459ba8aaf738",
+        "name": "query_prometheus",
+        "response": {
+         "output": "{\"data\":[{\"metric\":{\"__name__\":\"container_cpu_usage_seconds_total\",\"cluster\":\"lab-kind\",\"cpu\":\"total\",\"id\":\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod0222e4fa_1287_43a1_8991_c3f0b16171e8.slice\",\"instance\":\"kagent-alpha17-control-plane\",\"job\":\"cadvisor\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\"},\"value\":[1797336485.345,\"0.433909\"]},{\"metric\":{\"__name__\":\"container_cpu_usage_seconds_total\",\"cluster\":\"lab-kind\",\"cpu\":\"total\",\"id\":\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod0222e4fa_1287_43a1_8991_c3f0b16171e8.slice/cri-containerd-834c7ed70bf9289bcea9ec401451c83d21a031b7ab69bd373a9a52b391b7ee29.scope\",\"image\":\"registry.k8s.io/pause:3.10\",\"instance\":\"kagent-alpha17-control-plane\",\"job\":\"cadvisor\",\"name\":\"834c7ed70bf9289bcea9ec401451c83d21a031b7ab69bd373a9a52b391b7ee29\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\"},\"value\":[1797336485.345,\"0.01694\"]}]}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-70d7-73be-95de-df267a4a1aad",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:08:16.344736Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 74,
+       "promptTokenCount": 10712,
+       "totalTokenCount": 10786
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "endTime": "now",
+         "expr": "container_memory_usage_bytes{namespace=\"checkout-demo\", pod=\"payments-api-587b9d5d4c-tkmkd\"}",
+         "queryType": "instant"
+        },
+        "id": "call_96ed3f955fb143e783a715d3",
+        "name": "query_prometheus"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-78f0-799f-8c64-79fa66c23bcb",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:08:16.366282Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_96ed3f955fb143e783a715d3",
+        "name": "query_prometheus",
+        "response": {
+         "output": "{\"data\":[{\"metric\":{\"__name__\":\"container_memory_usage_bytes\",\"cluster\":\"lab-kind\",\"id\":\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod0222e4fa_1287_43a1_8991_c3f0b16171e8.slice\",\"instance\":\"kagent-alpha17-control-plane\",\"job\":\"cadvisor\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\"},\"value\":[1797336496.356,\"552960\"]},{\"metric\":{\"__name__\":\"container_memory_usage_bytes\",\"cluster\":\"lab-kind\",\"id\":\"/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pod0222e4fa_1287_43a1_8991_c3f0b16171e8.slice/cri-containerd-834c7ed70bf9289bcea9ec401451c83d21a031b7ab69bd373a9a52b391b7ee29.scope\",\"image\":\"registry.k8s.io/pause:3.10\",\"instance\":\"kagent-alpha17-control-plane\",\"job\":\"cadvisor\",\"name\":\"834c7ed70bf9289bcea9ec401451c83d21a031b7ab69bd373a9a52b391b7ee29\",\"namespace\":\"checkout-demo\",\"pod\":\"payments-api-587b9d5d4c-tkmkd\"},\"value\":[1797336496.356,\"208896\"]}]}"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-803c-725d-8814-ce4481a65170",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:08:21.022204Z",
+      "kagent.dev/a2a/usage": {
+       "candidatesTokenCount": 99,
+       "promptTokenCount": 11188,
+       "totalTokenCount": 11287
+      }
+     },
+     "parts": [
+      {
+       "text": "\n"
+      },
+      {
+       "data": {
+        "args": {
+         "datasourceUid": "prometheus",
+         "endTime": "now",
+         "expr": "container_network_receive_bytes_total{namespace=\"checkout-demo\", pod=\"payments-api-587b9d5d4c-tkmkd\"}[5m]",
+         "queryType": "range",
+         "startTime": "now-5m",
+         "stepSeconds": 30
+        },
+        "id": "call_2eee948f01af424193d91b0a",
+        "name": "query_prometheus"
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_call"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799a-8b3a-7356-a8ed-5aa4d46291c8",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:08:21.048659Z"
+     },
+     "parts": [
+      {
+       "data": {
+        "id": "call_2eee948f01af424193d91b0a",
+        "name": "query_prometheus",
+        "response": {
+         "error": "Tool execution failed. Details: querying Prometheus range: bad_data: invalid parameter \"query\": invalid expression type \"range vector\" for range query, must be Scalar or instant Vector"
+        }
+       },
+       "metadata": {
+        "kagent.dev/a2a/part-type": "function_response"
+       }
+      }
+     ]
+    },
+    {
+     "artifactId": "01a2799c-4e05-7eab-8070-bb7d86540164",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:16.453897365Z"
+     },
+     "parts": [
+      {
+       "text": "\n"
+      }
+     ]
+    }
+   ],
+   "contextId": "01a27997-ae0f-7b8a-8a2e-0f52faf9537f",
+   "history": [
+    {
+     "messageId": "1e54b191-72e8-4462-aca4-d6d0bd20af75",
+     "contextId": "01a27997-ae0f-7b8a-8a2e-0f52faf9537f",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:05:13.399449563Z"
+     },
+     "parts": [
+      {
+       "text": "Build an incident evidence pack for payments-api in checkout-demo that I can paste into a ticket: scope (one pod / workload / namespace), metrics with the PromQL used, logs with the LogQL used, a Grafana dashboard deeplink with the cluster/namespace/pod variables set, and a verification query that will prove the fix worked."
+      }
+     ],
+     "role": "ROLE_USER",
+     "taskId": "01a27997-af02-7f17-8db7-b57b54e91d37"
+    }
+   ],
+   "metadata": {
+    "https://google.github.io/adk-docs/a2a/a2a-extension/": true,
+    "https://kagent.dev/extensions/usage/v1": {
+     "cachedInputTokens": 0,
+     "inputTokens": 213258,
+     "outputTokens": 1291,
+     "reasoningTokens": 0,
+     "totalTokens": 214549
+    },
+    "kagent.dev/a2a/task-created-at": "2026-12-15T12:05:13.617264Z"
+   },
+   "status": {
+    "message": {
+     "messageId": "01a2799c-6002-7534-91ca-54a9555c4388",
+     "contextId": "01a27997-ae0f-7b8a-8a2e-0f52faf9537f",
+     "metadata": {
+      "kagent.dev/a2a/timeline-position": "2026-12-15T12:10:21.058342206Z"
+     },
+     "parts": [
+      {
+       "text": "llm error response (code STREAM_ERROR): \"context deadline exceeded (Client.Timeout or context cancellation while reading body)\""
+      }
+     ],
+     "role": "ROLE_AGENT",
+     "taskId": "01a27997-af02-7f17-8db7-b57b54e91d37"
+    },
+    "state": "TASK_STATE_FAILED",
+    "timestamp": "2026-12-15T12:10:21.058342206Z"
+   }
+  }
+ }
+}

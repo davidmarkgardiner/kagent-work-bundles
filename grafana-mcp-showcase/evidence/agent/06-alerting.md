@@ -1,8 +1,8 @@
 # grafana-showcase-agent: 06-alerting
 
 - state: `TASK_STATE_COMPLETED`  
-- wall time: 74.8s  
-- MCP tool calls (6): `alerting_manage_rules`, `alerting_manage_rules`, `alerting_manage_rules`, `alerting_manage_rules`, `alerting_manage_rules`, `list_datasources`
+- wall time: 282.4s  
+- MCP tool calls (6): `alerting_manage_rules`, `alerting_manage_rules`, `alerting_manage_rules`, `alerting_manage_rules`, `alerting_manage_routing`, `alerting_manage_routing`
 
 ## Prompt
 
@@ -13,75 +13,64 @@ Which Grafana alert rules exist, which are firing right now and for which pods, 
 ## Tool calls
 
 - `alerting_manage_rules` `{"operation": "list", "rule_limit": 200}`
-  - returned: `[{"uid":"pod-crashlooping","title":"PodCrashLooping","state":"firing","health":"ok","folder_uid":"ag7cdjcuinapsa","rule_group":"checkout-demo-crashes","for":"1m0s","last_evaluation":"2026-12-15T11:59:00Z","labels":{"severity":"critical","te`
-- `alerting_manage_rules` `{"operation": "get", "rule_uid": "pod-crashlooping"}`
-  - returned: `{"uid":"pod-crashlooping","title":"PodCrashLooping","folder_uid":"ag7cdjcuinapsa","rule_group":"checkout-demo-crashes","condition":"C","no_data_state":"NoData","exec_err_state":"Alerting","for":"1m0s","annotations":{"dashboard_uid":"k8s-pod`
-- `alerting_manage_rules` `{"operation": "get", "rule_uid": "pod-oomkilled"}`
-  - returned: `{"uid":"pod-oomkilled","title":"ContainerOOMKilled","folder_uid":"ag7cdjcuinapsa","rule_group":"checkout-demo-crashes","condition":"C","no_data_state":"NoData","exec_err_state":"Alerting","for":"0s","annotations":{"dashboard_uid":"k8s-pod-c`
-- `alerting_manage_rules` `{"operation": "list", "rule_limit": 200, "states": ["normal"]}`
+  - returned: `[{"uid":"pod-crashlooping","title":"PodCrashLooping","state":"normal","health":"nodata","folder_uid":"eg7czd74ctp1ca","rule_group":"checkout-demo-crashes","for":"1m0s","last_evaluation":"2026-12-15T15:25:50Z","labels":{"severity":"critical"`
+- `alerting_manage_rules` `{"operation": "list", "rule_limit": 200, "states": ["firing"]}`
   - returned: `null`
-- `alerting_manage_rules` `{"operation": "list", "rule_limit": 200, "states": ["firing", "pending", "normal", "recovering", "nodata", "error"]}`
-  - returned: `[{"uid":"pod-crashlooping","title":"PodCrashLooping","state":"firing","health":"ok","folder_uid":"ag7cdjcuinapsa","rule_group":"checkout-demo-crashes","for":"1m0s","last_evaluation":"2026-12-15T12:00:00Z","labels":{"severity":"critical","te`
-- `list_datasources` `{"type": "prometheus"}`
-  - returned: `{"datasources":[{"id":1,"uid":"prometheus","name":"Prometheus","type":"prometheus","isDefault":true}],"total":1,"hasMore":false}`
+- `alerting_manage_rules` `{"operation": "get", "rule_uid": "pod-crashlooping"}`
+  - returned: `{"uid":"pod-crashlooping","title":"PodCrashLooping","folder_uid":"eg7czd74ctp1ca","rule_group":"checkout-demo-crashes","condition":"C","no_data_state":"NoData","exec_err_state":"Alerting","for":"1m0s","annotations":{"dashboard_uid":"k8s-pod`
+- `alerting_manage_rules` `{"operation": "get", "rule_uid": "pod-oomkilled"}`
+  - returned: `{"uid":"pod-oomkilled","title":"ContainerOOMKilled","folder_uid":"eg7czd74ctp1ca","rule_group":"checkout-demo-crashes","condition":"C","no_data_state":"NoData","exec_err_state":"Alerting","for":"0s","annotations":{"dashboard_uid":"k8s-pod-c`
+- `alerting_manage_routing` `{"operation": "get_notification_policies"}`
+  - returned: `{"active_time_intervals":null,"group_by":["grafana_folder","alertname"],"mute_time_intervals":null,"receiver":"grafana-default-email","routes":null}`
+- `alerting_manage_routing` `{"operation": "get_contact_points"}`
+  - returned: `[{"uid":"","name":"email receiver","type":"email"}]`
 
 ## Answer
 
-I'll help you analyze the Grafana alert rules. Let me start by listing all alert rules and then check which ones are firing.
+I'll help you analyze the Grafana alert rules. Let me start by listing all alert rules to see what exists, then examine the firing ones in detail.
 
 
 
 
+Let me get the full details of the existing alert rules to see their queries and thresholds:
 
 
 
 
+Now let me check the notification routing configuration to see where alerts are sent:
 
 
 
 
 ## Grafana Alert Rules Summary
 
-### Current Alert Rules (2 total)
+**Currently Active Rules (2 total):**
 
-#### 1. PodCrashLooping (Critical)
+### 1. PodCrashLooping (Critical)
 - **UID**: `pod-crashlooping`
-- **State**: Firing
-- **Folder**: checkout-demo-crashes
-- **For**: 1 minute
-- **Query**: 
-  ```promql
-  sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace="checkout-demo"}[10m]))
-  ```
+- **State**: Normal (not firing)
+- **Query**: `sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace="checkout-demo"}[10m]))`
 - **Threshold**: > 2 restarts in 10 minutes
-- **Affected Pods**:
-  - `cart-api-76c78d6c5b-68xkh` (cart-api container) - **Alerting** since 11:58:00Z
-  - `payments-api-587b9d5d4c-tkmkd` (payments-api container) - **Pending** since 11:59:00Z
-  - `checkout-web-784b858d84-trfhj` (checkout-web container) - Normal
-  - `checkout-web-784b858d84-vphxq` (checkout-web container) - Normal
+- **For**: 1 minute
+- **Scope**: checkout-demo namespace only
+- **Labels**: severity=critical, team=payments
+- **Dashboard**: k8s-pod-crash-evidence
 
-#### 2. ContainerOOMKilled (Warning)
+### 2. ContainerOOMKilled (Warning)
 - **UID**: `pod-oomkilled`
-- **State**: Firing
-- **Folder**: checkout-demo-crashes
-- **For**: 0 seconds
-- **Query**: 
-  ```promql
-  max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{namespace="checkout-demo", reason="OOMKilled"})
-  ```
-- **Threshold**: > 0 (any OOM kills)
-- **Affected Pods**:
-  - `cart-api-76c78d6c5b-68xkh` (cart-api container) - **Alerting** since 11:18:00Z
+- **State**: Normal (not firing)
+- **Query**: `max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{namespace="checkout-demo", reason="OOMKilled"})`
+- **Threshold**: > 0 (detects any OOM kill)
+- **For**: 0 seconds (immediate)
+- **Scope**: checkout-demo namespace only
+- **Labels**: severity=warning, team=payments
+- **Dashboard**: k8s-pod-crash-evidence
 
-### Notification Routing
-Both rules are labeled with:
-- `severity`: critical/warning
-- `team`: payments
+**Firing Status**: No alerts are currently firing.
 
-The notification routing configuration is not visible through the alert rules API, but based on the labels, notifications are likely routed to the payments team's notification channels.
+**Notification Routing**:
+- **Grouped by**: grafana_folder, alertname
+- **Receiver**: grafana-default-email (email receiver)
+- **No custom routes or mute intervals configured**
 
-### Dashboard Links
-- Crash evidence dashboard: `k8s-pod-crash-evidence`
-- Runbook: https://example.invalid/runbooks/pod-crashlooping
-
-**Note**: The `cart-api-76c78d6c5b-68xkh` pod is affected by both alerts, indicating it's experiencing both restart loops and OOM kills.
+Both rules are scoped to the `checkout-demo` namespace and monitor container restarts and OOM kills. The crashlooping rule requires 2+ restarts in 10 minutes before triggering, while the OOM rule triggers immediately if any container is killed due to out-of-memory conditions.

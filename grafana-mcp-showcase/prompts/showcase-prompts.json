@@ -38,7 +38,7 @@
   {
     "id": "07-evidence-pack",
     "use_case": "Incident ticket evidence pack",
-    "prompt": "Build an incident evidence pack for payments-api in checkout-demo that I can paste into a ticket: scope (one pod / workload / namespace), metrics with the PromQL used, logs with the LogQL used, a Grafana dashboard deeplink with the cluster/namespace/pod variables set, and a verification query that will prove the fix worked. Use Prometheus datasource UID prometheus, Loki datasource UID loki, and dashboard UID k8s-pod-crash-evidence. Use at most 8 tool calls. Query kube_pod_container_status_restarts_total for pods matching payments-api.* and Loki logs for app=payments-api. State any evidence gaps.",
+    "prompt": "Build an incident evidence pack for payments-api in checkout-demo that I can paste into a ticket: scope (one pod / workload / namespace), metrics with the PromQL used, logs with the LogQL used, a Grafana dashboard deeplink with the cluster/namespace/pod variables set, and a verification query that will prove the fix worked. Use Prometheus datasource UID prometheus, Loki datasource UID loki, and dashboard UID k8s-pod-crash-evidence. Use at most 8 tool calls. Query kube_pod_container_status_restarts_total for pods matching payments-api.* and Loki logs for app=payments-api. State any evidence gaps. Use Prometheus datasource uid prometheus, Loki datasource uid loki, dashboard uid k8s-pod-crash-evidence and cluster label lab-kind. Use at most 8 tool calls; do not search for dashboards or list metric names.",
     "expect": "Structured pack with exact queries, a generate_deeplink dashboard URL including var-namespace=checkout-demo, and a verification query (restarts flat / ready=1)."
   },
   {

@@ -7,7 +7,7 @@ Copy this entire folder into your workspace and open [WORK-AGENT-START-PROMPT.md
 | When | Where | What was proven | Gap |
 |---|---|---|---|
 | 8 Jun 2026 | old home-lab cluster (now retired) | Direct MCP path: `initialize`, `tools/list`, `list_datasources` (Alertmanager, Loki, Mimir, Prometheus), `query_prometheus count(up)` = 48. `RemoteMCPServer` and `grafana-evidence-agent` Accepted/Ready. See the [June lab notes](https://github.com/davidmarkgardiner/kagent-public/blob/main/docs/observability/grafana-mcp-home-lab.md). | The agent never answered: the model backend was broken. |
-| **15 Dec 2026** | home-lab kind cluster, kagent 1.0.0-alpha17 + Substrate | **This bundle.** Direct MCP 26/26, token write-denial 3/3, agent answered 8 of 9 showcase prompts end to end (one model timeout). | One A2A task timed out, and two completed tasks gave partial answers. The 0.9 manifests passed lab server-side validation. Workplace runtime proof is pending. |
+| **15 Dec 2026** | home-lab kind cluster, kagent 1.0.0-alpha17 + Substrate | **This bundle.** Direct MCP 26/26, token write-denial 3/3, agent completed all 9 showcase prompts end to end (prompt 07 after adding UIDs and a call cap). | Prompt 07 timed out until tightened; some completed answers are partial (see the sheet). The 0.9 manifests passed lab server-side validation. Workplace runtime proof is pending. |
 
 Start with [`PROMPT-SHEET.md`](PROMPT-SHEET.md) (what to ask and what you get back) or the
 [per-prompt receipts and results](evidence/agent/SUMMARY.md). To hand this to the work agent, give it
@@ -114,3 +114,7 @@ Remove the lab with `kubectl delete ns checkout-demo grafana-mcp-lab` and
 `kubectl delete -f lab/30-agent.<api>.yaml -f lab/25-remotemcpserver.<api>.yaml -f lab/20-grafana-mcp.yaml`
 plus `kubectl -n kagent delete secret kagent-grafana-mcp-token`, and the three
 `grafana-mcp-lab-*` ClusterRoles and ClusterRoleBindings.
+
+Lab-only caveat: the lab Grafana and Prometheus keep no persistent volume. After a node or
+VM restart, rerun `scripts/lab-up.sh` (Grafana lost the service account, so MCP calls return
+401) and delete the Prometheus pod (on 15 Dec it stopped ingesting after the restart).
