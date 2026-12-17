@@ -1,0 +1,86 @@
+# Platform-owned kro template, installed once per cluster by platform/install.sh.
+# Teams ship short ReleasedAgent instances; kro expands each into a kagent Agent.
+# __ENV__ and __*_REF__ come from platform/catalog/<env>.env, so the same
+# instance resolves to that environment's approved skill versions.
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: released-agent
+spec:
+  schema:
+    apiVersion: v1alpha1
+    group: agents.demo.io
+    kind: ReleasedAgent
+    types:
+      SkillID: string | enum=fleet-health
+    spec:
+      modelConfig: string | required=true
+      description: string | default=""
+      systemPrompt: string | required=true minLength=1
+      skills: '[]SkillID | default=[] uniqueItems=true'
+    # kro refuses template changes that remove a field (a breaking CRD change),
+    # so fields stay once released. Agents get the instance's name.
+    status:
+      agentName: ${schema.metadata.name}
+  resources:
+  - id: agentWithSkills
+    includeWhen:
+    - ${size(schema.spec.skills) > 0}
+    template:
+      apiVersion: kagent.dev/v1alpha2
+      kind: Agent
+      metadata:
+        name: ${schema.metadata.name}
+        namespace: ${schema.metadata.namespace}
+        labels:
+          agents.demo.io/environment: __ENV__
+      spec:
+        type: Declarative
+        description: ${schema.spec.description}
+        declarative:
+          modelConfig: ${schema.spec.modelConfig}
+          systemMessage: ${schema.spec.systemPrompt}
+          stream: false
+          deployment:
+            resources:
+              requests: {cpu: 50m, memory: 256Mi}
+              limits: {memory: 1Gi}
+          tools: []
+        skills:
+          gitRefs: ${schema.spec.skills.map(id, {"fleet-health":dyn({"url":dyn("git://skills-git.kagent.svc/skills.git"),"ref":dyn("__FLEET_HEALTH_REF__"),"path":dyn("fleet-health"),"name":dyn("fleet-health")})}[id])}
+    # Ready only when kagent has caught up with the current spec: right after a
+    # change (or a rollback) the old Ready=True is still there for a moment.
+    # kagent rewrites Accepted and status.observedGeneration on every change,
+    # but the Ready condition only when it flips, so its generation goes stale.
+    readyWhen:
+    - ${agentWithSkills.status.conditions.exists(c, c.type == "Accepted" && c.status == "True" && c.observedGeneration == agentWithSkills.metadata.generation)}
+    - ${agentWithSkills.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}
+    - ${agentWithSkills.status.observedGeneration == agentWithSkills.metadata.generation}
+  - id: agentPlain
+    includeWhen:
+    - ${size(schema.spec.skills) == 0}
+    template:
+      apiVersion: kagent.dev/v1alpha2
+      kind: Agent
+      metadata:
+        name: ${schema.metadata.name}
+        namespace: ${schema.metadata.namespace}
+        labels:
+          agents.demo.io/environment: __ENV__
+      spec:
+        type: Declarative
+        description: ${schema.spec.description}
+        declarative:
+          modelConfig: ${schema.spec.modelConfig}
+          systemMessage: ${schema.spec.systemPrompt}
+          stream: false
+          deployment:
+            resources:
+              requests: {cpu: 50m, memory: 256Mi}
+              limits: {memory: 1Gi}
+          tools: []
+        # no skills block: kagent rejects an empty gitRefs list
+    readyWhen:
+    - ${agentPlain.status.conditions.exists(c, c.type == "Accepted" && c.status == "True" && c.observedGeneration == agentPlain.metadata.generation)}
+    - ${agentPlain.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}
+    - ${agentPlain.status.observedGeneration == agentPlain.metadata.generation}

@@ -1,0 +1,68 @@
+# Pre-prod cluster: follow the "preprod" tag in Nexus. cluster/prod has the
+# same objects with ref.tag: prod and the prod overlay.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: agent-manifests
+  namespace: flux-system
+spec:
+  interval: 1m                       # how often Flux checks Nexus for a new digest
+  url: oci://nexus:8082/agent-manifests
+  ref:
+    tag: preprod
+  insecure: true                     # demo Nexus is plain HTTP
+  secretRef:
+    name: nexus-creds
+  # Only artifacts CI signed after eval passed. An unsigned digest, even one
+  # someone tagged by hand, fails here and nothing is applied.
+  verify:
+    provider: cosign
+    secretRef:
+      name: cosign-pub
+---
+# 1. The agent instances and their ModelConfig. kro turns each instance into
+# an Agent; Flux waits until kro reports every instance ready.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agents
+  namespace: flux-system
+spec:
+  interval: 10m
+  sourceRef: {kind: OCIRepository, name: agent-manifests}
+  path: ./agents/overlays/preprod
+  serviceAccountName: flux-release   # namespaced rights only: see cluster/flux-release-rbac.yaml
+  prune: true
+  wait: true
+  timeout: 3m
+  # Flux can't tell when a kro instance is done: without status it looks
+  # finished. These expressions make Flux wait for kro to say ACTIVE.
+  healthCheckExprs:
+    - apiVersion: agents.demo.io/v1alpha1
+      kind: ReleasedAgent
+      current: status.state == 'ACTIVE'
+      failed: status.state == 'ERROR'
+  postBuild:
+    substituteFrom:                    # values that belong to this cluster
+      - kind: ConfigMap
+        name: cluster-vars
+---
+# 2. The smoke test, from the same artifact. Runs only after "agents" is
+# Ready at this revision, and is Ready only when the Job succeeds.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agent-smoke
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: agents
+  interval: 10m
+  retryInterval: 1m
+  sourceRef: {kind: OCIRepository, name: agent-manifests}
+  path: ./smoke
+  serviceAccountName: flux-release
+  prune: true
+  wait: true
+  force: true                        # Jobs are immutable: replace it on each release
+  timeout: 6m

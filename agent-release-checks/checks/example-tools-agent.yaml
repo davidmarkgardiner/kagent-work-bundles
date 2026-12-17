@@ -1,0 +1,21 @@
+agent: kagent/checks-tools-agent
+threshold: 1.0
+repeats: 3
+ping:
+  question: Reply with the single word PONG.
+  expect_exact: PONG
+skills:
+- skill: fleet-health
+  question: How do I run a quick fleet health check?
+  expect_contains:
+  - fleet-check.sh
+  expect_not_contains:
+  - don't have
+  - cannot
+tools:
+- tool: k8s_get_resources
+  server: kagent-tool-server
+  question: Please list the pods in the kagent namespace.
+  expect_tool_call: k8s_get_resources
+  expect_contains:
+  - STATUS

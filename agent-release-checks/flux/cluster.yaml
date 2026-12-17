@@ -1,0 +1,58 @@
+# One per cluster: follow this environment's tag, apply the agents, then run
+# the checks. Change ENV values per cluster (preprod/prod).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: agent-manifests
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: oci://NEXUS_HOST/agent-manifests        # WORK: your Nexus Docker repo
+  ref:
+    tag: preprod                               # prod cluster: prod
+  secretRef:
+    name: nexus-creds
+  verify:                                      # only artifacts CI signed after eval passed
+    provider: cosign
+    secretRef:
+      name: cosign-pub
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agents
+  namespace: flux-system
+spec:
+  interval: 10m
+  sourceRef: {kind: OCIRepository, name: agent-manifests}
+  path: ./agents/overlays/preprod              # prod cluster: ./agents/overlays/prod
+  prune: true
+  wait: true
+  timeout: 5m
+  # Ready means kagent caught up with this spec. kagent only rewrites the Ready
+  # condition when it flips, so compare status.observedGeneration instead.
+  healthCheckExprs:
+    - apiVersion: kagent.dev/v1alpha2
+      kind: Agent
+      current: status.observedGeneration == metadata.generation && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+      failed: status.conditions.exists(c, c.type == 'Accepted' && c.status == 'False')
+  postBuild:
+    substituteFrom:
+      - {kind: ConfigMap, name: cluster-vars}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agent-checks
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: agents
+  interval: 10m
+  retryInterval: 2m
+  sourceRef: {kind: OCIRepository, name: agent-manifests}
+  path: ./smoke
+  prune: true
+  wait: true
+  force: true                                  # Jobs are immutable: replace on each build
+  timeout: 10m

@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: checks-mock, namespace: kagent}
+spec:
+  selector: {matchLabels: {app: checks-mock}}
+  template:
+    metadata: {labels: {app: checks-mock}}
+    spec:
+      containers:
+        - {name: m, image: python:3.12-alpine, command: [python3, /app/mock_tools.py], volumeMounts: [{name: a, mountPath: /app}]}
+      volumes: [{name: a, configMap: {name: checks-mock}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: checks-mock, namespace: kagent}
+spec: {selector: {app: checks-mock}, ports: [{port: 80, targetPort: 8000}]}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: checks-model-key, namespace: kagent}
+stringData: {OPENAI_API_KEY: demo-key}
+---
+apiVersion: kagent.dev/v1alpha2
+kind: ModelConfig
+metadata: {name: checks-model, namespace: kagent}
+spec:
+  provider: OpenAI
+  model: mock-tools
+  apiKeySecret: checks-model-key
+  apiKeySecretKey: OPENAI_API_KEY
+  openAI: {baseUrl: http://checks-mock.kagent.svc/v1}
+---
+apiVersion: kagent.dev/v1alpha2
+kind: Agent
+metadata:
+  name: checks-tools-agent
+  namespace: kagent
+  labels: {checks-test: "true"}
+spec:
+  type: Declarative
+  description: Test agent with a real tool and a skill
+  skills:
+    gitRefs: [{url: "git://skills-git.kagent.svc/skills.git", ref: v2, path: fleet-health, name: fleet-health}]
+  declarative:
+    modelConfig: checks-model
+    stream: false
+    systemMessage: You help platform operators.
+    tools:
+      - type: McpServer
+        mcpServer: {apiGroup: kagent.dev, kind: RemoteMCPServer, name: kagent-tool-server, toolNames: [k8s_get_resources]}

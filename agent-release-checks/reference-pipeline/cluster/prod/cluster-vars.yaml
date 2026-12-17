@@ -1,0 +1,11 @@
+# Lives in the cluster (set up with the cluster), not in the release artifact.
+# The same artifact gets different values on each cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-vars
+  namespace: flux-system
+data:
+  ENVIRONMENT: prod
+  MODEL_NAME: mock-pong
+  MODEL_BASE_URL: http://mock-llm.kagent.svc/v1    # the prod model gateway in a real cluster

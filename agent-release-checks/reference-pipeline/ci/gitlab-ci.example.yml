@@ -1,0 +1,38 @@
+# Reference only: the demo's ci/ scripts as GitLab jobs.
+# Everything is keyed on the full commit SHA ($CI_COMMIT_SHA): the scripts
+# default to `git rev-parse HEAD`, which is the same value in a pipeline.
+stages: [test, candidate, promote]
+
+test:
+  stage: test
+  image: python:3.12-alpine
+  script:
+    - python -m unittest discover -s tests
+
+candidate:
+  stage: candidate
+  image: $PIPELINE_TOOLS_IMAGE        # flux, kubectl, cosign, kind or a sandbox cluster, python3 + pyyaml
+  resource_group: eval-cluster        # one eval at a time on the shared eval cluster
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH   # runs after the merge
+  variables:
+    COSIGN_KEY_DIR: $CI_PROJECT_DIR/.keys
+  before_script:
+    # signing key from a masked, protected file variable (or use a KMS key)
+    - mkdir -p .keys && cp "$COSIGN_PRIVATE_KEY" .keys/cosign.key && cp "$COSIGN_PUBLIC_KEY" .keys/cosign.pub
+  script:
+    # template check + server dry-run, push the candidate, eval it by digest,
+    # register the result, then sign and move :preprod only if eval passed
+    - ci/merge.sh
+
+promote-prod:
+  stage: promote
+  image: $PIPELINE_TOOLS_IMAGE
+  resource_group: prod                # never two promotions at once
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual                     # drop "manual" to promote automatically
+  script:
+    # registry passed for this digest + signed + pre-prod smoke passed ->
+    # move :prod, smoke + watch prod, roll back to the last good release on failure
+    - ci/promote.sh "$CI_COMMIT_SHA"

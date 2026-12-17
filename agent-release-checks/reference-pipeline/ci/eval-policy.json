@@ -1,0 +1,7 @@
+{
+  "_comment": "Platform-owned eval rules. Lives outside release/ so a release can't lower its own bar. At work, give ci/ its own CODEOWNERS.",
+  "min_threshold": 1.0,
+  "min_cases_per_agent": 1,
+  "repeats": 3,
+  "_repeats": "Each case is asked this many times and scored as a pass rate: real model answers vary. With the mock model every run is the same."
+}

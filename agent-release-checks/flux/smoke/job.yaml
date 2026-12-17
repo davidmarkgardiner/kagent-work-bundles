@@ -1,0 +1,33 @@
+# Runs once per release, after the agents Kustomization is Ready.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: agent-checks
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      serviceAccountName: agent-checks          # from flux/platform/smoke-rbac.yaml
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: checks
+          image: python:3.12-alpine             # WORK: your mirrored image (stdlib only, no pip)
+          command: ["python3", "/checks/agent_checks.py"]
+          # Only the Agents this release applied. Add --expect via EXPECT_AGENTS in release.env.
+          args: ["--selector", "kustomize.toolkit.fluxcd.io/name=agents"]
+          envFrom:
+            - configMapRef: {name: agent-checks-release}
+          env:
+            - {name: KAGENT_CONTROLLER, value: "http://kagent-controller.kagent.svc:8083"}   # WORK: check service name/port
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: checks, mountPath: /checks}
+      volumes:
+        - name: checks
+          configMap: {name: agent-checks}

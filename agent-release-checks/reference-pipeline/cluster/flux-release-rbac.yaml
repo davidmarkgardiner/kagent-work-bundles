@@ -1,0 +1,36 @@
+# What a release may change. By default Flux applies with cluster-admin, so a
+# release could ship any object at all. With serviceAccountName: flux-release,
+# Flux can only manage the kinds below, only in the kagent namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flux-release
+  namespace: flux-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: flux-release
+  namespace: kagent
+rules:
+  - apiGroups: [agents.demo.io]
+    resources: [releasedagents]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [kagent.dev]
+    resources: [modelconfigs]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [secrets, configmaps]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flux-release
+  namespace: kagent
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: flux-release}
+subjects:
+  - {kind: ServiceAccount, name: flux-release, namespace: flux-system}

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kagent
+resources:
+  - job.yaml
+configMapGenerator:
+  - name: agent-checks
+    files: [agent_checks.py]          # CI copies smoke/agent_checks.py here when it builds the release
+  # CI writes RELEASE, BUILD_ID and EXPECT_AGENTS here on every build. The
+  # ConfigMap name carries a hash of its content, so each build changes the
+  # Job spec and Flux (force: true) runs it again.
+  - name: agent-checks-release
+    envs: [release.env]

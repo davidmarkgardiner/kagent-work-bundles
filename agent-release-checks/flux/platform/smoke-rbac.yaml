@@ -1,0 +1,30 @@
+# Platform layer, applied once per cluster (not by the release): the smoke
+# Job's identity, read-only. A release can't widen its own permissions.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-checks
+  namespace: kagent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agent-checks-read
+rules:
+  - apiGroups: [kagent.dev]
+    resources: [agents, modelconfigs, remotemcpservers, mcpservers, toolservers]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods, services]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agent-checks-read
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: agent-checks-read}
+subjects:
+  - {kind: ServiceAccount, name: agent-checks, namespace: kagent}
