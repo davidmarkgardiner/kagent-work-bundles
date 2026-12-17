@@ -46,6 +46,8 @@ Change nothing in this step. Record what you find in `COMPARISON.md`:
 - **Eval:** any eval questions, scripts, thresholds or reports, and whether a failing eval
   blocks anything.
 - **Smoke:** what the current smoke test checks per agent, and how it reports.
+- **Cluster access:** how GitLab and ADO jobs reach each cluster today. Answer the questions at
+  the end of `CLUSTER-ACCESS.md`, and propose an access option per stage from that page.
 - **Versions:** kagent, Flux, the agentgateway version, and the tool servers in use.
 
 ## Step 2: compare against the home lab

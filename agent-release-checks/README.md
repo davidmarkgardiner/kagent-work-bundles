@@ -25,6 +25,7 @@ flux/cluster.yaml            OCIRepository (cosign-verified) + agents + agent-ch
 flux/smoke/                  the Job, its kustomization (configMapGenerator), release.env
 flux/platform/smoke-rbac.yaml    read-only identity for the Job; apply with the platform, not the release
 tests/                       offline unit tests; the live test agent and tool-calling mock model
+CLUSTER-ACCESS.md            how CI reaches the clusters: what the PoC did, options, recommendation
 reference-pipeline/          the full CI flow these checks came from (eval, registry, signing,
                              promotion with rollback), proven on local kind clusters
 ```
@@ -96,6 +97,7 @@ that is why every question runs several times and scores a pass rate.
 
 ## Not covered yet
 
+- How CI reaches a private AKS cluster: see `CLUSTER-ACCESS.md` (the PoC used local kubeconfigs).
 - Not tested on a work cluster. Values to set are marked `WORK:` in `flux/`.
 - Tool questions must be read-only: the eval really calls the tools.
 - No judge model for open-ended answers; checks are phrase-based.
