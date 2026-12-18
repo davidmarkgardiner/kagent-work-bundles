@@ -1,0 +1,41 @@
+# Always-on agent health monitor. One per cluster; no dependsOn on the agents,
+# so it keeps reporting when a release is broken.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-monitor
+  namespace: kagent
+  labels: {app.kubernetes.io/name: agent-monitor}
+spec:
+  replicas: 1                                   # more replicas only repeat the pings
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: agent-monitor}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: agent-monitor}
+    spec:
+      serviceAccountName: agent-checks          # read-only, from flux/platform/smoke-rbac.yaml
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: monitor
+          image: python:3.12-alpine             # WORK: your mirrored image (stdlib only, no pip)
+          command: ["python3", "/checks/agent_monitor.py"]
+          # Every Agent in the cluster. Pings cost tokens: agents x (86400 / ping-interval) a day.
+          args: ["--interval", "60", "--ping-interval", "900"]
+          envFrom:
+            - configMapRef: {name: agent-monitor-env}
+          env:
+            - {name: KAGENT_CONTROLLER, value: "http://kagent-controller.kagent.svc:8083"}   # WORK: check service name/port
+          ports:
+            - {name: metrics, containerPort: 8080}
+          readinessProbe: {httpGet: {path: /healthz, port: metrics}}
+          livenessProbe: {httpGet: {path: /healthz, port: metrics}, periodSeconds: 30}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: checks, mountPath: /checks}
+      volumes:
+        - name: checks
+          configMap: {name: agent-monitor}

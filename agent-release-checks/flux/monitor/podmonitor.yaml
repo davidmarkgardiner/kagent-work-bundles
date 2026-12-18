@@ -1,0 +1,11 @@
+# Found by the Prometheus operator, or by Alloy's prometheus.operator.podmonitors.
+apiVersion: monitoring.coreos.com/v1            # WORK: Azure managed Prometheus uses azmonitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: agent-monitor
+  namespace: kagent
+  labels: {app.kubernetes.io/name: agent-monitor}   # WORK: add the label your collector selects on, if any
+spec:
+  selector: {matchLabels: {app.kubernetes.io/name: agent-monitor}}
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 30s}

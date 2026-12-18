@@ -1,0 +1,37 @@
+# Two ways for a pipeline to ask "are the agents on this cluster healthy?".
+# Include this file, then run the job you want from "Run pipeline", a schedule,
+# or another pipeline (before and after a kagent upgrade, for example).
+
+# 1. Run the smoke test itself, from the runner. Needs a route to the cluster's
+#    API server and a kubeconfig (flux/platform/ci-checks-rbac.yaml).
+agent-checks:
+  stage: test
+  image: $CHECKS_IMAGE                 # WORK: python3 + kubectl (+ az and kubelogin for Entra login)
+  variables:
+    AGENT_ARGS: "--all"                # or: --agent kagent/my-agent
+  script:
+    # WORK: log in here, or set KUBECONFIG as a file variable
+    - kubectl -n kagent port-forward svc/kagent-controller 18083:8083 >pf.log 2>&1 & echo $! >pf.pid
+    - for i in $(seq 30); do grep -q Forwarding pf.log && break; sleep 1; done; grep -q Forwarding pf.log || { cat pf.log; exit 1; }
+    - rc=0; python3 smoke/agent_checks.py $AGENT_ARGS --controller http://127.0.0.1:18083 >agent-checks.txt || rc=$?
+    - cat agent-checks.txt; exit $rc
+  after_script:
+    - kill "$(cat pf.pid)" 2>/dev/null || true
+  artifacts:
+    when: always
+    paths: [agent-checks.txt]
+  rules:
+    - if: $RUN_AGENT_CHECKS == "direct"
+
+# 2. Ask the monitor's metrics instead. No cluster access at all: only an HTTPS
+#    route to Prometheus/Mimir (or Grafana's data source proxy).
+agent-health:
+  stage: test
+  image: python:3.12-alpine            # WORK: your mirrored image
+  variables:
+    METRICS_CLUSTER: ""                # WORK: the cluster label to look at
+  script:
+    # PROM_URL, e.g. https://mimir.example/prometheus. PROM_TOKEN (optional) as a masked variable.
+    - python3 monitor/ask_metrics.py --cluster "$METRICS_CLUSTER"
+  rules:
+    - if: $RUN_AGENT_CHECKS == "metrics"

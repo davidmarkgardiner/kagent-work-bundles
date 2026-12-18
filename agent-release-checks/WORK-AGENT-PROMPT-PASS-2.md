@@ -48,6 +48,8 @@ Change nothing in this step. Record what you find in `COMPARISON.md`:
 - **Smoke:** what the current smoke test checks per agent, and how it reports.
 - **Cluster access:** how GitLab and ADO jobs reach each cluster today. Answer the questions at
   the end of `CLUSTER-ACCESS.md`, and propose an access option per stage from that page.
+- **Monitoring:** whether anything checks the agents between releases, and where metrics, alert
+  rules and dashboards live. Then follow "For the work agent" in `AGENT-MONITORING.md`.
 - **Versions:** kagent, Flux, the agentgateway version, and the tool servers in use.
 
 ## Step 2: compare against the home lab

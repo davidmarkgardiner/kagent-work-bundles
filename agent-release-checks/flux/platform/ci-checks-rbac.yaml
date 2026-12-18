@@ -1,0 +1,27 @@
+# Optional: lets a pipeline run smoke/agent_checks.py from outside the cluster.
+# Read-only (the same ClusterRole as the Job) plus a port-forward to pods in
+# the kagent namespace. Port-forward reaches any port of any pod there, so
+# keep this to clusters where that is acceptable (see CLUSTER-ACCESS.md).
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: agent-checks-ci, namespace: kagent}    # WORK: with Entra login, bind the pipeline's group instead
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: agent-checks-ci-read}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: agent-checks-read}
+subjects:
+  - {kind: ServiceAccount, name: agent-checks-ci, namespace: kagent}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: agent-checks-ci-portforward, namespace: kagent}
+rules:
+  - {apiGroups: [""], resources: [pods/portforward], verbs: [get, create]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: agent-checks-ci-portforward, namespace: kagent}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: agent-checks-ci-portforward}
+subjects:
+  - {kind: ServiceAccount, name: agent-checks-ci, namespace: kagent}

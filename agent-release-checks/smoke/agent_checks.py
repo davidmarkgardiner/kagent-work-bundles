@@ -45,6 +45,7 @@ import uuid
 SA = "/var/run/secrets/kubernetes.io/serviceaccount"
 DEFAULT_PING = "Reply with the single word PONG."
 ANN = "release-checks/"
+USER = {"X-User-Id": "release-checks"}      # keeps these chats out of people's own kagent history
 SETTLE_SECONDS = 150        # how long to wait for kagent to catch up with a just-changed spec
 SETTLING = ("older spec", "rollout unfinished", "rollout not observed", "old agent replicas",
             "init containers still running")
@@ -168,18 +169,18 @@ def ask(controller, ns, name, question, timeout):
     """One A2A message/send. Returns (ok, text, error, ms, raw_body).
     A fresh contextId every time: reusing one across agents or runs gets a
     fast 403 from kagent."""
-    msg_id = str(uuid.uuid4())
+    msg_id, context_id = str(uuid.uuid4()), str(uuid.uuid4())
     payload = {
         "jsonrpc": "2.0", "id": msg_id, "method": "message/send",
         "params": {"message": {
-            "kind": "message", "messageId": msg_id, "contextId": str(uuid.uuid4()),
+            "kind": "message", "messageId": msg_id, "contextId": context_id,
             "role": "user", "parts": [{"kind": "text", "text": question}],
         }},
     }
     # The trailing slash matters: without it the controller answers 404.
     url = f"{controller.rstrip('/')}/api/a2a/{ns}/{name}/"
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json", **USER})
     start = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -188,8 +189,21 @@ def ask(controller, ns, name, question, timeout):
         return False, "", f"HTTP {e.code} after {int((time.monotonic()-start)*1000)} ms", 0, {}
     except Exception as e:  # timeout, connection refused, bad JSON
         return False, "", f"transport: {e}", 0, {}
+    ms = int((time.monotonic() - start) * 1000)
     ok, text, err = parse_reply(body)
-    return ok, text, err, int((time.monotonic() - start) * 1000), body
+    if ok:
+        forget_session(controller, context_id)
+    return ok, text, err, ms, body
+
+
+def forget_session(controller, context_id):
+    """Delete the chat a successful check left in kagent. Failed ones stay, to
+    look into. Best effort: cleaning up must never fail a check."""
+    try:
+        urllib.request.urlopen(urllib.request.Request(
+            f"{controller.rstrip('/')}/api/sessions/{context_id}", method="DELETE", headers=USER), timeout=10).close()
+    except Exception:
+        pass
 
 
 def normalise(text):
@@ -358,7 +372,7 @@ def ping(agent, controller, timeout):
     return ok, err, ms
 
 
-def check_agent(agent, controller, timeout):
+def check_agent(agent, controller, timeout, do_ping=True):
     ns, name = agent["metadata"]["namespace"], agent["metadata"]["name"]
     row = {"agent": f"{ns}/{name}", "model": "SKIP", "agent_status": "SKIP", "pod": "SKIP",
            "skills": "SKIP", "tools": "SKIP", "ping": "SKIP", "ms": None, "error": None}
@@ -370,14 +384,18 @@ def check_agent(agent, controller, timeout):
     row["model"], err = check_model(agent, ns)
     if err:
         return fail("model", err)
+    dep = agent_deployment(agent)
+
+    def with_cause(err):
+        cause = stuck_pod_cause(dep) if dep else None
+        return err + (f"; newest pod: {cause}" if cause else "")
+
     row["agent_status"], err = check_agent_status(agent)
     if err:
-        return fail("agent_status", err)
-    dep = agent_deployment(agent)
+        return fail("agent_status", with_cause(err))
     err = rollout_problem(dep)
     if err:
-        cause = stuck_pod_cause(dep) if dep else None
-        return fail("pod", err + (f"; newest pod: {cause}" if cause else ""))
+        return fail("pod", with_cause(err))
     row["pod"] = "PASS"
     row["skills"], err = check_skills(agent, dep)
     if err:
@@ -385,6 +403,8 @@ def check_agent(agent, controller, timeout):
     row["tools"], err = check_tools(agent)
     if err:
         return fail("tools", err)
+    if not do_ping:                   # monitor/agent_monitor.py pings less often than it checks status
+        return row
     ok, err, ms = ping(agent, controller, timeout)
     row["ping"], row["ms"], row["error"] = ("PASS" if ok else "FAIL"), ms or None, err
     return row

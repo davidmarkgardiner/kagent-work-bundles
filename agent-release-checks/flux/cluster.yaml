@@ -56,3 +56,19 @@ spec:
   wait: true
   force: true                                  # Jobs are immutable: replace on each build
   timeout: 10m
+---
+# The always-on monitor. On purpose no dependsOn: it must keep running, and
+# keep reporting, when the agents Kustomization is not Ready.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agent-monitor
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 2m
+  sourceRef: {kind: OCIRepository, name: agent-manifests}
+  path: ./monitor
+  prune: true
+  wait: true
+  timeout: 3m

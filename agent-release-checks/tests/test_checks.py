@@ -1,12 +1,18 @@
 """Offline tests: python3 -m unittest discover -s tests (needs PyYAML)."""
+import copy
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "smoke"))
 sys.path.insert(0, str(ROOT / "eval"))
+sys.path.insert(0, str(ROOT / "monitor"))
 import agent_checks as ac  # noqa: E402
+import agent_monitor as am  # noqa: E402
+from ask_metrics import verdict  # noqa: E402
 from agent_eval import coverage_gaps, judge  # noqa: E402
 from gen_checks import starter  # noqa: E402
 
@@ -69,6 +75,19 @@ class AgentStatus(unittest.TestCase):
                "status": {"observedGeneration": 2, "updatedReplicas": 0, "availableReplicas": 1, "replicas": 1}}
         self.assertIn("unfinished", ac.rollout_problem(dep))
 
+    def test_not_ready_names_the_failing_container(self):
+        a = copy.deepcopy(AGENT)
+        a["status"]["conditions"][1].update(status="False", message="0/1 pods are ready")
+        pod = {"metadata": {}, "status": {"initContainerStatuses": [
+            {"name": "skills-init", "state": {"waiting": {"reason": "CrashLoopBackOff"}},
+             "lastState": {"terminated": {"exitCode": 128}}}]}}
+        with mock.patch.object(ac, "check_model", return_value=("PASS", None)), \
+             mock.patch.object(ac, "agent_deployment", return_value={"metadata": {}}), \
+             mock.patch.object(ac, "agent_pods", return_value=[pod]):
+            row = ac.check_agent(a, "http://c", 1)
+        self.assertEqual(row["agent_status"], "FAIL")
+        self.assertIn("skills-init CrashLoopBackOff, last exit 128", row["error"])
+
 
 class Judge(unittest.TestCase):
     def test_exact(self):
@@ -101,6 +120,105 @@ class Coverage(unittest.TestCase):
     def test_starter_questions_are_todo(self):
         spec = starter(AGENT)
         self.assertTrue(all("TODO" in c["question"] for c in spec["skills"] + spec["tools"]))
+
+
+class Monitor(unittest.TestCase):
+    """The monitor with Kubernetes and the A2A call faked: status passes
+    unless self.error is set, and every ping is counted."""
+
+    def setUp(self):
+        self.agent, self.error, self.ping_ok, self.pings = copy.deepcopy(AGENT), None, True, 0
+        self.agents = [self.agent]
+        args = SimpleNamespace(agent=[], selector="", expect=[], expect_namespace="kagent", controller="http://c",
+                               timeout=1, workers=1, ping_interval=900)
+        self.m = am.Monitor(args)
+
+        def check(agent, controller, timeout, do_ping=True):
+            row = {"agent": "kagent/k8s-agent", "model": "PASS", "agent_status": "PASS", "pod": "PASS",
+                   "skills": "PASS 1", "tools": "PASS 3", "ping": "SKIP", "ms": None, "error": None}
+            if self.error:
+                return {**row, "tools": "FAIL", "error": self.error}
+            if do_ping:
+                self.pings += 1
+                row.update(ping="PASS" if self.ping_ok else "FAIL", ms=120, error=None if self.ping_ok else "task failed")
+            return row
+
+        for target, fake in (("list_agents", lambda a: self.agents), ("check_agent", check),
+                             ("agent_deployment", lambda a: {"metadata": {"uid": "d", "generation": 1}})):
+            p = mock.patch.object(ac, target, fake)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(am, "log")
+        self.log = p.start()
+        self.addCleanup(p.stop)
+
+    def test_pings_once_per_interval(self):
+        for _ in range(3):
+            self.m.run_once()
+        self.assertEqual(self.pings, 1)
+        self.assertIn('agent_check_ok{agent_namespace="kagent",agent="k8s-agent",check="ping"} 1', self.m.metrics())
+        self.m.state["kagent/k8s-agent"]["pinged_at"] -= 901
+        self.m.run_once()
+        self.assertEqual(self.pings, 2)
+
+    def test_changed_spec_is_pinged_at_once(self):
+        self.m.run_once()
+        self.agent["metadata"]["generation"] += 1
+        self.m.run_once()
+        self.assertEqual(self.pings, 2)
+
+    def test_failed_ping_is_retried_every_cycle(self):
+        self.ping_ok = False
+        self.m.run_once()
+        self.assertIn('agent_healthy{agent_namespace="kagent",agent="k8s-agent"} 0', self.m.metrics())
+        self.ping_ok = True
+        self.m.run_once()
+        self.assertIn('agent_healthy{agent_namespace="kagent",agent="k8s-agent"} 1', self.m.metrics())
+        self.assertEqual(self.pings, 2)
+
+    def test_recovered_status_is_not_healthy_on_an_old_ping(self):
+        self.m.run_once()
+        self.error = "tool gone"
+        self.m.run_once()
+        self.assertIn('check="tools"} 0', self.m.metrics())
+        self.assertNotIn('check="ping"', self.m.metrics())
+        self.error = None
+        self.m.run_once()
+        self.assertEqual(self.pings, 2)
+
+    def test_expected_agent_missing(self):
+        self.m.args.expect = ["k8s-agent", "gone-agent"]
+        self.m.run_once()
+        self.assertIn('agent_healthy{agent_namespace="kagent",agent="gone-agent"} 0', self.m.metrics())
+
+    def test_api_error_leaves_the_last_run_alone(self):
+        self.m.run_once()
+        before = self.m.last_run
+        with mock.patch.object(ac, "list_agents", side_effect=RuntimeError("api down")):
+            self.assertRaises(RuntimeError, self.m.run_once)
+        self.assertEqual(self.m.last_run, before)
+
+    def test_logs_failures_and_recovery_only(self):
+        self.m.run_once()
+        self.m.run_once()
+        self.assertEqual(self.log.call_count, 1)        # first sighting, then quiet
+        self.error = "tool gone"
+        self.m.run_once()
+        self.assertEqual(self.log.call_args.kwargs["failed_check"], "tools")
+
+
+class AskMetrics(unittest.TestCase):
+    RUN = [{"metric": {}, "value": [0, "1000"]}]
+
+    def sample(self, value):
+        return [{"metric": {"agent_namespace": "kagent", "agent": "a"}, "value": [0, value]}]
+
+    def test_verdicts(self):
+        self.assertEqual(verdict(self.RUN, self.sample("1"), 1100, 300)[0], 0)
+        self.assertEqual(verdict(self.RUN, self.sample("0"), 1100, 300)[0], 1)
+        self.assertEqual(verdict(self.RUN, self.sample("1"), 1400, 300)[0], 1)      # stale
+        self.assertEqual(verdict([], self.sample("1"), 1100, 300)[0], 1)            # monitor never ran
+        self.assertEqual(verdict(self.RUN, [], 1100, 300)[0], 1)                    # no agents
 
 
 if __name__ == "__main__":

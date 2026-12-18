@@ -1,0 +1,68 @@
+# promtool unit tests for flux/monitor/rules.yaml. See tests/run_rules_test.sh.
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - name: an agent that stays down alerts after 5 minutes, naming the agent; the healthy one is quiet
+    interval: 1m
+    input_series:
+      - {series: 'agent_healthy{cluster="a",agent_namespace="kagent",agent="bad",pod="p1"}', values: '1x10 0x20'}
+      - {series: 'agent_healthy{cluster="a",agent_namespace="kagent",agent="good",pod="p1"}', values: '1x30'}
+    alert_rule_test:
+      - {alertname: AgentDown, eval_time: 13m, exp_alerts: []}
+      - {alertname: AgentFlapping, eval_time: 18m, exp_alerts: []}
+      - alertname: AgentDown
+        eval_time: 18m
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: a, agent_namespace: kagent, agent: bad}
+            exp_annotations:
+              summary: Agent bad is failing its health checks
+              description: >-
+                kagent/bad on a has failed every check run for 5 minutes. The "Agent health" dashboard shows which
+                check; the reason is in the logs of deploy/agent-monitor in the kagent namespace.
+  - name: a short rollout blip does not alert
+    interval: 1m
+    input_series:
+      - {series: 'agent_healthy{cluster="a",agent_namespace="kagent",agent="x",pod="p1"}', values: '1x60 0x3 1x30'}
+    alert_rule_test:
+      - {alertname: AgentDown, eval_time: 64m, exp_alerts: []}
+      - {alertname: AgentFlapping, eval_time: 90m, exp_alerts: []}
+  - name: an agent that keeps failing and recovering never trips AgentDown, but does trip AgentFlapping
+    interval: 1m
+    input_series:
+      - {series: 'agent_healthy{cluster="a",agent_namespace="kagent",agent="x",pod="p1"}', values: '1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0 1 1 0 0'}
+    alert_rule_test:
+      - {alertname: AgentDown, eval_time: 30m, exp_alerts: []}
+      - alertname: AgentFlapping
+        eval_time: 12m
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: a, agent_namespace: kagent, agent: x}
+            exp_annotations:
+              summary: Agent x keeps failing and recovering
+              description: kagent/x on a switched between healthy and failing 6 times in the last hour.
+  - name: one cluster's monitor disappears while another still reports
+    interval: 1m
+    input_series:
+      - {series: 'agent_checks_last_run_timestamp_seconds{cluster="a",pod="p1"}', values: '0+60x10 stale'}
+      - {series: 'agent_checks_last_run_timestamp_seconds{cluster="b",pod="p2"}', values: '0+60x60'}
+    alert_rule_test:
+      - {alertname: AgentMonitorStale, eval_time: 20m, exp_alerts: []}
+      - alertname: AgentMonitorStale
+        eval_time: 32m
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: a}
+            exp_annotations:
+              summary: Agent health is not being checked on a
+              description: No completed agent check run for over 15 minutes, so AgentDown cannot fire there.
+  - name: the monitor runs but finds no agents
+    interval: 1m
+    input_series:
+      - {series: 'agent_checks_agents{cluster="a",pod="p1"}', values: '0x30'}
+      - {series: 'agent_checks_last_run_timestamp_seconds{cluster="a",pod="p1"}', values: '1+60x30'}
+    alert_rule_test:
+      - alertname: AgentMonitorFindsNothing
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: a}
+            exp_annotations:
+              summary: No agents found on a
+              description: The monitor runs but the cluster has no Agents. Were they deleted or pruned?

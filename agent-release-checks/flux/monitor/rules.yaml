@@ -1,0 +1,48 @@
+# Alert rules. If rules live centrally (Mimir ruler, Grafana-managed alerts),
+# copy the expressions there instead and drop this file from kustomization.yaml.
+# Grouped by cluster: that label comes from your collector.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: agent-monitor
+  namespace: kagent
+  labels: {app.kubernetes.io/name: agent-monitor}   # WORK: add the label your ruler selects on, if any
+spec:
+  groups:
+    - name: agent-health
+      rules:
+        - alert: AgentDown
+          expr: max by (cluster, agent_namespace, agent) (agent_healthy) == 0
+          for: 5m                               # longer than a normal rollout
+          labels: {severity: critical}
+          annotations:
+            summary: 'Agent {{ $labels.agent }} is failing its health checks'
+            description: >-
+              {{ $labels.agent_namespace }}/{{ $labels.agent }} on {{ $labels.cluster }} has failed every check run
+              for 5 minutes. The "Agent health" dashboard shows which check; the reason is in the logs of
+              deploy/agent-monitor in the kagent namespace.
+        - alert: AgentFlapping
+          # One release or restart is 2 changes; staying down is 1 and is AgentDown's job.
+          expr: max by (cluster, agent_namespace, agent) (changes(agent_healthy[1h])) >= 6
+          labels: {severity: warning}
+          annotations:
+            summary: 'Agent {{ $labels.agent }} keeps failing and recovering'
+            description: >-
+              {{ $labels.agent_namespace }}/{{ $labels.agent }} on {{ $labels.cluster }} switched between healthy and
+              failing {{ $value }} times in the last hour.
+        # Looks back a day, so it also fires when the monitor is gone and its
+        # series with it. absent() would stay quiet while any other cluster reports.
+        - alert: AgentMonitorStale
+          expr: time() - max by (cluster) (max_over_time(agent_checks_last_run_timestamp_seconds[1d])) > 900
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'Agent health is not being checked on {{ $labels.cluster }}'
+            description: 'No completed agent check run for over 15 minutes, so AgentDown cannot fire there.'
+        - alert: AgentMonitorFindsNothing
+          expr: max by (cluster) (agent_checks_agents) == 0 and max by (cluster) (agent_checks_last_run_timestamp_seconds) > 0
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: 'No agents found on {{ $labels.cluster }}'
+            description: 'The monitor runs but the cluster has no Agents. Were they deleted or pruned?'

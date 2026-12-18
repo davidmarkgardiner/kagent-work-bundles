@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kagent
+resources:
+  - deployment.yaml
+  - podmonitor.yaml
+  - rules.yaml
+configMapGenerator:
+  # CI copies smoke/agent_checks.py and monitor/agent_monitor.py here when it builds the release
+  - name: agent-monitor
+    files: [agent_checks.py, agent_monitor.py]
+  # EXPECT_AGENTS=a,b,c: agents that must exist. Without it, an agent somebody
+  # deletes just disappears from the metrics and nothing alerts.
+  - name: agent-monitor-env
+    envs: [monitor.env]
+  # Picked up by Grafana's dashboard sidecar. WORK: or import dashboard.json by hand.
+  - name: agent-monitor-dashboard
+    files: [agent-health.json=dashboard.json]
+    options:
+      labels: {grafana_dashboard: "1"}

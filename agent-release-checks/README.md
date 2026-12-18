@@ -25,6 +25,11 @@ flux/cluster.yaml            OCIRepository (cosign-verified) + agents + agent-ch
 flux/smoke/                  the Job, its kustomization (configMapGenerator), release.env
 flux/platform/smoke-rbac.yaml    read-only identity for the Job; apply with the platform, not the release
 tests/                       offline unit tests; the live test agent and tool-calling mock model
+AGENT-MONITORING.md          running the checks from GitLab and all the time: metrics, alerts, dashboard
+monitor/agent_monitor.py     the same checks on a timer, as Prometheus metrics
+monitor/ask_metrics.py       lets a pipeline ask the metrics instead of the cluster
+flux/monitor/                its Deployment, PodMonitor, alert rules and Grafana dashboard
+ci/gitlab-agent-checks.yml   two GitLab jobs: run the checks, or ask the metrics
 CLUSTER-ACCESS.md            how CI reaches the clusters: what the PoC did, options, recommendation
 reference-pipeline/          the full CI flow these checks came from (eval, registry, signing,
                              promotion with rollback), proven on local kind clusters
@@ -99,6 +104,8 @@ that is why every question runs several times and scores a pass rate.
 
 - How CI reaches a private AKS cluster: see `CLUSTER-ACCESS.md` (the PoC used local kubeconfigs).
 - Not tested on a work cluster. Values to set are marked `WORK:` in `flux/`.
+- Agents with git skills stay down after a node restarts in place (a kagent 0.10.7 fault): see
+  `AGENT-MONITORING.md`.
 - Tool questions must be read-only: the eval really calls the tools.
 - No judge model for open-ended answers; checks are phrase-based.
 - `reference-pipeline/` assumes kind for the eval cluster and a kro `ReleasedAgent` template; adapt
