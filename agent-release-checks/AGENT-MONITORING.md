@@ -109,7 +109,7 @@ The monitor was delivered as an OCI artifact from Nexus through Flux.
 | An agent names a tool its server doesn't offer | `tools` failed on the next run, naming the tool; healthy on the next run after the fix |
 | An expected agent doesn't exist | `status` failed: "expected agent not found in the cluster" |
 | Broken agent fixed by a new rollout | Healthy on the next run; its alert cleared |
-| Monitor scaled to zero | `AgentMonitorStale` passed its promtool test (a monitor that disappears while another cluster still reports). Not yet seen firing live |
+| Monitor scaled to zero | `AgentMonitorStale` fired about 20 minutes later, reached Alertmanager, and cleared within a minute of the monitor coming back |
 | Dashboard | Loaded by Grafana's sidecar and checked by eye |
 | Alert rules | `tests/run_rules_test.sh` (promtool): all four alerts, plus a rollout blip that must stay quiet |
 | Monitor logic | Unit tests in `tests/test_checks.py` |
