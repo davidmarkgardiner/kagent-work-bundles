@@ -72,3 +72,18 @@ spec:
   prune: true
   wait: true
   timeout: 3m
+---
+# The agent doctor (AGENT-DOCTOR.md). Apply flux/platform/smoke-rbac.yaml first.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agent-doctor
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 2m
+  sourceRef: {kind: OCIRepository, name: agent-manifests}
+  path: ./doctor
+  prune: true
+  wait: true
+  timeout: 5m

@@ -1,0 +1,52 @@
+# Lab only: Grafana MCP (the real image) and the GitLab stand-in.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana-mcp, namespace: kagent}
+spec:
+  selector: {matchLabels: {app: grafana-mcp}}
+  template:
+    metadata: {labels: {app: grafana-mcp}}
+    spec:
+      containers:
+        - name: mcp
+          image: grafana/mcp-grafana:latest
+          args: [-t, streamable-http, --address, "0.0.0.0:8000", --disable-write, --allowed-hosts, "grafana-mcp.kagent:8000,grafana-mcp.kagent"]
+          env:
+            - {name: GRAFANA_URL, value: http://kps-grafana.monitoring}
+            - {name: GRAFANA_SERVICE_ACCOUNT_TOKEN, valueFrom: {secretKeyRef: {name: grafana-mcp-token, key: token}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana-mcp, namespace: kagent}
+spec: {selector: {app: grafana-mcp}, ports: [{port: 8000}]}
+---
+apiVersion: kagent.dev/v1alpha2
+kind: RemoteMCPServer
+metadata: {name: grafana-mcp, namespace: kagent}
+spec: {description: Grafana read-only, protocol: STREAMABLE_HTTP, url: "http://grafana-mcp.kagent:8000/mcp", timeout: 30s}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gitlab-mcp, namespace: kagent}
+spec:
+  selector: {matchLabels: {app: gitlab-mcp}}
+  template:
+    metadata: {labels: {app: gitlab-mcp}}
+    spec:
+      containers:
+        - name: mcp
+          image: python:3.12-alpine
+          command: [python3, /app/gitlab_mcp.py]
+          envFrom: [{secretRef: {name: gitlab-mcp-env}}]
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: gitlab-mcp-app}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gitlab-mcp, namespace: kagent}
+spec: {selector: {app: gitlab-mcp}, ports: [{port: 8000}]}
+---
+apiVersion: kagent.dev/v1alpha2
+kind: RemoteMCPServer
+metadata: {name: gitlab-mcp, namespace: kagent}
+spec: {description: GitLab read-only lab stand-in, protocol: STREAMABLE_HTTP, url: "http://gitlab-mcp.kagent:8000/mcp", timeout: 30s}

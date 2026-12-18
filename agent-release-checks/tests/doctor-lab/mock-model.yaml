@@ -1,0 +1,26 @@
+# Lab only: the doctor's ModelConfig, pointing at the scripted stand-in.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: doctor-mock-llm, namespace: kagent}
+spec:
+  selector: {matchLabels: {app: doctor-mock-llm}}
+  template:
+    metadata: {labels: {app: doctor-mock-llm}}
+    spec:
+      containers: [{name: m, image: python:3.12-alpine, command: [python3, /app/mock_doctor_llm.py], volumeMounts: [{name: app, mountPath: /app}]}]
+      volumes: [{name: app, configMap: {name: doctor-mock-llm}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: doctor-mock-llm, namespace: kagent}
+spec: {selector: {app: doctor-mock-llm}, ports: [{port: 80, targetPort: 8000}]}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: doctor-model-key, namespace: kagent}
+stringData: {OPENAI_API_KEY: not-a-real-key}
+---
+apiVersion: kagent.dev/v1alpha2
+kind: ModelConfig
+metadata: {name: agent-doctor-model, namespace: kagent}
+spec: {provider: OpenAI, model: scripted, apiKeySecret: doctor-model-key, apiKeySecretKey: OPENAI_API_KEY, openAI: {baseUrl: "http://doctor-mock-llm.kagent.svc/v1"}}

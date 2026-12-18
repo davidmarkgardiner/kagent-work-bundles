@@ -63,7 +63,7 @@ All are grouped by `cluster`. That label has to come from your collector (Alloy)
 
 1. Apply `flux/platform/smoke-rbac.yaml` once per cluster (already there if the release Job runs).
 2. When CI builds the release artifact, copy `flux/monitor/*` to `monitor/`, and copy
-   `smoke/agent_checks.py` and `monitor/agent_monitor.py` in beside them. Write
+   `smoke/agent_checks.py`, `monitor/agent_monitor.py` and `monitor/incidents.py` in beside them. Write
    `EXPECT_AGENTS=a,b,c` to `monitor.env`: without it, a deleted agent just vanishes from the
    metrics and nothing alerts.
 3. Add the `agent-monitor` Kustomization from `flux/cluster.yaml`. It has no `dependsOn`, so it
@@ -82,6 +82,10 @@ Check these before installing at work:
   API, and the collector to the monitor (8080). With strict Istio mTLS the collector's scrape may
   need an exception for that port. Agree it with the owner of the security merge request; don't
   loosen a policy to make this work.
+
+### Tickets and diagnosis
+
+The monitor can also open a GitLab ticket and have another agent investigate: see `AGENT-DOCTOR.md`.
 
 ## Running the tests from GitLab
 

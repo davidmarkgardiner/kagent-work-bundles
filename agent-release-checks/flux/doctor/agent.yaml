@@ -1,0 +1,35 @@
+# The agent doctor: investigates failed agents, read-only. Called by the monitor.
+apiVersion: kagent.dev/v1alpha2
+kind: Agent
+metadata:
+  name: agent-doctor
+  namespace: kagent
+spec:
+  type: Declarative
+  description: Finds out why another agent stopped passing its health checks. Read-only.
+  declarative:
+    # WORK: your ModelConfig. Best a different model or route from the agents it looks after, so that
+    # one outage doesn't take both down.
+    modelConfig: agent-doctor-model
+    stream: false
+    # A ConfigMap rather than a git skill, on purpose: git skills are one of the things that break.
+    systemMessageFrom: {type: ConfigMap, name: agent-doctor-runbook, key: RUNBOOK.md}
+    tools:
+      - type: McpServer
+        mcpServer:
+          apiGroup: kagent.dev
+          kind: RemoteMCPServer
+          name: agent-doctor-k8s                # from k8s-tools.yaml
+          toolNames: [k8s_get_resources, k8s_get_resource_yaml, k8s_describe_resource, k8s_get_pod_logs, k8s_get_events]
+      - type: McpServer
+        mcpServer:
+          apiGroup: kagent.dev
+          kind: RemoteMCPServer
+          name: grafana-mcp                     # WORK: your Grafana MCP server, with a Viewer token
+          toolNames: [list_datasources, query_prometheus]   # WORK: add query_loki_logs if you have Loki
+      - type: McpServer
+        mcpServer:
+          apiGroup: kagent.dev
+          kind: RemoteMCPServer
+          name: gitlab-mcp                      # WORK: your GitLab MCP server and its read-only tool names
+          toolNames: [search_issues, list_merge_requests]

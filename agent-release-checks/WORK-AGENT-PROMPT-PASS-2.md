@@ -50,6 +50,9 @@ Change nothing in this step. Record what you find in `COMPARISON.md`:
   the end of `CLUSTER-ACCESS.md`, and propose an access option per stage from that page.
 - **Monitoring:** whether anything checks the agents between releases, and where metrics, alert
   rules and dashboards live. Then follow "For the work agent" in `AGENT-MONITORING.md`.
+- **Investigation:** whether anything opens tickets or investigates when an agent fails, and which
+  Kubernetes, Grafana and GitLab MCP servers exist. Then follow "For the work agent" in
+  `AGENT-DOCTOR.md`.
 - **Versions:** kagent, Flux, the agentgateway version, and the tool servers in use.
 
 ## Step 2: compare against the home lab

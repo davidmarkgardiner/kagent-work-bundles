@@ -24,6 +24,9 @@ spec:
           args: ["--interval", "60", "--ping-interval", "900"]
           envFrom:
             - configMapRef: {name: agent-monitor-env}
+            # GITLAB_TOKEN: a project access token (Reporter role, api scope) for the ticket project only.
+            # Without this Secret the monitor does metrics only.
+            - secretRef: {name: agent-monitor-gitlab, optional: true}
           env:
             - {name: KAGENT_CONTROLLER, value: "http://kagent-controller.kagent.svc:8083"}   # WORK: check service name/port
           ports:

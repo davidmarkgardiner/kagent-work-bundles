@@ -1,0 +1,52 @@
+# Kubernetes tools that can only read, for the doctor. kagent's default tool
+# server is cluster-admin; picking read tools by name would still let it read
+# Secrets. Here Kubernetes itself refuses: the "view" role has no Secrets.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: agent-doctor-k8s, namespace: kagent}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: agent-doctor-k8s-view}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view}
+subjects: [{kind: ServiceAccount, name: agent-doctor-k8s, namespace: kagent}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: agent-doctor-k8s-kagent}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: agent-checks-read}   # from flux/platform/smoke-rbac.yaml
+subjects: [{kind: ServiceAccount, name: agent-doctor-k8s, namespace: kagent}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: agent-doctor-k8s, namespace: kagent}
+spec:
+  selector: {matchLabels: {app.kubernetes.io/name: agent-doctor-k8s}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: agent-doctor-k8s}}
+    spec:
+      serviceAccountName: agent-doctor-k8s
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: tools
+          image: ghcr.io/kagent-dev/kagent/tools:0.3.2      # WORK: your mirrored image
+          command: [/tool-server]
+          args: [--port, "8084", --read-only, --tools, k8s]
+          ports: [{containerPort: 8084}]
+          readinessProbe: {tcpSocket: {port: 8084}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 256Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agent-doctor-k8s, namespace: kagent}
+spec: {selector: {app.kubernetes.io/name: agent-doctor-k8s}, ports: [{port: 8084}]}
+---
+apiVersion: kagent.dev/v1alpha2
+kind: RemoteMCPServer
+metadata: {name: agent-doctor-k8s, namespace: kagent}
+spec:
+  description: Read-only Kubernetes tools for the agent doctor
+  protocol: STREAMABLE_HTTP
+  url: http://agent-doctor-k8s.kagent:8084/mcp   # WORK: the agentgateway route, if MCP traffic must go through it
+  timeout: 30s

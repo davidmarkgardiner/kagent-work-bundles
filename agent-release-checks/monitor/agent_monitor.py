@@ -22,6 +22,9 @@ Why an agent failed goes to the log as one JSON line (never into a label).
 A run that cannot read the Kubernetes API does not count as completed: the
 timestamp goes stale and the AgentMonitorStale alert fires, instead of every
 agent being reported down.
+
+With GITLAB_URL, GITLAB_PROJECT and GITLAB_TOKEN set, a failure that lasts
+also becomes a GitLab ticket with a diagnosis: see incidents.py.
 """
 import argparse
 import json
@@ -35,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "smoke"))   # repo layout; in the pod both files sit together
 import agent_checks as ac  # noqa: E402
+import incidents  # noqa: E402
 
 CHECKS = (("model", "model"), ("agent_status", "status"), ("pod", "pod"),
           ("skills", "skills"), ("tools", "tools"), ("ping", "ping"))
@@ -143,19 +147,27 @@ def main():
     ap.add_argument("--timeout", type=int, default=90, help="seconds per ping")
     ap.add_argument("--workers", type=int, default=4, help="agents checked at the same time")
     ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--ticket-after", type=int, default=300, help="seconds an agent must fail before a ticket is opened")
     args = ap.parse_args()
     args.agent = []
     args.expect = [e.strip() for e in args.expect.split(",") if e.strip()]
 
     monitor = Monitor(args)
     serve(monitor, args.port)
-    log("started", interval=args.interval, ping_interval=args.ping_interval, expect=args.expect)
+    tickets = incidents.from_env(log, args.controller, args.ticket_after)
+    log("started", interval=args.interval, ping_interval=args.ping_interval, expect=args.expect, tickets=bool(tickets))
     while True:
         start = time.monotonic()
         try:
             monitor.run_once()
         except Exception as e:      # Kubernetes API trouble or a bug: keep serving, the timestamp goes stale
             log("run_failed", error=f"{type(e).__name__}: {e}")
+        else:
+            if tickets and monitor.rows:
+                try:
+                    tickets.update(monitor.rows)
+                except Exception as e:      # GitLab trouble must not stop the checks; tried again next run
+                    log("ticket_error", error=f"{type(e).__name__}: {e}")
         time.sleep(max(1, args.interval - (time.monotonic() - start)))
 
 

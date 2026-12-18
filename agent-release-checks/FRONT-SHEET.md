@@ -22,7 +22,8 @@ and a live answer.
    promoted.*
 5. **Prod (Flux).** The same artifact is promoted, not rebuilt, and smoke-tested again. *Fails: prod
    goes back to the last good release.*
-6. **Monitor (Grafana).** Checks carry on from there. *Fails for 5 minutes: an alert.*
+6. **Monitor (Grafana).** Checks carry on from there. *Fails for 5 minutes: an alert and a
+   GitLab ticket, which a second agent, the agent doctor, investigates.*
 
 ## What happens on the clusters
 
@@ -47,7 +48,7 @@ and a live answer.
 - **Proven in the home lab (kagent 0.10.7):** eval blocking a bad change, smoke tests, promotion,
   prod rollback, the monitor, the dashboard, and the agent-down alert.
 - **Not proven yet:** the GitLab jobs on a real runner, the work cluster with its network policies,
-  and an alert reaching a person.
+  an alert reaching a person, and how good the agent doctor's diagnoses are with a real model.
 
 ## Decisions needed
 

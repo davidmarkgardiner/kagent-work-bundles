@@ -27,6 +27,11 @@ flux/platform/smoke-rbac.yaml    read-only identity for the Job; apply with the 
 tests/                       offline unit tests; the live test agent and tool-calling mock model
 FRONT-SHEET.md               start here: the whole lifecycle on one page (front-sheet.html is the visual version)
 AGENT-MONITORING.md          running the checks from GitLab and all the time: metrics, alerts, dashboard
+AGENT-DOCTOR.md              a failure opens a GitLab ticket, and a second agent investigates it
+monitor/incidents.py         opens, updates and closes those tickets
+flux/doctor/                 the doctor agent, its runbook and read-only Kubernetes tools
+flux/drill/                  an agent that fails on purpose, to test the whole chain
+tests/doctor-lab/            lab stand-ins used to test the doctor
 monitor/agent_monitor.py     the same checks on a timer, as Prometheus metrics
 monitor/ask_metrics.py       lets a pipeline ask the metrics instead of the cluster
 flux/monitor/                its Deployment, PodMonitor, alert rules and Grafana dashboard

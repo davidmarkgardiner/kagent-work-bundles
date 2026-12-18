@@ -1,0 +1,16 @@
+# The "anti-smoke" test: an agent that fails on purpose, to prove that a failure
+# really ends in a ticket with a diagnosis. It asks for a tool nobody offers.
+#   start: apply this file      end: run "drill.sh fix", and the ticket closes by itself
+apiVersion: kagent.dev/v1alpha2
+kind: Agent
+metadata: {name: release-drill, namespace: kagent}
+spec:
+  type: Declarative
+  description: Fails on purpose to test alerting, ticketing and the agent doctor.
+  declarative:
+    modelConfig: default-model-config           # WORK: any working ModelConfig
+    stream: false
+    systemMessage: You answer health checks.
+    tools:
+      - type: McpServer
+        mcpServer: {apiGroup: kagent.dev, kind: RemoteMCPServer, name: agent-doctor-k8s, toolNames: [k8s_get_resources, tool_that_does_not_exist]}

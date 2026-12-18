@@ -6,9 +6,9 @@ resources:
   - podmonitor.yaml
   - rules.yaml
 configMapGenerator:
-  # CI copies smoke/agent_checks.py and monitor/agent_monitor.py here when it builds the release
+  # CI copies smoke/agent_checks.py and monitor/{agent_monitor,incidents}.py here when it builds the release
   - name: agent-monitor
-    files: [agent_checks.py, agent_monitor.py]
+    files: [agent_checks.py, agent_monitor.py, incidents.py]
   # EXPECT_AGENTS=a,b,c: agents that must exist. Without it, an agent somebody
   # deletes just disappears from the metrics and nothing alerts.
   - name: agent-monitor-env

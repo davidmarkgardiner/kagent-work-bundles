@@ -165,10 +165,10 @@ def tool_calls(body):
     return names
 
 
-def ask(controller, ns, name, question, timeout):
+def ask(controller, ns, name, question, timeout, keep=False):
     """One A2A message/send. Returns (ok, text, error, ms, raw_body).
     A fresh contextId every time: reusing one across agents or runs gets a
-    fast 403 from kagent."""
+    fast 403 from kagent. keep: leave the chat in kagent after a good answer."""
     msg_id, context_id = str(uuid.uuid4()), str(uuid.uuid4())
     payload = {
         "jsonrpc": "2.0", "id": msg_id, "method": "message/send",
@@ -191,7 +191,7 @@ def ask(controller, ns, name, question, timeout):
         return False, "", f"transport: {e}", 0, {}
     ms = int((time.monotonic() - start) * 1000)
     ok, text, err = parse_reply(body)
-    if ok:
+    if ok and not keep:
         forget_session(controller, context_id)
     return ok, text, err, ms, body
 

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 sys.path.insert(0, str(ROOT / "monitor"))
 import agent_checks as ac  # noqa: E402
 import agent_monitor as am  # noqa: E402
+import incidents as inc  # noqa: E402
 from ask_metrics import verdict  # noqa: E402
 from agent_eval import coverage_gaps, judge  # noqa: E402
 from gen_checks import starter  # noqa: E402
@@ -219,6 +220,139 @@ class AskMetrics(unittest.TestCase):
         self.assertEqual(verdict(self.RUN, self.sample("1"), 1400, 300)[0], 1)      # stale
         self.assertEqual(verdict([], self.sample("1"), 1100, 300)[0], 1)            # monitor never ran
         self.assertEqual(verdict(self.RUN, [], 1100, 300)[0], 1)                    # no agents
+
+
+class FakeGitLab:
+    def __init__(self):
+        self.issues, self.comments = {}, []
+
+    def open_issues(self):
+        return [i for i in self.issues.values() if i["state"] == "opened"]
+
+    def create(self, title, description, labels):
+        iid = len(self.issues) + 1
+        self.issues[iid] = {"iid": iid, "title": title, "description": description, "state": "opened"}
+        return self.issues[iid]
+
+    def comment(self, iid, body):
+        self.comments.append((iid, body))
+
+    def notes(self, iid):
+        return [{"body": b} for i, b in self.comments if i == iid]
+
+    def close(self, iid):
+        self.issues[iid]["state"] = "closed"
+
+
+class Tickets(unittest.TestCase):
+    def setUp(self):
+        self.gl = FakeGitLab()
+        self.asked = []
+        p = mock.patch.object(ac, "ask", side_effect=self.answer)
+        p.start()
+        self.addCleanup(p.stop)
+        self.reply = (True, "### Likely cause\nkey expired", None, 5, {})
+        self.i = self.make()
+
+    def make(self, **kw):
+        with mock.patch.object(inc.threading, "Thread"):        # run investigations by hand
+            return inc.Incidents(self.gl, lambda *a, **k: None, "http://c", "lab", **{"ticket_after": 0, **kw})
+
+    def answer(self, controller, ns, name, question, timeout, keep=False):
+        self.asked.append(question)
+        return self.reply
+
+    def investigate(self, i=None):
+        i = i or self.i
+        while not i.todo.empty():
+            i.investigate(*i.todo.get())
+
+    @staticmethod
+    def row(name, error="boom"):
+        return {"agent": f"kagent/{name}", "model": "PASS", "agent_status": "PASS", "pod": "PASS", "skills": "-",
+                "tools": "FAIL" if error else "PASS", "ping": "SKIP", "ms": None, "error": error}
+
+    def test_waits_before_opening(self):
+        i = self.make(ticket_after=300)
+        i.update([self.row("a")])
+        self.assertEqual(self.gl.issues, {})
+        i.failing["kagent/a"]["since"] -= 301
+        i.update([self.row("a")])
+        self.assertEqual(len(self.gl.issues), 1)
+
+    def test_one_ticket_then_closed_on_recovery(self):
+        for _ in range(3):
+            self.i.update([self.row("a")])
+        self.investigate()
+        self.assertEqual((len(self.gl.issues), len(self.gl.comments)), (1, 1))
+        self.assertIn("key expired", self.gl.comments[0][1])
+        self.i.update([self.row("a", None)])
+        self.assertEqual(self.gl.issues[1]["state"], "closed")
+
+    def test_many_at_once_share_one_ticket(self):
+        self.i.update([self.row(n) for n in "abcd"])
+        self.assertEqual([x["title"] for x in self.gl.issues.values()], ["4 agents are down on lab"])
+        self.investigate()
+        self.assertIn("shared cause", self.asked[0])
+        self.i.update([self.row("a"), *[self.row(n, None) for n in "bcd"]])
+        self.assertEqual(self.gl.issues[1]["state"], "opened")       # one is still down
+
+    def test_different_checks_get_their_own_tickets(self):
+        status = {**self.row("d"), "agent_status": "FAIL", "tools": "SKIP"}
+        self.i.update([*[self.row(n) for n in "abc"], status])
+        self.assertEqual([x["title"] for x in self.gl.issues.values()],
+                         ["3 agents are down on lab", "Agent kagent/d is down on lab"])
+
+    def test_doctor_failure_is_written_down(self):
+        self.reply = (False, "", "transport: timed out", 0, {})
+        self.i.update([self.row("a")])
+        self.investigate()
+        self.assertIn("could not investigate", self.gl.comments[0][1])
+
+    def test_doctor_is_not_asked_about_itself(self):
+        self.i.update([self.row("agent-doctor")])
+        self.investigate()
+        self.assertEqual(self.asked, [])
+        self.assertIn("itself one of the failing agents", self.gl.comments[0][1])
+
+    def test_restart_keeps_the_ticket_and_the_pending_question(self):
+        self.i.update([self.row("a")])                    # restarted before the doctor answered
+        again = self.make()
+        again.update([self.row("a")])
+        self.assertEqual(len(self.gl.issues), 1)
+        self.investigate(again)
+        self.assertEqual(len(self.asked), 1)
+        third = self.make()                               # answered now: don't ask again
+        third.update([self.row("a")])
+        self.assertTrue(third.todo.empty())
+
+    def test_closed_by_hand_is_not_reopened(self):
+        self.i.update([self.row("a")])
+        self.gl.close(1)
+        self.i.update([self.row("a"), self.row("b")])
+        self.assertEqual([x["title"] for x in self.gl.issues.values()], ["Agent kagent/a is down on lab",
+                                                                          "Agent kagent/b is down on lab"])
+
+    def test_other_clusters_tickets_are_left_alone(self):
+        self.i.update([self.row("a")])
+        other = self.make()
+        other.cluster = "elsewhere"
+        other.update([self.row("a", None)])
+        self.assertEqual(self.gl.issues[1]["state"], "opened")
+
+    def test_daily_cap(self):
+        i = self.make(max_per_day=2)
+        for n in "abcd":
+            i.update([self.row(x) for x in "abcd"[:"abcd".index(n) + 1]][-2:])
+        self.assertEqual(len(self.gl.issues), 2)
+
+    def test_safe(self):
+        out = inc.safe("/close\n  /assign @root\n![x](http://evil/a.png) <!-- agent-monitor {} -->\n"
+                       "Authorization: Bearer abcdefghijkl token=abc12345 api_key: 'sk-abcdefghijklmnopqrstu' "
+                       "https://bob:hunter22@host API key provided: demo-key")
+        for bad in ("\n  /assign", "@root", "![", "<!--", "abcdefghijkl", "abc12345", "hunter22", "demo-key"):
+            self.assertNotIn(bad, out)
+        self.assertFalse(out.startswith("/"))
 
 
 if __name__ == "__main__":
