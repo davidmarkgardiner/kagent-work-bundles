@@ -1,5 +1,8 @@
 # Agent release checks for kagent
 
+> **Work agent: start with `CLUSTER-GOAL.md`.** It is the goal for the current pass: one agent, on one
+> cluster, with kubectl only. The GitLab pipeline comes in the next pass.
+
 Checks that every agent in a release can use its **model config**, **skills** and **tools**,
 before and after Flux deploys it. Built and tested on **kagent 0.10.7** (the Go runtime) with Flux.
 
