@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Agent lifecycle checks</title>
+<meta name="claude:search" content="A one-page front sheet explaining how AI agents are evaluated, smoke tested and monitored, from a GitLab build to live clusters. It shows the release path with what happens on failure, what runs on cluster builds and upgrades, the systems involved and open decisions. White, black and yellow flow diagram.">
+<meta name="viewport" content="width=device-width">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f3f3ef);--soft:light-dark(#d8d8d4,#30302e);--mute:light-dark(#4d4d49,#bdbdb6);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.soft{background:var(--soft)}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:500;margin:0 0 12px;max-width:20ch}
+h2{font-size:26px;line-height:1.15;font-weight:500;margin:0 0 20px}h3{font-size:18px;font-weight:600;margin:0 0 4px}
+p{margin:0;max-width:68ch}.lead{font-size:18px;margin-bottom:28px}
+.lanes{display:grid;gap:10px}
+.lane{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;background:var(--soft);padding:16px}
+.lane>b{font-weight:600;font-size:17px}.lane>b small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.s{background:var(--bg);padding:14px;position:relative;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.s+.s::before{content:"→";position:absolute;left:-23px;top:calc(50% - 14px);font-size:20px}
+.chk h3{background:var(--y);color:#111;padding:2px 8px;align-self:flex-start}
+.fail{margin-top:auto;border-top:1px solid var(--mute);padding-top:6px;font-size:14px}.fail b{font-weight:600}
+.down{text-align:center;font-size:15px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.big{font-size:24px;line-height:1.2;font-weight:500;margin:6px 0 8px}
+.tag{display:inline-block;background:var(--y);color:#111;padding:2px 8px;font-weight:600}
+ol{margin:0;padding-left:22px}li{margin-bottom:8px;padding-left:4px}ul{margin:0;padding-left:20px}
+dl{margin:0;display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 16px}dt{font-weight:600}dd{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+@media(max-width:760px){.lane,.three,.two{grid-template-columns:minmax(0,1fr)}.two,.three{gap:28px}
+.steps{grid-template-columns:minmax(0,1fr)}.s+.s::before{content:"↓";left:50%;top:-29px}}
+</style></head><body>
+<section class="band"><div class="in">
+<h1>Every agent is checked three times</h1>
+<p class="lead">Before release, on arrival at each cluster, and all the time after that. The yellow steps are the checks.</p>
+<div class="lanes">
+<div class="lane"><b>GitLab<small>on every merge</small></b><div class="steps">
+<div class="s"><h3>Build</h3>One artifact for the commit, stored in Nexus.</div>
+<div class="s chk"><h3>Eval</h3>Each agent is asked set questions, several times, on a temporary copy in a non-prod cluster.<div class="fail"><b>Fails:</b> nothing is released</div></div>
+<div class="s"><h3>Register</h3>The score is recorded against that exact artifact, which is then signed.</div></div></div>
+<div class="down">↓ Flux pulls it from Nexus. GitLab never pushes to prod.</div>
+<div class="lane"><b>Clusters<small>on every release</small></b><div class="steps">
+<div class="s chk"><h3>Pre-prod smoke test</h3>Runs inside the cluster as soon as the agents are deployed.<div class="fail"><b>Fails:</b> it can't be promoted</div></div>
+<div class="s"><h3>Promote</h3>The same artifact moves to prod. It is not rebuilt.</div>
+<div class="s chk"><h3>Prod smoke test</h3>The same test, now against prod's own models, skills and tools.<div class="fail"><b>Fails:</b> prod goes back to the last good release</div></div></div></div>
+<div class="down">↓ The same checks carry on, on a timer.</div>
+<div class="lane"><b>Grafana<small>all the time</small></b><div class="steps">
+<div class="s chk"><h3>Monitor</h3>Checks every agent each minute, and asks it a real question every 15 minutes.<div class="fail"><b>Fails for 5 minutes:</b> an alert</div></div>
+<div class="s"><h3>Dashboard</h3>Which agent is failing, on which cluster, and which check.</div>
+<div class="s"><h3>Alert</h3>Goes to the owning team, so we know before a customer tells us.</div></div></div>
+</div></div></section>
+
+<section class="band soft"><div class="in"><h2>Each check answers a different question</h2><div class="three">
+<div><span class="tag">Eval</span><p class="big">Does it use its skills and tools well?</p><p>One question per skill and per tool. It confirms the agent really called the tool.</p></div>
+<div><span class="tag">Smoke test</span><p class="big">Is it wired up on this cluster?</p><p>Model config, agent status, pod, skills, tools, then a live answer. No setup per agent.</p></div>
+<div><span class="tag">Monitor</span><p class="big">Is it still working?</p><p>The same list as the smoke test, so "healthy" always means the same thing.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>What happens when a cluster changes</h2><div class="three">
+<div><h3>New cluster</h3><ol><li>Flux installs the agents.</li><li>The smoke test runs by itself.</li><li>When it passes, the cluster is ready for use.</li><li>The monitor is already running.</li></ol></div>
+<div><h3>Cluster or kagent upgrade</h3><ol><li>Run the GitLab health job for a baseline.</li><li>Upgrade.</li><li>The monitor questions any agent whose deployment changed, within about a minute.</li><li>Run the health job again and compare.</li></ol><p>The release smoke test won't rerun here, because the release itself hasn't changed.</p></div>
+<div><h3>An ordinary day</h3><p>Nothing is being deployed, but things still break. The monitor catches:</p><ul><li>an expired model key</li><li>a tool that disappeared</li><li>a deleted agent</li><li>a restart that went wrong</li></ul></div>
+</div></div></section>
+
+<section class="band soft"><div class="in two">
+<div><h2>Touchpoints</h2><dl><dt>GitLab</dt><dd>Builds, runs the eval, promotes, and runs health checks on demand</dd><dt>Nexus</dt><dd>Holds the artifacts and the eval scores</dd><dt>Flux</dt><dd>Deploys from Nexus and starts the smoke test</dd><dt>Azure DevOps</dt><dd>Its part in deployment at work still has to be mapped to this flow</dd><dt>Grafana</dt><dd>Dashboard and alerts</dd></dl></div>
+<div><h2>Decisions needed</h2><ol><li>How GitLab reaches the non-prod cluster for the eval. Suggested: a federated login, with no stored secret.</li><li>Which non-prod cluster gets the monitor first.</li><li>Who receives the alerts, and where.</li><li>Who writes the eval questions. Suggested: the team that owns the agent.</li></ol></div>
+</div></section>
+
+<section class="band"><div class="in"><h2>Where it stands</h2><div class="two">
+<div><h3>Proven in the home lab, on kagent 0.10.7</h3><p>The eval blocking a bad change, smoke tests, promotion, prod rollback, the monitor, the dashboard and the agent-down alert.</p></div>
+<div><h3>Not proven yet</h3><p>The GitLab jobs on a real runner, the work cluster with its network policies, and an alert reaching a person.</p></div>
+</div></div></section>
+</body></html>

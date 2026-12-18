@@ -25,6 +25,7 @@ flux/cluster.yaml            OCIRepository (cosign-verified) + agents + agent-ch
 flux/smoke/                  the Job, its kustomization (configMapGenerator), release.env
 flux/platform/smoke-rbac.yaml    read-only identity for the Job; apply with the platform, not the release
 tests/                       offline unit tests; the live test agent and tool-calling mock model
+FRONT-SHEET.md               start here: the whole lifecycle on one page (front-sheet.html is the visual version)
 AGENT-MONITORING.md          running the checks from GitLab and all the time: metrics, alerts, dashboard
 monitor/agent_monitor.py     the same checks on a timer, as Prometheus metrics
 monitor/ask_metrics.py       lets a pipeline ask the metrics instead of the cluster
