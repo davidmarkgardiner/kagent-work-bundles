@@ -20,7 +20,9 @@ spec:
           apiGroup: kagent.dev
           kind: RemoteMCPServer
           name: agent-doctor-k8s                # from k8s-tools.yaml
-          toolNames: [k8s_get_resources, k8s_get_resource_yaml, k8s_describe_resource, k8s_get_pod_logs, k8s_get_events]
+          # Not k8s_get_events: it returns every event in the namespace (866 KB in the lab), more than a
+          # model can take in. Describing an object shows that object's own events.
+          toolNames: [k8s_get_resources, k8s_get_resource_yaml, k8s_describe_resource, k8s_get_pod_logs]
       - type: McpServer
         mcpServer:
           apiGroup: kagent.dev

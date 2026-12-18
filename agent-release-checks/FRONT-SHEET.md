@@ -47,8 +47,10 @@ and a live answer.
 
 - **Proven in the home lab (kagent 0.10.7):** eval blocking a bad change, smoke tests, promotion,
   prod rollback, the monitor, the dashboard, and the agent-down alert.
+- **Partly proven:** the agent doctor. On a small real model it found the right cause in 11 of 15 runs; 3
+  gave no answer in time.
 - **Not proven yet:** the GitLab jobs on a real runner, the work cluster with its network policies,
-  an alert reaching a person, and how good the agent doctor's diagnoses are with a real model.
+  an alert reaching a person, and the agent doctor on your own model.
 
 ## Decisions needed
 

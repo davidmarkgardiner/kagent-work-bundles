@@ -11,7 +11,6 @@ def plan(agent, results):
     pods = re.findall(rf"{re.escape(name)}-[a-z0-9]+-[a-z0-9]+\b", json.dumps(results))
     steps = [("k8s_describe_resource", {"resource_type": "agent", "resource_name": name, "namespace": ns}),
              ("k8s_get_resources", {"resource_type": "pods", "namespace": ns}),
-             ("k8s_get_events", {"namespace": ns}),
              ("query_prometheus", {"datasourceUid": "prometheus", "expr": f'agent_check_ok{{agent="{name}"}}', "queryType": "instant", "endTime": "now"}),
              ("search_issues", {"search": name}),
              ("list_merge_requests", {})]

@@ -84,24 +84,51 @@ the read-only Kubernetes tool server. Tickets were set to open after 90 seconds 
 | Doctor's Kubernetes rights | `auth can-i`: logs yes; Secrets, patch and delete no |
 | Logic (grouping, cap, restart, duplicates, secret removal) | Unit tests |
 
-**Not tested: the quality of the diagnosis.** The doctor's model was a scripted stand-in that calls the
-tools and repeats what they return. It proves the wiring, not the reasoning. Also not tested: your
-GitLab MCP server (the lab used a small stand-in), agentgateway, network policies and a work cluster.
+The wiring cases above used a scripted stand-in for the doctor's model. The next section used a real one.
+
+Not tested: your GitLab MCP server (the lab used a small stand-in), agentgateway, network policies and a
+work cluster.
+
+## How good are the diagnoses?
+
+Five faults, three runs each, on `glm-4.5-flash`, a small free model. **11 of 15 runs found the right
+cause, 1 was half right, and 3 gave no answer within the 10-minute limit.**
+
+| Fault | Right cause | Notes |
+|---|---|---|
+| Node restarted, `skills-init` stuck | 3 of 3 | Already listed in the runbook. Right fix each time |
+| Skill version that doesn't exist | 3 of 3 | The error it was given didn't say why; it found the cause in the logs |
+| Agent names a tool the server doesn't offer | 2 of 3 | 1 timed out. The error it was given names the tool |
+| Wrong model address (a typo in the host name) | 2 of 3 | The third missed the typo and blamed a service that was down. Only 1 of 3 suggested an address that exists |
+| Invalid model key | 1 of 3 | 2 timed out. The error it was given says the key is wrong |
+
+- **Speed:** answers took 1.5 to 6.5 minutes, typically about 2.5.
+- **The timeouts:** the doctor made 22 to 25 tool calls and never stopped to answer. It also ignored the
+  12-call limit in 7 of the 12 runs that did answer. The ticket still opens, and says that the doctor
+  didn't answer.
+- **Wasted calls:** it often passed `kagent/release-drill` as an object's name, and kept retrying GitLab,
+  which was switched off for these runs. Runbook steps 6 to 8 and the "only name a service, tool or
+  version that you saw exists" rule were added because of this, **after** the scoring. They have not been scored.
+- **Found and fixed first:** `k8s_get_events` returned 866 KB, more than the model could take in, and the
+  first run failed. The doctor no longer has that tool; describing an object shows its own events.
+
+This is 15 runs on one small model, judged by reading each answer against the known cause. Treat the
+"Likely cause" as a good lead and check the "Suggested fix" before acting on it.
 
 ## For the work agent
 
 1. Install on one non-prod cluster, after David approves.
-2. Judge the doctor with a real model before anyone relies on it. Cause each fault below, and compare its
-   "Likely cause" with the known answer. Run each three times, and record the results.
+2. Score the doctor with your own model before anyone relies on it. Cause each fault below, and compare its
+   "Likely cause" and "Suggested fix" with the known answer. Run each three times, and record the results.
 
    | Fault to cause | Right answer |
    |---|---|
    | Agent names a tool the server doesn't offer (the drill) | That tool name is wrong or was removed |
    | ModelConfig with an invalid key | The model key is rejected (401) |
-   | ModelConfig with a wrong address (not in the runbook, on purpose) | The model's address can't be reached |
+   | ModelConfig with a typo in the address | The address is misspelled, and what it should be |
    | Skill pointing at a version that doesn't exist | `skills-init` can't fetch that version |
 
-3. Report how often it was right, how long it took, and the tokens used.
+3. Report how often it was right, how often it gave no answer, how long it took, and the tokens used.
 
 ## Next steps, not built
 
