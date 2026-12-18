@@ -45,7 +45,10 @@ Built and tested on kind with kagent 0.10.7.
 | Permissions | `flux/platform/smoke-rbac.yaml` | A read-only service account that the Job and the monitor share |
 
 At home, CI copied the Python files next to the manifests and Flux applied them. Here you do both by hand.
-Home used plain Prometheus, so **the Alloy step has not been tested**. Expect to work that part out.
+The metrics path was tested with real Alloy, Mimir, Loki and Grafana (`tests/lgtm-lab/`), by following the
+commands below: both opt-ins worked, a broken agent showed as failing in Mimir after about a minute, and it
+showed healthy again about 20 seconds after the fix. At home the agent's model was a mock, and the lab has
+no network policies, Istio or agentgateway.
 
 `AGENT-MONITORING.md` and `README.md` have more detail. Values to change for work are marked `WORK:`.
 
@@ -113,38 +116,37 @@ model questions a day. With it, you add another agent later just by labelling it
 
 **Alloy**
 
-Read Alloy's running config first, and use whichever of these it already supports:
+The monitor already opts in, both ways we use:
 
-1. It has `prometheus.operator.podmonitors`: the PodMonitor in `flux/monitor/` should be picked up. Check
-   which labels and namespaces it selects.
-2. It finds pods by annotation: add the annotations it looks for to the monitor's pod template.
-3. Neither: add a scrape block such as this one, using the name of the existing `remote_write`.
+| If your Alloy finds | The opt-in | Where it's set |
+|---|---|---|
+| PodMonitors | label `shipto.lgtm: "true"` on the PodMonitor | `flux/monitor/podmonitor.yaml` |
+| Annotated pods | annotation `prometheus.io/scrape: "true"`, with the port and path | `flux/monitor/deployment.yaml` |
 
-```alloy
-discovery.kubernetes "agent_monitor" {
-  role = "pod"
-  namespaces { names = ["kagent"] }
-  selectors {
-    role  = "pod"
-    label = "app.kubernetes.io/name=agent-monitor"
-  }
-}
+So there may be nothing to do. Read Alloy's running config to see what it really selects on, and which
+namespaces it covers:
 
-prometheus.scrape "agent_monitor" {
-  targets         = discovery.kubernetes.agent_monitor.targets
-  forward_to      = [prometheus.remote_write.EXISTING_NAME.receiver]
-  scrape_interval = "30s"
-}
+```sh
+kubectl get configmaps -A | grep -i alloy
+kubectl -n <alloy namespace> get configmap <name> -o yaml | grep -nE 'podmonitors|match_labels|shipto|annotation_|namespaces|remote_write'
 ```
 
-If several Alloy pods load the same config, each one will scrape the monitor and send duplicates. Use its
-clustering option if that is on, or put the block in an Alloy that runs as a single pod.
+If it looks for a different label or annotation, change the monitor to match and leave Alloy alone. Only if
+Alloy has neither kind of discovery, add one: `tests/lgtm-lab/alloy.yaml` is the config that worked at home.
+
+If Alloy does both, the metrics arrive twice under different `job` labels. That's harmless: the dashboard
+and alerts allow for it. If several Alloy pods scrape the same target without clustering, Mimir may reject
+the duplicates.
 
 **Check the metrics arrived**
 
 ```sh
+# for Mimir, the query URL ends in /prometheus
 PROM_URL=<the data source's query URL> PROM_ORG_ID=<tenant, if any> python3 monitor/ask_metrics.py
 ```
+
+The reason for each failure is in the monitor's log. If Alloy collects pod logs, it's in Loki too:
+`{namespace="kagent"} |= "agent_check"`.
 
 ## Ground rules
 
@@ -179,6 +181,7 @@ goal 6. The alerts panel stays empty, because alert rules aren't part of this pa
 - **GitLab pipeline:** run the eval before a release, ship the smoke test and monitor with it, and stop a
   promotion when they fail. See `WORK-AGENT-PROMPT-PASS-2.md`.
 - Turn Flux back on and put this pass's changes in Git, or Flux may undo them.
-- Alert rules and who receives them (`flux/monitor/rules.yaml`).
+- Alert rules and who receives them. `flux/monitor/rules.yaml` carries `shipto.lgtm: "true"`, so Alloy can
+  sync it to Mimir. At home `AgentDown` fired there.
 - The rest of the agents.
 - The agent doctor (`AGENT-DOCTOR.md`).

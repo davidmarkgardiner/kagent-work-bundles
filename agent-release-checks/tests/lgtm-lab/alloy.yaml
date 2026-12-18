@@ -1,0 +1,125 @@
+# Alloy as the collector: opted-in PodMonitors and annotated pods -> Mimir, opted-in
+# PrometheusRules -> Mimir ruler, kagent pod logs -> Loki.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: alloy, namespace: lgtm-lab}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: lgtm-lab-alloy}
+rules:
+  - {apiGroups: [""], resources: [pods, pods/log, services, endpoints, namespaces, secrets, configmaps], verbs: [get, list, watch]}
+  - {apiGroups: [monitoring.coreos.com], resources: [podmonitors, prometheusrules], verbs: [get, list, watch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: lgtm-lab-alloy}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: lgtm-lab-alloy}
+subjects: [{kind: ServiceAccount, name: alloy, namespace: lgtm-lab}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: alloy, namespace: lgtm-lab}
+data:
+  config.alloy: |
+    // 1. PodMonitors that opt in with the label shipto.lgtm: "true"
+    prometheus.operator.podmonitors "opted_in" {
+      forward_to = [prometheus.remote_write.lgtm.receiver]
+      selector {
+        match_labels = { "shipto.lgtm" = "true" }
+      }
+    }
+
+    // 2. Pods that opt in with the annotation prometheus.io/scrape: "true"
+    discovery.kubernetes "pods" {
+      role = "pod"
+      namespaces {
+        names = ["kagent"]
+      }
+    }
+    discovery.relabel "annotated" {
+      targets = discovery.kubernetes.pods.targets
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+        regex         = "true"
+        action        = "keep"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
+        regex         = "(.+)"
+        target_label  = "__metrics_path__"
+      }
+      rule {
+        source_labels = ["__address__", "__meta_kubernetes_pod_annotation_prometheus_io_port"]
+        regex         = "([^:]+)(?::\\d+)?;(\\d+)"
+        replacement   = "$1:$2"
+        target_label  = "__address__"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+    }
+    prometheus.scrape "annotated" {
+      targets         = discovery.relabel.annotated.output
+      scrape_interval = "30s"
+      forward_to      = [prometheus.remote_write.lgtm.receiver]
+    }
+
+    prometheus.remote_write "lgtm" {
+      external_labels = { cluster = "lab" }
+      endpoint {
+        url     = "http://mimir.lgtm-lab.svc:9009/api/v1/push"
+        headers = { "X-Scope-OrgID" = "platform" }
+      }
+    }
+
+    // 3. Alert rules that opt in with the same label
+    mimir.rules.kubernetes "opted_in" {
+      address   = "http://mimir.lgtm-lab.svc:9009"
+      tenant_id = "platform"
+      rule_selector {
+        match_labels = { "shipto.lgtm" = "true" }
+      }
+    }
+
+    // 4. Logs: the monitor writes the reason for each failure as a JSON line
+    discovery.relabel "logs" {
+      targets = discovery.kubernetes.pods.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+        target_label  = "app"
+      }
+    }
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.logs.output
+      forward_to = [loki.write.lgtm.receiver]
+    }
+    loki.write "lgtm" {
+      external_labels = { cluster = "lab" }
+      endpoint {
+        url = "http://loki.lgtm-lab.svc:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alloy, namespace: lgtm-lab}
+spec:
+  selector: {matchLabels: {app: alloy}}
+  template:
+    metadata: {labels: {app: alloy}}
+    spec:
+      serviceAccountName: alloy
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.14.0
+          args: [run, /etc/alloy/config.alloy, "--server.http.listen-addr=0.0.0.0:12345"]
+          ports: [{containerPort: 12345}]
+          readinessProbe: {httpGet: {path: /-/ready, port: 12345}}
+          volumeMounts: [{name: c, mountPath: /etc/alloy}]
+      volumes: [{name: c, configMap: {name: alloy}}]

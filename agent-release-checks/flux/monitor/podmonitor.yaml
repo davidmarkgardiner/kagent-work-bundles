@@ -4,7 +4,9 @@ kind: PodMonitor
 metadata:
   name: agent-monitor
   namespace: kagent
-  labels: {app.kubernetes.io/name: agent-monitor}   # WORK: add the label your collector selects on, if any
+  labels:
+    app.kubernetes.io/name: agent-monitor
+    shipto.lgtm: "true"                         # opts in to Alloy -> Mimir. WORK: check the label your Alloy selects on
 spec:
   selector: {matchLabels: {app.kubernetes.io/name: agent-monitor}}
   podMetricsEndpoints:

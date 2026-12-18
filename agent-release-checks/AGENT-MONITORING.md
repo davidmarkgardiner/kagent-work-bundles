@@ -116,6 +116,7 @@ The monitor was delivered as an OCI artifact from Nexus through Flux.
 | Monitor scaled to zero | `AgentMonitorStale` fired about 20 minutes later, reached Alertmanager, and cleared within a minute of the monitor coming back |
 | Dashboard | Loaded by Grafana's sidecar and checked by eye |
 | Alert rules | `tests/run_rules_test.sh` (promtool): all four alerts, plus a rollout blip that must stay quiet |
+| Alloy to Mimir and Loki (`tests/lgtm-lab/`) | Metrics arrived through both opt-ins: the label `shipto.lgtm: "true"` on the PodMonitor, and the `prometheus.io/scrape` annotation on the pod. Alloy synced the alert rules to Mimir's ruler and `AgentDown` fired there. Failure reasons arrived in Loki. The dashboard worked on a Mimir data source |
 | Monitor logic | Unit tests in `tests/test_checks.py` |
 | `ask_metrics.py` and the smoke script from outside the cluster | Run by hand from a laptop: pass, fail and stale cases |
 
@@ -123,7 +124,7 @@ The monitor was delivered as an OCI artifact from Nexus through Flux.
 
 - The two GitLab jobs have not run on a GitLab runner. Their commands were run by hand, and the CI
   identity's permissions were checked with `kubectl auth can-i`, not by logging in as it.
-- Alloy, Mimir, Istio, network policies and a work cluster.
+- Istio, network policies and a work cluster.
 - Delivery of a notification to a person (Teams, email, ServiceNow).
 - Real models: two of the agents used a mock.
 

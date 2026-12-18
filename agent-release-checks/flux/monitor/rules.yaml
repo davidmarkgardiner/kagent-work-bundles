@@ -6,7 +6,9 @@ kind: PrometheusRule
 metadata:
   name: agent-monitor
   namespace: kagent
-  labels: {app.kubernetes.io/name: agent-monitor}   # WORK: add the label your ruler selects on, if any
+  labels:
+    app.kubernetes.io/name: agent-monitor
+    shipto.lgtm: "true"                         # opts in to Alloy's rule sync -> Mimir ruler. WORK: check the label
 spec:
   groups:
     - name: agent-health
