@@ -83,7 +83,7 @@ if (process.argv[2] === 'source') {
     console.error('Timed out waiting for the MCP Events proof');
     void client.close();
     process.exitCode = 1;
-  }, 10_000);
+  }, 60_000);
   let event;
   try {
     await client.connect(transport);

@@ -1,4 +1,4 @@
-ARG NODE_BASE
+ARG NODE_BASE=docker.io/library/node@sha256:16d364eebf6b62da439dc993d9b80940c78b0ca38438452f011ab9a25c752644
 FROM ${NODE_BASE}
 WORKDIR /app
 COPY package.json package-lock.json ./
