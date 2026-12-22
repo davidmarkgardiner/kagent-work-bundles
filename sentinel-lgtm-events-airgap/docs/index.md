@@ -1,5 +1,7 @@
 # Sentinel and LGTM event delivery
 
+**For the MCP Events integration, start with [MCP Events for Sentinel](mcp-events.md).** It shows the image to build, what the Job runs, and how it reaches the existing agent.
+
 One event starts the existing Sentinel agent. The agent uses its read-only MCP tools to investigate. The receiving gateway and the evidence MCP are separate integration points.
 
 [Open the interactive walkthrough](visual.html) · [Air-gap import inventory](airgap.md) · [Deployment walkthrough](setup.md) · [Acceptance checks](verify.md)

@@ -1,5 +1,7 @@
 # Sentinel and LGTM events · air-gap work bundle
 
+**MCP Events with Sentinel:** [Start with the focused guide](docs/mcp-events.md) for the one-image pilot, the A2A handoff, and where Grafana fits.
+
 **Start with [the work-agent front sheet](WORK-AGENT-START.md).** Read [the setup guide](docs/setup.md), [the air-gap import list](docs/airgap.md), and [the verification plan](docs/verify.md). [Open the interactive walkthrough](docs/visual.html) in a browser after downloading the folder.
 
 Start with Grafana → Istio → agentgateway → the existing read-only Sentinel investigator. The optional publisher job shows how an application-side MCP Events feed can start the same agent. Sentinel uses its separately configured Kubernetes MCP tools for evidence. These pilot paths use neither Kafka nor Argo.

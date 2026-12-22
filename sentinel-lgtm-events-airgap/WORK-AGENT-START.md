@@ -1,5 +1,7 @@
 # Work-agent start here
 
+For the **MCP Events integration**, start with [the focused Sentinel guide](docs/mcp-events.md). The broader run below also covers the separate Grafana webhook proof.
+
 Goal: prove that a single firing Grafana alert and a single MCP Events finding can invoke the existing read-only Sentinel agent on a named non-production cluster. Preserve the sanctioned agent entry point, network boundaries, model route and tool policy.
 
 1. **Inventory first.** Follow [Air-gap import](docs/airgap.md). Return the context, installed release/API versions, named agent and A2A card, evidence MCP tools, Grafana datasource query, auth ownership and image/digest delta. Render Helm dependencies only if something must be installed. Keep private mappings and receipts inside work.

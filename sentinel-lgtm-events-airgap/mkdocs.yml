@@ -8,6 +8,7 @@ theme:
 extra_css: [styles.css]
 nav:
   - Start here: index.md
+  - MCP Events for Sentinel: mcp-events.md
   - Air-gap import: airgap.md
   - Deploy and configure: setup.md
   - Verify and roll back: verify.md
