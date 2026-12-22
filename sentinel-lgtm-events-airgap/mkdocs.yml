@@ -1,0 +1,14 @@
+site_name: Sentinel and LGTM event delivery
+site_description: Deploy and verify both event paths in an air-gapped Kubernetes environment
+docs_dir: docs
+use_directory_urls: false
+theme:
+  name: mkdocs
+  locale: en
+extra_css: [styles.css]
+nav:
+  - Start here: index.md
+  - Air-gap import: airgap.md
+  - Deploy and configure: setup.md
+  - Verify and roll back: verify.md
+  - Proxmox evidence: evidence.md

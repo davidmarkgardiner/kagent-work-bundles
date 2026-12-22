@@ -1,0 +1,48 @@
+{
+  "uid": "sentinel-event-lab-whisky",
+  "title": "SentinelLabWhiskyUnavailable",
+  "folderUID": "sentinel-event-lab",
+  "ruleGroup": "sentinel-event-lab",
+  "orgID": 1,
+  "condition": "B",
+  "for": "0s",
+  "noDataState": "OK",
+  "execErrState": "OK",
+  "isPaused": true,
+  "data": [
+    {
+      "refId": "A",
+      "queryType": "",
+      "relativeTimeRange": {"from": 300, "to": 0},
+      "datasourceUid": "prometheus",
+      "model": {
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "expr": "kube_deployment_status_replicas_available{namespace=\"sentinel-event-lab\",deployment=\"whisky-app\"}",
+        "instant": true,
+        "range": false,
+        "refId": "A"
+      }
+    },
+    {
+      "refId": "B",
+      "queryType": "",
+      "relativeTimeRange": {"from": 0, "to": 0},
+      "datasourceUid": "__expr__",
+      "model": {
+        "datasource": {"type": "__expr__", "uid": "__expr__"},
+        "expression": "$A < 1",
+        "type": "math",
+        "refId": "B"
+      }
+    }
+  ],
+  "labels": {"severity": "test", "lab": "sentinel-event-lab"},
+  "annotations": {"summary": "The intentionally broken whisky deployment has no available replicas"},
+  "notification_settings": {
+    "receiver": "sentinel-event-lab",
+    "group_by": ["grafana_folder", "alertname"],
+    "group_wait": "5s",
+    "group_interval": "5m",
+    "repeat_interval": "24h"
+  }
+}

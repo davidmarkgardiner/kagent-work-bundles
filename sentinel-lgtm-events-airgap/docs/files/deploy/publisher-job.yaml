@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: sentinel-events-
+  namespace: {{EVENT_NAMESPACE}}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: {app: sentinel-event-publisher}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: publisher
+          image: {{EVENT_IMAGE}}
+          args: [./dispatch.mjs]
+          env:
+            - {name: SENTINEL_FINDING_FILE, value: /finding/report.json}
+            - {name: SENTINEL_TARGET_NAMESPACE, value: {{FIXTURE_NAMESPACE}}}
+            - {name: SENTINEL_TARGET_DEPLOYMENT, value: {{FIXTURE_WORKLOAD}}}
+            - {name: SENTINEL_EVENT_URL, value: {{EVENT_SENDER_URL}}}
+            - {name: NODE_EXTRA_CA_CERTS, value: /trust/ca.crt}
+            - name: LAB_EVENT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: sentinel-events-bridge-client, key: client}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          volumeMounts:
+            - {name: finding, mountPath: /finding, readOnly: true}
+            - {name: trust, mountPath: /trust, readOnly: true}
+      volumes:
+        - name: finding
+          configMap: {name: sentinel-events-finding}
+        - name: trust
+          configMap: {name: sentinel-events-ca}

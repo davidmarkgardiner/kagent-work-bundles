@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP Events · Direct to kagent</title>
+<style>
+:root { color-scheme: light; --ink:#141414; --muted:#383838; --line:#dedede; --panel:#f6f6f6; --red:#e60000; --darkred:#be0000; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:white; font:16px/1.5 system-ui,sans-serif; }
+main { max-width:1192px; margin:auto; padding:0 32px 50px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid var(--line); padding:20px 0; }
+header strong { letter-spacing:.1em; font-size:.78rem; text-transform:uppercase; }
+a { color:var(--darkred); text-underline-offset:.18em; }
+.hero { padding:44px 0 33px; }
+.hero::before { content:''; display:block; height:4px; width:54px; background:var(--red); margin-bottom:17px; }
+h1,h2,h3,p { margin:0; }
+h1 { font-size:clamp(2.6rem,6.5vw,5.1rem); line-height:1; letter-spacing:-.072em; }
+.hero p { max-width:690px; margin-top:18px; font-size:1.12rem; color:var(--muted); }
+.controls { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 22px; }
+button { min-height:44px; border:1px solid #aaa; border-radius:5px; padding:8px 15px; font:600 .92rem system-ui,sans-serif; background:white; color:var(--ink); cursor:pointer; }
+button[aria-pressed="true"],button.run { background:var(--ink); border-color:var(--ink); color:white; }
+button:focus-visible,a:focus-visible { outline:3px solid var(--red); outline-offset:3px; }
+.story { border:1px solid var(--line); border-radius:12px; padding:clamp(17px,3vw,28px); }
+.story-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:11px; }
+h2 { font-size:clamp(1.3rem,2.8vw,1.8rem); line-height:1.2; letter-spacing:-.035em; }
+.story p,.proof p,.notes p { color:var(--muted); }
+.flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; margin:23px 0 12px; padding:0; list-style:none; }
+.node { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:14px; min-height:118px; }
+.node:last-child { background:var(--ink); color:white; border-color:var(--ink); }
+.node:not(:last-child)::after { content:'→'; position:absolute; right:-23px; top:38%; width:20px; text-align:center; color:var(--red); font-weight:800; }
+.node.active { outline:3px solid var(--red); outline-offset:2px; }
+.node small { display:block; color:var(--darkred); font-weight:700; letter-spacing:.07em; text-transform:uppercase; font-size:.67rem; }
+.node:last-child small { color:#ff9c9c; }
+.node strong { display:block; margin:6px 0 3px; font-size:1rem; }
+.node span { font-size:.83rem; display:block; }
+.evidence-lane { padding:8px 0 15px; font-size:.88rem; }
+.evidence-lane b { color:var(--darkred); }
+.registration { background:var(--panel); padding:9px 12px; border-left:3px solid var(--red); margin-top:13px; font-size:.88rem; }
+.wire { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px; }
+.wire figure { min-width:0; margin:0; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+figcaption { padding:8px 13px; background:var(--panel); font-weight:700; font-size:.83rem; }
+pre { margin:0; min-height:180px; overflow:auto; padding:12px 13px; font: .78rem/1.54 ui-monospace,monospace; }
+#status { margin-top:14px; min-height:2.8em; font-size:.9rem; }
+.notes,.proof { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:24px; }
+.notes article,.proof article { padding:17px 18px; border-left:3px solid var(--red); background:var(--panel); }
+h3 { font-size:1rem; margin-bottom:6px; }
+.proof h2 { grid-column:1/-1; }
+footer { margin-top:28px; border-top:1px solid var(--line); padding-top:15px; display:flex; flex-wrap:wrap; gap:9px 18px; font-size:.85rem; }
+@media(max-width:740px) {
+  main { padding:0 17px 28px; }
+  .hero { padding-top:33px; }
+  .flow { grid-template-columns:1fr; gap:22px; }
+  .node { min-height:0; }
+  .node:not(:last-child)::after { content:'↓'; top:auto; bottom:-23px; right:auto; left:15px; }
+  .wire,.notes,.proof { grid-template-columns:1fr; }
+  .story-heading { align-items:flex-start; }
+  .run { flex:none; }
+  pre { min-height:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Agent Platform</strong><a href="https://modelcontextprotocol.io/extensions/events/overview">MCP Events specification</a></header>
+  <section class="hero" aria-labelledby="page-title">
+    <h1 id="page-title">From alert to agent.</h1>
+    <p>Send an LGTM alert straight to kagent through Istio and agentgateway. Add an MCP subscription when the source offers one. Both paths can use the same read-only triage agent.</p>
+  </section>
+  <section aria-label="Event examples">
+    <div class="controls" role="group" aria-label="Choose an event source">
+      <button data-source="grafana" aria-pressed="true">LGTM webhook</button>
+      <button data-source="mcp" aria-pressed="false">MCP Events subscription</button>
+      <button data-source="sentinel" aria-pressed="false">Sentinel verdict</button>
+    </div>
+    <div class="story">
+      <div class="story-heading"><h2 id="scenario"></h2><button class="run" id="run">Play example</button></div>
+      <p id="intro"></p>
+      <p class="registration" id="registration" hidden><strong>Before delivery</strong> · Subscriber → <code>events/list</code> → choose type and filter → <code>events/subscribe</code> → register callback.</p>
+      <ol id="flow" class="flow" aria-label="Event route"></ol>
+      <p class="evidence-lane"><b>Evidence lookup →</b> kagent uses read-only Grafana or AKS-MCP tools via agentgateway to check current conditions.</p>
+      <div class="wire">
+        <figure><figcaption id="input-label"></figcaption><pre id="input"></pre></figure>
+        <figure><figcaption>What kagent receives · sample A2A request</figcaption><pre id="output"></pre></figure>
+      </div>
+      <p id="status" role="status">Simulation only. Play the example to trace delivery in this page.</p>
+    </div>
+  </section>
+  <section class="notes" aria-label="Routing and delivery decisions">
+    <article><h3>Where the JSON changes</h3><p>Istio VirtualService matches and routes the request. For raw webhook JSON, an agentgateway policy builds the A2A request for a fixed agent. If the sender can build A2A itself, a VirtualService can route it directly to the approved A2A endpoint.</p></article>
+    <article><h3>What owns delivery</h3><p>For a pilot, select one firing alert, authenticate the sender and use a fixed read-only agent. For durable operation, persist the delivery record and dedupe per alert occurrence (source + fingerprint + start time), or by stable source and event ID for MCP. Track terminal A2A status separately from the HTTP acknowledgement.</p></article>
+  </section>
+  <section class="proof" aria-labelledby="proof-title">
+    <h2 id="proof-title">What the lab has shown</h2>
+    <article><h3>Recorded · 17 November 2026</h3><p>Synthetic incident JSON reached agentgateway through a loopback port-forward. The gateway wrapped the body in A2A and a kagent agent returned a completed task. This run exercised the gateway-to-agent portion of the diagram.</p></article>
+    <article><h3>Proxmox · 22 December 2026</h3><p>Both paths completed on the original <code>sentinel-investigator</code>. The MCP Events subscriber delivered one matching detector finding. Separately, a firing Grafana alert reached agentgateway, which submitted an asynchronous A2A task. Both task receipts show Kubernetes MCP calls and identify the missing <code>WHISKY_DB_URL</code>. The lab exercised agentgateway directly. The diagram shows where Istio can sit in the ingress path.</p></article>
+  </section>
+  <footer>
+    <a href="https://modelcontextprotocol.io/extensions/events/overview">MCP Events overview</a>
+    <a href="https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/integrations/webhook-notifier/">Grafana webhook format</a>
+    <a href="https://istio.io/latest/docs/reference/config/networking/virtual-service/">Istio VirtualService</a>
+    <a href="https://github.com/davidmarkgardiner/kagent-public/tree/main/platform/agentgateway/servicenow-incident-ingress/poc">Recorded lab proof</a>
+    <a href="https://github.com/davidmarkgardiner/kagent-public/tree/main/agents/cluster-health-sentinel">Cluster Health Sentinel</a>
+    <a href="evidence.html">Sentinel and LGTM lab files</a>
+  </footer>
+</main>
+<script>
+const timestamp = '2026-12-22T10:00:00Z';
+const labels = { alertname: 'WhiskeyappIngressProbeFailed', severity: 'critical', service: 'whiskeyapp' };
+const grafanaPayload = { status: 'firing', alerts: [{ status: 'firing', labels, fingerprint: 'demo-whiskeyapp-01', startsAt: timestamp }] };
+const eventData = { alert: labels.alertname, service: labels.service, severity: labels.severity };
+const sentinelPayload = { eventId: 'demo-cert-01', type: 'cluster.certification.failed', cluster: 'demo-aks', verdict: 'RED', failedCheck: 'dns', timestamp };
+const route = ['Route', 'Istio VirtualService', 'Match the path and forward to agentgateway.'];
+const gateway = ['Translate', 'agentgateway', 'Build A2A message/send and select the fixed target.'];
+const agent = ['Investigate', 'Read-only kagent', 'Check evidence and return a triage result.'];
+const scenarios = {
+  grafana: {
+    title: 'A canary endpoint stops responding',
+    intro: 'Start here. A synthetic Whiskeyapp probe fails for five minutes. Grafana Alerting or Alertmanager sends a firing notification to the gateway ingress.',
+    stages: [['Detect', 'Grafana Alerting', 'A webhook carries the firing alert.'], route, gateway, agent],
+    inputLabel: 'Grafana webhook · abbreviated sample',
+    input: grafanaPayload,
+    message: 'Firing: WhiskeyappIngressProbeFailed (critical). Check the ingress canary and workload readiness.'
+  },
+  mcp: {
+    title: 'Subscribe to critical alerts for one service',
+    intro: 'A separate client discovers event types with events/list and registers a signed HTTPS callback with events/subscribe. An Events-capable source must expose the example alert type and filter. Webhooks use renewable subscriptions.',
+    stages: [['Publish', 'Events-capable MCP server', 'Send a signed callback for a matching event.'], ['Receive', 'Subscriber via Istio', 'Verify delivery, renew the subscription, and dedupe.'], gateway, agent],
+    inputLabel: 'MCP webhook occurrence · abbreviated body',
+    input: { eventId: 'demo-alert-01', name: 'alert.firing', timestamp, data: eventData, cursor: 'demo-cursor-42' },
+    message: 'MCP event demo-alert-01: WhiskeyappIngressProbeFailed (critical). Verify current status and report evidence.'
+  },
+  sentinel: {
+    title: 'Cluster certification turns red',
+    intro: 'Use the certification verdict when you want a second agent to investigate a failed cluster check. The existing Sentinel design computes a structured report in a scheduled workflow. Publishing this event is a proposed addition, and an Argo-free source would need its own scheduled check runner.',
+    stages: [['Report', 'Sentinel check runner', 'Publish one RED verdict when certification fails.'], route, gateway, agent],
+    inputLabel: 'Sentinel verdict · proposed webhook contract',
+    input: sentinelPayload,
+    message: 'Certification demo-cert-01: RED on demo-aks. DNS check failed. Verify DNS and report evidence.'
+  }
+};
+const buttons = [...document.querySelectorAll('[data-source]')];
+const flow = document.querySelector('#flow');
+const status = document.querySelector('#status');
+let selected = 'grafana';
+let timer;
+
+function showScenario(source) {
+  clearTimeout(timer);
+  selected = source;
+  const scenario = scenarios[source];
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source)));
+  document.querySelector('#scenario').textContent = scenario.title;
+  document.querySelector('#intro').textContent = scenario.intro;
+  document.querySelector('#registration').hidden = source !== 'mcp';
+  document.querySelector('#input-label').textContent = scenario.inputLabel;
+  document.querySelector('#input').textContent = JSON.stringify(scenario.input, null, 2);
+  document.querySelector('#output').textContent = JSON.stringify({
+    jsonrpc: '2.0', id: 'demo-request-01', method: 'message/send',
+    params: { message: {
+      messageId: 'demo-message-01', role: 'user', kind: 'message',
+      parts: [{ kind: 'text', text: scenario.message }]
+    } }
+  }, null, 2);
+  flow.replaceChildren(...scenario.stages.map(stage => {
+    const node = document.createElement('li');
+    node.className = 'node';
+    for (const [index, tag] of ['small', 'strong', 'span'].entries()) {
+      const line = document.createElement(tag);
+      line.textContent = stage[index];
+      node.append(line);
+    }
+    return node;
+  }));
+  status.textContent = 'Simulation only. Play the example to trace delivery in this page.';
+}
+
+function playStage(index) {
+  const nodes = [...flow.children];
+  nodes.forEach((node, position) => node.classList.toggle('active', position === index));
+  const stage = scenarios[selected].stages[index];
+  if (!stage) {
+    status.textContent = 'Example complete. The agent returns a read-only triage result. No network requests were made.';
+    return;
+  }
+  status.textContent = `${stage[1]} · ${stage[2]}`;
+  timer = setTimeout(() => playStage(index + 1), 750);
+}
+
+buttons.forEach(button => button.addEventListener('click', () => showScenario(button.dataset.source)));
+document.querySelector('#run').addEventListener('click', () => {
+  clearTimeout(timer);
+  playStage(0);
+});
+showScenario(selected);
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: sentinel-events, namespace: {{ISTIO_NAMESPACE}}}
+spec:
+  hosts: [{{EVENT_HOST}}]
+  gateways: [{{ISTIO_GATEWAY}}]
+  http:
+    - match:
+        - uri: {exact: /sentinel}
+          method: {exact: POST}
+        - uri: {exact: /lgtm}
+          method: {exact: POST}
+      retries: {attempts: 0}
+      timeout: 190s
+      route:
+        - destination:
+            host: {{GATEWAY_FQDN}}
+            port: {number: 8080}

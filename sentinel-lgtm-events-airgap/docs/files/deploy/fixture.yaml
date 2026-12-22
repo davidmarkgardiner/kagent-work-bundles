@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{FIXTURE_WORKLOAD}}
+  namespace: {{FIXTURE_NAMESPACE}}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: whisky-event-fixture }
+  template:
+    metadata:
+      labels: { app: whisky-event-fixture }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: whisky
+          image: {{FIXTURE_IMAGE}}
+          command: ["/bin/sh", "-c"]
+          args: ['test -n "${WHISKY_DB_URL:-}" || { echo "WHISKY_DB_URL is missing" >&2; exit 1; }; sleep 3600']
+          resources:
+            requests: { cpu: 5m, memory: 8Mi }
+            limits: { cpu: 25m, memory: 16Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

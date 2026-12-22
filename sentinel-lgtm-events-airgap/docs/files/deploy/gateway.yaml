@@ -1,0 +1,130 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata: {name: sentinel-events, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  image:
+    registry: {{REGISTRY}}
+    repository: {{GATEWAY_REPOSITORY}}
+    tag: {{GATEWAY_TAG}}
+    digest: {{GATEWAY_DIGEST}}
+  service:
+    spec:
+      type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: sentinel-events, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  gatewayClassName: {{GATEWAY_CLASS}}
+  infrastructure:
+    parametersRef: {group: agentgateway.dev, kind: AgentgatewayParameters, name: sentinel-events}
+  listeners:
+    - name: http
+      port: 8080
+      protocol: HTTP
+      allowedRoutes:
+        namespaces: {from: Same}
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata: {name: sentinel-events, namespace: {{CONTROLLER_NAMESPACE}}}
+spec:
+  from:
+    - {group: gateway.networking.k8s.io, kind: HTTPRoute, namespace: {{EVENT_NAMESPACE}}}
+  to:
+    - {group: "", kind: Service, name: {{CONTROLLER_SERVICE}}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: sentinel-events-a2a, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  parentRefs: [{name: sentinel-events, sectionName: http}]
+  rules:
+    - matches:
+        - method: POST
+          path: {type: Exact, value: /sentinel}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: {{AGENT_PATH}}}
+      backendRefs:
+        - {name: {{CONTROLLER_SERVICE}}, namespace: {{CONTROLLER_NAMESPACE}}, port: {{CONTROLLER_PORT}}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: sentinel-events-lgtm, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  parentRefs: [{name: sentinel-events, sectionName: http}]
+  rules:
+    - matches:
+        - method: POST
+          path: {type: Exact, value: /lgtm}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplaceFullPath, replaceFullPath: {{AGENT_PATH}}}
+      backendRefs:
+        - {name: {{CONTROLLER_SERVICE}}, namespace: {{CONTROLLER_NAMESPACE}}, port: {{CONTROLLER_PORT}}}
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata: {name: sentinel-events-receipt, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  targetRefs:
+    - {group: gateway.networking.k8s.io, kind: Gateway, name: sentinel-events}
+  frontend:
+    accessLog:
+      attributes:
+        add:
+          - {name: a2a_state, expression: 'json(response.body).result.task.status.state'}
+          - {name: a2a_task_id, expression: 'json(response.body).result.task.id'}
+          - {name: a2a_error, expression: 'json(response.body).error.code'}
+  traffic:
+    timeouts: {request: 180s}
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata: {name: sentinel-events-a2a-auth, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  targetRefs:
+    - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: sentinel-events-a2a}
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretRef: {name: sentinel-events-a2a-key}
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata: {name: sentinel-events-lgtm-auth-and-map, namespace: {{EVENT_NAMESPACE}}}
+spec:
+  targetRefs:
+    - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: sentinel-events-lgtm}
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretRef: {name: sentinel-events-lgtm-key}
+    transformation:
+      request:
+        metadata:
+          alert: json(request.body)
+          invocationId: uuid()
+        set:
+          - {name: a2a-version, value: '"1.0"'}
+        body: >-
+          toJson({
+            "jsonrpc": "2.0",
+            "id": metadata.invocationId,
+            "method": "SendMessage",
+            "params": {
+              "configuration": {"returnImmediately": true},
+              "message": {
+                "messageId": metadata.invocationId,
+                "role": "ROLE_USER",
+                "parts": [{"text":
+                  "Read-only pilot investigation. Use Kubernetes evidence to check the configured deployment. Namespace " +
+                  {{FIXTURE_NAMESPACE}} + ", deployment " + {{FIXTURE_WORKLOAD}} +
+                  ". Grafana reported " + toJson({"status": metadata.alert.status, "groupKey": metadata.alert.groupKey})
+                }]
+              }
+            }
+          })

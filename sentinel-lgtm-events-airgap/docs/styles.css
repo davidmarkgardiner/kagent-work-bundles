@@ -1,0 +1,6 @@
+:root { --bs-primary:#141414; --bs-link-color:#be0000; --bs-link-hover-color:#930000; }
+body { color:#141414; }
+.navbar.bg-primary { background:#141414 !important; }
+h1 { border-top:4px solid #e60000; padding-top:.5em; }
+a { color:#be0000; text-underline-offset:.15em; }
+pre, .bs-sidebar { background:#f6f6f6; }
