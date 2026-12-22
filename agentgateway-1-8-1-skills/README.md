@@ -1,5 +1,7 @@
 # Agent Gateway v1.8.1 and MCP-delivered kagent skills
 
+Start with the [work-agent prompt](WORK-AGENT-PROMPT.md) and the [kagent 1.1 MCP Skills pilot](MCP-SKILLS-PILOT.md). The [22 December rerun](evidence/2026-12-22-rerun.md) records the fresh checks.
+
 [Work-agent prompt](WORK-AGENT-PROMPT.md) · [Flux rollout receipt](evidence/flux-rehearsal.txt) · [Managed Agent invocation receipt](evidence/kagent-invocation.md) · [Agent manifest](examples/agent.yaml)
 
 ## What the lab proved
